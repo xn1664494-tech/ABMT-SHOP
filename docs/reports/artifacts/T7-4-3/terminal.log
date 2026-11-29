@@ -1,0 +1,1004 @@
+T7-4-3 coverage evidence
+generatedAt=2026-11-29T08:43:47.758Z
+node=v24.21.0
+scope=src files loaded by unit and integration suites
+
+--- unit ---
+command: node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=unit.lcov test/auth.register.test.js test/auth.login.test.js test/auth.refresh-logout.test.js test/auth.rbac.test.js test/auth.csrf.test.js test/auth.profile.test.js test/auth.rate-limit.test.js test/auth.admin-route.test.js test/auth.change-password.test.js test/profile.view.test.js test/admin.users.test.js test/admin.audit-event.test.js test/error-handler.test.js test/trust-proxy.test.js test/security-headers.test.js test/user.model.test.js test/category.model.test.js test/product.model.test.js test/order.model.test.js test/cart.model.test.js test/review.model.test.js test/product.validator.test.js test/product.filter.test.js test/product.pagination.test.js test/product.query-optimization.test.js test/soft-delete.plugin.test.js test/category.api.test.js test/product.api.test.js test/cart.api.test.js test/cart.merge.test.js test/cart.view.test.js test/checkout.stock.test.js test/order.cancel.test.js test/order.view.test.js test/admin.view.test.js test/dashboard.service.test.js test/nav-sanitize.test.js test/config-review.test.js
+exitCode: 0
+✔ T5-1-3/T6-1-2: buildAuditEvent tra dung contract 7 field (5.5165ms)
+✔ T5-1-3/T6-1-2: publisher mac dinh la no-op va co the thay the (1.4053ms)
+✔ PR6: AUDIT_ACTIONS co action he thong (2.1492ms)
+✔ PR6: publisher loi duoc fail-open va log structured (1.2511ms)
+[ERROR 401] GET /api/admin/users - Chua dang nhap
+✔ T5-1-3: guest goi danh sach nguoi dung bi tu choi 401 (116.8948ms)
+[ERROR 403] GET /api/admin/users - Khong co quyen truy cap
+✔ T5-1-3: customer goi danh sach nguoi dung bi tu choi 403 (37.343ms)
+[ERROR 403] GET /api/admin/users - Khong co quyen truy cap
+✔ T5-1-3: role khai trong token khong vuot quyen (DB quyet dinh) (20.7966ms)
+✔ T5-1-3: admin goi danh sach nguoi dung thanh cong 200 (23.1221ms)
+✔ T5-1-3: danh sach rong tra response hop le (32.7333ms)
+✔ T5-1-3: phan trang hop le tra dung trang du lieu (22.4398ms)
+[ERROR 400] GET /api/admin/users?page=0 - Tham số phân trang không hợp lệ
+[ERROR 400] GET /api/admin/users?limit=abc - Tham số phân trang không hợp lệ
+✔ T5-1-3: page/limit khong hop le bi validate 400 (29.4449ms)
+✔ T5-1-3: limit vuot nguong bi ep ve toi da (49.3188ms)
+✔ T5-1-3: response danh sach khong lo du lieu nhay cam (23.7755ms)
+[ERROR 401] PATCH /api/admin/users/6b0be4da25ca3a5ce394bcf7/role - Chua dang nhap
+✔ T5-1-3: guest doi role bi tu choi 401 (81.6767ms)
+[ERROR 403] PATCH /api/admin/users/6b0be4da25ca3a5ce394bcf9/role - Khong co quyen truy cap
+✔ T5-1-3: customer doi role bi tu choi 403 (29.343ms)
+[ERROR 403] PATCH /api/admin/users/6b0be4da25ca3a5ce394bcfb/role - CSRF token khong hop le
+✔ T5-1-3: thieu CSRF token bi tu choi 403 (13.1883ms)
+✔ T5-1-3: admin doi role cua user khac thanh cong (16.4976ms)
+[ERROR 403] PATCH /api/admin/users/6b0be4da25ca3a5ce394bcfe/role - Khong the tu ha quyen cua chinh minh
+✔ T5-1-3: admin khong the tu ha quyen chinh minh (18.254ms)
+[ERROR 403] PATCH /api/admin/users/6B0BE4DA25CA3A5CE394BCFF/role - Khong the tu ha quyen cua chinh minh
+✔ T5-1-3: admin khong the tu ha quyen bang ID viet hoa (27.1371ms)
+✔ T5-1-3: admin gui role hien tai cua chinh minh la idempotent (28.628ms)
+✔ T5-1-3: role moi trung role cu tra 200 changed=false (22.179ms)
+[ERROR 404] PATCH /api/admin/users/64b000000000000000000000/role - Nguoi dung khong ton tai
+✔ T5-1-3: user id khong ton tai tra 404 (26.0507ms)
+[ERROR 400] PATCH /api/admin/users/not-an-object-id/role - Id nguoi dung khong hop le
+✔ T5-1-3: user id khong hop le tra 400 (13.9325ms)
+[ERROR 400] PATCH /api/admin/users/6b0be4da25ca3a5ce394bd06/role - Du lieu dau vao khong hop le
+✔ T5-1-3: role khong hop le tra 400 (20.1553ms)
+[ERROR 400] PATCH /api/admin/users/6b0be4da25ca3a5ce394bd08/role - Du lieu dau vao khong hop le
+✔ T5-1-3: field ngoai pham vi bi tu choi, khong ghi ngoai y muon (18.4121ms)
+✔ cac trang admin yeu cau dang nhap va quyen admin (213.3798ms)
+✔ dashboard va form san pham co du 5 lien ket quan tri (66.3526ms)
+✔ trang danh muc hien danh sach tu service va co form quan ly (43.5122ms)
+✔ trang don hang loc theo trang thai va hien nut huy hop le (27.0441ms)
+✔ trang nguoi dung hien ket qua tim kiem va selector quyen (106.23ms)
+[ERROR 401] GET /api/admin/access-check - Chua dang nhap
+✔ T4-1-1 (route thật): chua dang nhap tra 401 (91.9947ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+✔ T4-1-1 (route thật): customer bi chan 403 (44.8828ms)
+✔ T4-1-1 (route thật): admin duoc phep 200 (14.2707ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+✔ T4-1-1 (route thật): token tu khai role admin khong vuot quyen (DB quyet dinh) (19.7135ms)
+✔ T4-1-1 (route thật): token khai role customer nhung DB la admin van duoc phep (21.2293ms)
+[ERROR 401] GET /api/admin/access-check - Token khong hop le
+✔ T4-1-1 (route thật): token khong hop le tra 401 (13.4532ms)
+[ERROR 401] GET /api/admin/access-check - Token khong hop le
+✔ T4-1-1 (route thật): refresh token khong dung duoc nhu access token (16.9775ms)
+[ERROR 401] GET /api/admin/access-check - Phien dang nhap da bi thu hoi
+✔ T4-1-1 (route thật): tokenVersion lech bi thu hoi 401 (20.0849ms)
+[ERROR 401] GET /api/admin/access-check - Tai khoan khong ton tai hoac da bi khoa
+✔ T4-1-1 (route thật): tai khoan bi khoa khong truy cap duoc 401 (27.3889ms)
+[ERROR 401] GET /api/admin/access-check - Tai khoan khong ton tai hoac da bi khoa
+✔ T4-1-1 (route thật): tai khoan xoa mem khong truy cap duoc 401 (13.2179ms)
+[ERROR 403] GET /api/profile/2 - Khong co quyen truy cap tai nguyen nay
+✔ T4-1-1 (IDOR): customer xem profile nguoi khac tra 403 (18.0952ms)
+✔ T4-1-1 (IDOR): customer xem profile cua chinh minh tra 200 (34.085ms)
+✔ T4-1-1 (IDOR): admin xem profile nguoi khac tra 200 (19.7477ms)
+[ERROR 401] GET /api/profile/1 - Phien dang nhap da bi thu hoi
+✔ T4-1-1 (IDOR): user da dang xuat (token bi thu hoi) khong xem duoc profile (18.0583ms)
+[ERROR 401] PATCH /api/profile/me/password - Chua dang nhap
+✔ T4-1-3: doi mat khau khong dang nhap tra 401 (158.8726ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+✔ T4-1-3: doi mat khau thieu CSRF token tra 403 (468.2316ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+✔ T4-1-3: doi mat khau CSRF token khong hop le tra 403 (410.2511ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] PATCH /api/profile/me/password - Mat khau hien tai khong chinh xac
+✔ T4-1-3: mat khau hien tai sai tra 401 (861.0225ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+✔ T4-1-3: mat khau moi khong hop le tra 400 (401.2694ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+✔ T4-1-3: mat khau moi trung mat khau hien tai tra 400 (440.0199ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+✔ T4-1-3: khong cho gui truong ngoai scope tra 400 (413.7256ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: doi mat khau thanh cong (200), hash bcrypt, tokenVersion tang, cookie bi xoa (1223.4037ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+✔ T4-1-3: token cu bi thu hoi sau khi doi mat khau (401) (817.4946ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: dang nhap bang mat khau moi thanh cong, mat khau cu that bai (1174.3421ms)
+✔ T4-1-2: csrf endpoint cap token va cookie doc duoc boi JS (125.1364ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+✔ T4-1-2: refresh thieu CSRF token tra 403 (602.6573ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+✔ T4-1-2: CSRF token sai tra 403 (439.9823ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-2: CSRF token hop le cho phep refresh (508.4123ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] POST /api/auth/refresh - Origin khong duoc phep
+✔ T4-1-2: Origin khong duoc phep tra 403 du CSRF token dung (390.3132ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-2: Origin hop le duoc phep (400.6309ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-2: login khong yeu cau CSRF token (khong dung cookie auth cu) (389.867ms)
+[ERROR 403] POST /api/auth/forgot-password - CSRF token khong hop le
+✔ T4-1-2: forgot-password thieu CSRF token tra 403 (production path) (7.9674ms)
+✔ T4-1-2: forgot-password co CSRF token hop le duoc xu ly (40.7362ms)
+[ERROR 403] POST /api/auth/reset-password - CSRF token khong hop le
+✔ T4-1-2: reset-password thieu CSRF token tra 403 (production path) (7.7357ms)
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+✔ T4-1-2: reset-password co CSRF token khong bi chan boi CSRF (39.8846ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T3-1-2: login thanh cong tra 200, dat cookie HttpOnly va khong lo token trong body (698.6414ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T3-1-2: cookie co Secure=true o production (405.5014ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T3-1-2: response body khong chua bat ky token bao mat nao (423.7133ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ T3-1-2: sai email tra 401 voi thong bao chung (10.2398ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ T3-1-2: sai password tra 401 voi cung thong bao (438.7189ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+✔ T3-1-2: thieu du lieu tra 400 (11.1567ms)
+[ERROR 403] POST /api/auth/login - Tai khoan da bi khoa
+✔ T3-1-2: tai khoan bi khoa tra 403 (397.6374ms)
+✔ T3-1-2: token het han bi tu choi (5.178ms)
+✔ T3-1-2: token bi chinh sua bi tu choi (1.7584ms)
+[ERROR 500] POST /api/auth/login - Thieu JWT_SECRET trong bien moi truong
+Error: Thieu JWT_SECRET trong bien moi truong
+    at getSecret (D:\ABMT\src\services\tokenService.js:12:11)
+    at signAccessToken (D:\ABMT\src\services\tokenService.js:38:5)
+    at loginUser (D:\ABMT\src\services\authService.js:78:18)
+    at async D:\ABMT\src\controllers\authController.js:36:47
+✔ T3-1-2: khong the dang nhap khi thieu JWT_SECRET (371.9992ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: lay profile cua chinh minh thanh cong (640.3589ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: cap nhat profile hop le (423.9295ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: cap nhat email hop le (458.7195ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+✔ T4-1-3: du lieu cap nhat khong hop le tra 400 (399.2534ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+✔ T4-1-3: body rong tra 400 (389.1835ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+✔ T4-1-3: khong the tu thay doi role (435.1054ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+✔ T4-1-3: khong the cap nhat status hoac passwordHash (438.2769ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 409] PATCH /api/profile/me - Email da duoc su dung
+✔ T4-1-3: cap nhat email trung voi nguoi khac tra 409 (631.6701ms)
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+✔ T4-1-3: khong co token tra 401 (15.5052ms)
+[ERROR 401] GET /api/profile/me - Token khong hop le
+✔ T4-1-3: token khong hop le tra 401 (12.998ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] PATCH /api/profile/me - CSRF token khong hop le
+✔ T4-1-3: cap nhat profile thieu CSRF token tra 403 (466.1285ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-3: GET /api/profile/addresses khong bi route /:userId bat nham (423.8745ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 404] PATCH /api/profile/2 - Route not found: /api/profile/2
+✔ T4-1-3: khong the cap nhat profile cua nguoi khac qua URL (10675.6059ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ T4-1-2: vuot rate limit login tra 429 (233.1197ms)
+✔ T4-1-2: rate limit ap dung cho register (83.9438ms)
+✔ T4-1-2: endpoint khong nhay cam khong bi anh huong boi auth rate limit (70.8784ms)
+[ERROR 401] GET /api/auth/me - Chua dang nhap
+✔ T4-1-1: /me khong co token tra 401 (104.3706ms)
+[ERROR 401] GET /api/auth/me - Token khong hop le
+✔ T4-1-1: token khong hop le tra 401 (22.0958ms)
+[ERROR 401] GET /api/auth/me - Phien dang nhap da het han
+✔ T4-1-1: access token het han tra 401 (235.7589ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-1: customer xem duoc profile cua chinh minh (494.427ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] GET /api/profile/2 - Khong co quyen truy cap tai nguyen nay
+✔ T4-1-1: customer khong xem duoc profile nguoi khac (IDOR) (464.7706ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 403] GET /api/profile/2 - Khong co quyen truy cap tai nguyen nay
+✔ T4-1-1: thay doi userId tren URL khong vuot quyen (403.9972ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "2" (type string) at path "user" for model "Cart"
+✔ T4-1-1: admin xem duoc profile nguoi khac (388.5313ms)
+[ERROR 403] GET /api/profile/2 - Khong co quyen truy cap tai nguyen nay
+✔ T4-1-1: role trong token khong duoc tin tuong (DB role quyet dinh) (194.0325ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+✔ T4-1-1: token bi thu hoi sau logout khong dung duoc (452.689ms)
+✔ T4-1-1: middleware authorize chan customer va cho phep admin (22.6498ms)
+✔ T4-4-3: requireAdmin tra 403 khi chua co req.user (9.4343ms)
+✔ T4-4-3: requireAdmin chan customer va cho phep admin (15.1284ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-1-1: /me tra thong tin user hien tai, khong lo password (397.6292ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ T3-1-3: refresh token hop le cap cap token moi va xoay vong token (740.4078ms)
+[ERROR 401] POST /api/auth/refresh - Thieu refresh token
+✔ T3-1-3: refresh khong co cookie tra 401 (19.1735ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le hoac da het han
+✔ T3-1-3: refresh token khong hop le tra 401 (19.1282ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le hoac da het han
+✔ T3-1-3: refresh token het han tra 401 (213.8603ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le
+✔ T3-1-3: access token khong duoc dung lam refresh token (450.3227ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ T3-1-3: tai khoan bi khoa khong the refresh (414.9818ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+[ERROR 401] POST /api/auth/refresh - Thieu refresh token
+✔ T3-1-3: logout xoa cookie va thu hoi refresh token (412.0407ms)
+✔ T3-1-3: logout khong co cookie van thanh cong (idempotent) (18.132ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ T3-1-3: khong the refresh sau khi token da bi thu hoi boi logout (437.7751ms)
+✔ T3-1-1: dang ky thanh cong tra 201 va khong lo password (460.7771ms)
+✔ T3-1-1: password duoc hash bang bcrypt truoc khi luu (418.5567ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+✔ T3-1-1: email da ton tai tra 409 (203.4851ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T3-1-1: email sai dinh dang tra 400 (13.1109ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T3-1-1: password khong dat yeu cau tra 400 (9.8443ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T3-1-1: thieu truong bat buoc tra 400 (9.0391ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T3-1-1: khong the tu dang ky vai tro admin (8.8659ms)
+✔ T3-1-1: role customer duoc chap nhan nhung luon luu la customer (201.0431ms)
+✔ T3-1-1: email duoc chuan hoa lowercase (219.1388ms)
+✔ T5-4-1: cap nhat so luong bang PUT/qty (168.7913ms)
+[ERROR 409] PUT /api/cart/items/6b0be4dc1276fe78c6bebb51 - Biến thể SP-AO-001-M-DEN (M/Den) vượt quá tồn kho (còn 5, yêu cầu 9)
+✔ T5-4-1: cap nhat vuot ton kho bi tu choi (23.6603ms)
+✔ T5-4-1: xoa dong gio hang bang item _id (11.7261ms)
+✔ T5-4-3: them san pham lay gia tu DB, bo qua gia client (16.4942ms)
+[ERROR 409] POST /api/cart/items - Biến thể SP-AO-001-M-DEN (M/Den) chỉ còn 5 (bạn thêm 9)
+✔ T5-4-3: them san pham vuot ton kho bi tu choi (23.2469ms)
+[ERROR 409] POST /api/cart/items - Tổng số lượng vượt tồn kho cho SKU SP-AO-001-M-DEN (M/Den) — còn 5, hiện có 4, thêm 2
+✔ T5-4-3: cong don so luong vuot ton kho bi tu choi (14.258ms)
+[ERROR 400] PUT /api/cart/items/6b0be4dc1276fe78c6bebb51 - Số lượng không hợp lệ
+[ERROR 400] PUT /api/cart/items/6b0be4dc1276fe78c6bebb51 - Số lượng không hợp lệ
+[ERROR 400] PUT /api/cart/items/6b0be4dc1276fe78c6bebb51 - Số lượng không hợp lệ
+[ERROR 400] PUT /api/cart/items/6b0be4dc1276fe78c6bebb51 - Số lượng không hợp lệ
+✔ T5-4-1: qty khong phai so nguyen duong bi tu choi 400 (42.3766ms)
+✔ T5-4-3: GET/PUT lam moi gia tu DB khi gia bien the thay doi (27.2088ms)
+[ERROR 404] POST /api/cart/items - Sản phẩm không tồn tại
+✔ T5-4-3: khong cho them san pham isActive=false (9.1089ms)
+✔ T5-4-3: gop gio khi dang nhap khong nhan trung SKU va xoa gio guest (116.4877ms)
+[ERROR 409] POST /api/cart/merge - Vượt quá tồn kho cho SKU SKU-USER (M/Den) — còn 10, giỏ khách 9
+✔ T5-2-1: merge vuot kho - API 409, trang /cart clamp va hien flash (10126.4315ms)
+[ERROR 409] POST /api/cart/merge - Vượt quá tồn kho cho SKU SKU-GUEST (M/Den) — còn 10, giỏ khách 11
+✔ T5-2-1: merge item moi vuot kho - API 409 bao dung SKU (14.4105ms)
+✔ T5-2-1: merge item moi trong kho - giu nguyen so luong (11.0097ms)
+✔ T5-2-1: /cart clamp item moi vuot kho va hien flash (10057.2682ms)
+✔ T5-2-1: merge bo qua bien the da xoa (6.9394ms)
+✔ T5-2-1: merge bo qua bien the ngung ban (7.4295ms)
+✔ T5-4-3: gop gio tao user cart neu chua co (6.4439ms)
+✔ T5-2-3: guest cart tu chuyen thanh user cart qua GET /api/cart (11.343ms)
+[ERROR 401] POST /api/cart/merge - Chua dang nhap
+✔ T5-4-3: gop gio chua dang nhap bi tu choi (8.7081ms)
+✔ T5-4-3: trang /cart gop gio guest vao user khi da dang nhap (10043.2741ms)
+✔ T2-2-1: Cart khai bao day du field va default (3.5417ms)
+✔ T2-2-1: CartItem khai bao day du field (0.4909ms)
+✔ T2-2-1: gio hang phai co dung mot trong user hoac sessionId (30.4393ms)
+✔ T2-2-1: gio khach tu set expiresAt sau 30 ngay (2.6826ms)
+✔ T2-2-1: gio cua user khong co expiresAt (0.9923ms)
+✔ T2-2-1: CartItem thieu field bat buoc bi tu choi (2.9065ms)
+✔ T2-2-1: qty va unitPrice phai la so nguyen hop le (4.0476ms)
+✔ T2-2-1: chan SKU trung trong cung gio hang (4.5717ms)
+✔ T2-2-1: Cart co index unique partial va TTL expireAfterSeconds=0 (1.9967ms)
+✔ T5-4-1: moi dong gio hang co _id de cap nhat/xoa (2.0981ms)
+✔ T2-2-1: toJSON an _id, __v va giu du lieu gio hang (4.415ms)
+✔ T5-4-1: gio rong hien empty state, an thanh toan va khong cache (10134.2623ms)
+✔ T5-4-1/T5-4-3: view hien ten/anh/gia/tong va escape du lieu san pham (10050.971ms)
+◇ injected env (1) from .env
+◇ injected env (0) from .env
+✔ GET /api/categories - danh sach danh muc ban dau trong (2657.4419ms)
+[ERROR 401] POST /api/categories - Chua dang nhap
+✔ POST /api/categories chua dang nhap tra 401 (36.5456ms)
+[ERROR 403] POST /api/categories - Bạn không có quyền thực hiện hành động này
+✔ POST /api/categories vai khach tra 403 (261.1257ms)
+[ERROR 400] POST /api/categories - Dữ liệu đầu vào không hợp lệ
+✔ POST /api/categories ten trong tra 400 (78.8079ms)
+✔ POST /api/categories admin tao thanh cong (160.6849ms)
+[ERROR 409] POST /api/categories - Tên danh mục đã tồn tại
+✔ POST /api/categories ten trung tra 409 (189.461ms)
+✔ POST /api/categories tao danh muc con (203.3522ms)
+✔ GET /api/categories/tree tra cay danh muc (64.8873ms)
+✔ GET /api/categories list/tree khong lo truong noi bo (117.7988ms)
+✔ GET /api/categories/:id chi tiet (50.0383ms)
+﹣ POST /api/categories admin thieu CSRF tra 403 (0.3472ms) # SKIP
+﹣ POST /api/categories admin CSRF sai tra 403 (0.1573ms) # SKIP
+﹣ PUT /api/categories/:id thieu CSRF tra 403 (0.1164ms) # SKIP
+﹣ PATCH /api/categories/:id thieu CSRF tra 403 (0.1838ms) # SKIP
+﹣ DELETE /api/categories/:id thieu CSRF tra 403 (0.1309ms) # SKIP
+[ERROR 400] GET /api/categories/not-a-valid-id - Id danh mục không hợp lệ
+✔ GET /api/categories/:id id sai dinh dang tra 400 (8.9446ms)
+[ERROR 404] GET /api/categories/6b0be4e33cb02689480abf72 - Danh mục không tồn tại
+✔ GET /api/categories/:id khong tim thay tra 404 (51.7664ms)
+✔ PUT /api/categories/:id cap nhat ten va slug (145.1205ms)
+[ERROR 400] PUT /api/categories/6b0be4e23cb02689480abf70 - Không thể đặt danh mục con làm cha (vòng lặp cha/con)
+✔ PUT /api/categories/:id dat cha la con bi loi vong lap (218.5942ms)
+[ERROR 409] DELETE /api/categories/6b0be4e23cb02689480abf70 - Không thể xóa danh mục này vì còn danh mục con
+✔ DELETE /api/categories/:id co con bi chuan tra 409 (142.7955ms)
+✔ DELETE /api/categories/:id xoa muc con thanh cong (224.2ms)
+✔ DELETE /api/categories/:id xoa cha thanh cong (216.8091ms)
+✔ T2-2-1: Category khai bao day du field va default (4.0906ms)
+✔ T2-2-1: slug duoc sinh tu name, lowercase va bo dau (24.5495ms)
+✔ T2-2-1: name la bat buoc (6.7144ms)
+✔ T2-2-1: name toi da 80 ky tu (1.9231ms)
+✔ T2-2-1: category khong the la cha cua chinh no (2.0321ms)
+✔ T2-2-1: order phai la so nguyen khong am (3.4805ms)
+✔ T2-2-1: Category co index slug unique va (parentId, order) (2.5642ms)
+✔ T2-2-1: toJSON an _id, isDeleted, deletedAt va giu id (6.5559ms)
+✔ checkout: CAS đúng variant, chỉ hoàn dòng đã trừ khi dòng sau lỗi (8.4286ms)
+✔ checkout: thành công thì trừ kho, tạo đơn và xóa giỏ (1.81ms)
+✔ checkout: Order.create lỗi thì hoàn kho, không xóa giỏ (1.3888ms)
+✔ checkout: xóa giỏ thất bại thì xóa đơn pending và hoàn kho (1.7607ms)
+✔ checkout: CAS lỗi thì không tạo đơn và không hoàn thừa (1.1007ms)
+✔ checkout: qty không hợp lệ bị chặn trước khi trừ kho (0.928ms)
+[ERROR 413] POST /api/auth/register - Payload too large
+✔ T7-1-3: body JSON vuot nguong tra 413, khong tra 500 (108.6043ms)
+[ERROR 413] POST /api/auth/register - Payload too large
+✔ T7-1-3: body form-urlencoded vuot nguong cung tra 413 (54.2932ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T7-1-3: body nho nguong van duoc parse (khong bi chan boi limit) (50.1851ms)
+✔ T7-1-3: cookie access/refresh co HttpOnly + SameSite=Strict (0.9597ms)
+✔ T7-1-3: Secure bat len o production va tat o test (0.4855ms)
+✔ T7-1-3: cookie CSRF khong HttpOnly la ngoai le co chu dich, van SameSite=Strict (18.4986ms)
+✔ T7-1-3: cau hinh body limit va xu ly 413 duoc khai bao ro trong ma nguon (5.2918ms)
+✔ doanh thu theo tuan: gom nhom day vao bucket ISO va dien 0 (6.748ms)
+✔ doanh thu theo thang: cac bucket khong co don van tra 0 (0.7752ms)
+✔ top danh mục: group theo category, sort doanh thu, gioi han limit (1.1534ms)
+✔ ton kho: lay ca bien the stock = 0 va map day du thong tin (1.0152ms)
+✔ getDashboard gom ca 3 payload va meta clamped (1.1399ms)
+✔ from lon hon to tra 400 (1.6119ms)
+[ERROR 404] GET /trang-khong-ton-tai - Route not found: /trang-khong-ton-tai
+✔ T5: Request HTML gap 404 nhan error page (10151.7067ms)
+[ERROR 404] GET /api/khong-ton-tai - Route not found: /api/khong-ton-tai
+✔ T5: Request API gap 404 nhan JSON (10028.9003ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+✔ T5: loi validation tra 400 JSON (59.5111ms)
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+✔ T5: loi unauthorized tra 401 JSON (13.2688ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+✔ T5: loi forbidden tra 403 JSON (18.5041ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+✔ T5: loi conflict tra 409 JSON (12.9586ms)
+[ERROR 500] GET /boom
+✔ T5: loi 500 production (API JSON) khong lo error.message hoac stack trace (9.0557ms)
+[ERROR 500] GET /boom
+✔ T5: loi 500 production (HTML) khong lo error.message hoac stack trace (24.9587ms)
+✔ T7-1-2: XSS payload trong ten danh muc duoc escape tai diem render (19.7689ms)
+✔ T7-1-2: XSS payload trong tieu de cot va ten lien ket duoc escape (7.4876ms)
+✔ T7-1-2: ky tu HTML hop le van hien thi dang da escape (4.3271ms)
+✔ T7-1-2: slug doc hai duoc ma hoa truoc khi vao href (6.1849ms)
+✔ T7-1-2: tu choi scheme nguy hiem va duong dan protocol-relative (1.0224ms)
+✔ T7-1-2: giu nguyen href hop le va escape attribute (0.3008ms)
+✔ T7-1-2: moi raw <%- %> trong src/views nam trong danh sach phan loai (57.2174ms)
+✔ T7-1-2: renderMega dung escapeHtml/safeHref cho moi truong du lieu (2.8691ms)
+✔ T6-2-1: owner huy pending - CAS gan marker va hoan kho (5.879ms)
+✔ T6-2-1: customer khong phai owner bi tu choi, khong ghi DB (0.7695ms)
+✔ T6-2-1: customer khong duoc huy confirmed, admin duoc (1.0053ms)
+✔ T6-2-1: trang thai terminal bi tu choi, khong hoan kho (0.8007ms)
+✔ T6-2-1: CAS that bai tra 409 va khong hoan kho (0.9243ms)
+✔ T6-2-1: hoan kho that bai van giu marker va bao loi (0.9817ms)
+✔ T2-2-1: Order khai bao day du field va default (2.831ms)
+✔ T2-2-1: OrderItem la snapshot day du field (0.6306ms)
+✔ T2-2-1: code duoc sinh dung format ORD-YYYYMMDD-XXXXXX (41.2362ms)
+✔ T2-2-1: code sai format bi tu choi (7.8492ms)
+✔ T2-2-1: don hang phai co it nhat mot san pham (4.2148ms)
+✔ T2-2-1: OrderItem thieu field bat buoc bi tu choi (9.6358ms)
+✔ T2-2-1: tu tinh lineTotal, subtotal, shippingFee va total (11.5967ms)
+✔ T2-2-1: phi ship 30.000 khi duoi 500.000 va ap dung discount (2.9938ms)
+✔ T2-2-1: shippingFee truyen vao duoc giu nguyen (snapshot) (3.0717ms)
+✔ T2-2-1: enum status, paymentMethod, paymentStatus (8.9577ms)
+✔ T2-2-1: statusHistory co entry dau tien khi tao don (2.8289ms)
+✔ T2-2-1: static canTransition chi cho phep chuyen tien (0.2607ms)
+✔ T2-2-1: calculateShippingFee theo nguong 500.000 (0.1496ms)
+✔ T2-2-1: Order co day du index theo data dictionary (2.2836ms)
+✔ T2-2-1: toJSON an _id, __v va giu du lieu audit (7.7948ms)
+✔ T6-4-1: guest bi chuyen ve login khi xem danh sach va chi tiet (20150.7422ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T6-4-1: danh sach hien dung nhan status va chi nut huy khi hop le (10503.7697ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T6-4-1: chi tiet hien dung status, lich su, tong tien va escape XSS (10369.652ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "2" (type string) at path "user" for model "Cart"
+✔ T6-4-1: don pending hien nut huy, don khong phai cua khach bi tu choi (20648.2058ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "2" (type string) at path "user" for model "Cart"
+✔ T6-4-1: admin xem don cua khach va thay nut huy o trang thai confirmed (10404.3637ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T6-4-1: id khong hop le va don khong ton tai tra 404 (20335.425ms)
+◇ injected env (1) from .env
+◇ injected env (0) from .env
+✔ GET /api/products - danh sach cong khai (2283.239ms)
+[ERROR 401] POST /api/products - Chua dang nhap
+✔ POST /api/products chua dang nhap tra 401 (34.3883ms)
+[ERROR 403] POST /api/products - Bạn không có quyền thực hiện hành động này
+✔ POST /api/products vai khach tra 403 (56.1704ms)
+﹣ POST /api/products thieu CSRF tra 403 (0.2672ms) # SKIP
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products thieu truong bat buoc tra 400 (53.9193ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products id danh muc sai dinh dang tra 400 (56.0919ms)
+[ERROR 404] POST /api/products - Danh mục không tồn tại
+✔ POST /api/products danh muc khong ton tai tra 404 (103.4271ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products ton kho am tra 400 (53.2252ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products anh khong phai URL tra 400 (54.0751ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products trung cap Size-Mau tra 400 (51.4572ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+✔ POST /api/products SKU sai dinh dang tra 400 (51.6605ms)
+✔ POST /api/products admin tao thanh cong (148.6761ms)
+[ERROR 409] POST /api/products - Duplicate fields value entered: slug
+✔ POST /api/products ten trung tra 409 (139.9654ms)
+[ERROR 409] POST /api/products - Duplicate fields value entered: variants.sku
+✔ POST /api/products SKU trung toan cuc tra 409 (140.6698ms)
+✔ GET /api/products tra san pham vua tao (56.2694ms)
+✔ GET /api/products/:id tra chi tiet (51.212ms)
+[ERROR 404] GET /api/products/6b0be4e5c7dd31c0d14641f0 - Sản phẩm không tồn tại
+✔ GET /api/products an san pham inactive voi khach (428.6424ms)
+✔ PUT /api/products/:id cap nhat ten, slug va gia (154.4143ms)
+✔ PATCH /api/products/:id cap nhat ton kho (171.9635ms)
+[ERROR 400] PUT /api/products/6b0be4e4c7dd31c0d14641e7 - Du lieu dau vao khong hop le
+✔ PUT /api/products/:id trung cap Size-Mau tra 400 (60.9747ms)
+[ERROR 400] PUT /api/products/6b0be4e4c7dd31c0d14641e7 - Du lieu dau vao khong hop le
+✔ PUT /api/products/:id body rong tra 400 (59.9965ms)
+[ERROR 400] GET /api/products/not-a-valid-id - Id sản phẩm không hợp lệ
+[ERROR 404] GET /api/products/6b0be4e6c7dd31c0d14641f9 - Sản phẩm không tồn tại
+✔ GET /api/products/:id sai dinh dang tra 400 va khong ton tai tra 404 (57.6259ms)
+✔ GET /api/products loc size+color chi khop cung mot bien the (261.8142ms)
+[ERROR 400] GET /api/products?minPrice=500000&maxPrice=100000 - Tham số lọc không hợp lệ
+✔ GET /api/products loc theo category, khoang gia, keyword, inStock (703.5572ms)
+[ERROR 400] GET /api/products?keyword=prodapitest%20Pagination&category=6b0be4e4c7dd31c0d14641e5&page=0 - Tham số phân trang không hợp lệ
+[ERROR 400] GET /api/products?keyword=prodapitest%20Pagination&category=6b0be4e4c7dd31c0d14641e5&sort=khong_hop_le - Tham số sắp xếp không hợp lệ
+✔ T4-2-2: phan trang, gioi han limit va sap xep qua API (716.721ms)
+✔ GET /catalog render trang danh sach khong loi (209.2342ms)
+✔ GET /products/:slug render trang chi tiet khong loi (152.9408ms)
+[ERROR 409] DELETE /api/categories/6b0be4e4c7dd31c0d14641e5 - Không thể xóa danh mục này vì còn sản phẩm
+✔ T3-2-1: khong xoa duoc danh muc khi con san pham (176.0129ms)
+[ERROR 401] DELETE /api/products/6b0be4e4c7dd31c0d14641e7 - Chua dang nhap
+✔ T4-4-3: DELETE /api/products/:id chua dang nhap tra 401 (6.6931ms)
+[ERROR 403] DELETE /api/products/6b0be4e4c7dd31c0d14641e7 - Bạn không có quyền thực hiện hành động này
+✔ T4-4-3: DELETE /api/products/:id vai khach tra 403 (49.691ms)
+[ERROR 403] DELETE /api/products/6b0be4e4c7dd31c0d14641e7 - Bạn không có quyền thực hiện hành động này
+✔ T4-4-3: DELETE /api/products/:id khong tin role tu khai trong token (52.3559ms)
+[ERROR 404] GET /api/products/6b0be4e4c7dd31c0d14641e7 - Sản phẩm không tồn tại
+[ERROR 404] DELETE /api/products/6b0be4e4c7dd31c0d14641e7 - Sản phẩm không tồn tại
+✔ DELETE /api/products/:id xoa mem thanh cong (533.4815ms)
+✔ T4-2-1: escapeRegex thoat ky tu dieu khien regex (1.7275ms)
+✔ T4-2-1: query rong tra filter rong, khong dung toi isActive/isDeleted (1.9123ms)
+✔ T4-2-1: loc theo category ObjectId (1.6547ms)
+✔ T4-2-1: category do service resolve (categoryId) duoc uu tien (0.8177ms)
+✔ T4-2-1: category sai dinh dang bao 400 (1.2792ms)
+✔ T4-2-1: khoang gia hop le tao $gte/$lte tren basePrice (0.994ms)
+✔ T4-2-1: khoang gia sai bao 400 (0.675ms)
+✔ T4-2-1: keyword duoc escape, tim tren name va description (0.6914ms)
+✔ T4-2-1: keyword rong bi bo qua, qua dai bao 400 (0.579ms)
+✔ T4-2-1: size + color dung mot $elemMatch kem stock > 0 (0.7628ms)
+✔ T4-2-1: chi color hoac chi inStock van yeu cau ton kho > 0 (0.4305ms)
+✔ T4-2-1: nhieu size/color dung $in trong cung $elemMatch (0.4477ms)
+✔ T4-2-1: ghep nhieu bo loc (0.4095ms)
+✔ T4-4-3: chi size cung tao mot $elemMatch kem stock > 0 (0.3152ms)
+✔ T4-4-3: inStock=false khong tao dieu kien variants (0.4354ms)
+✔ T4-4-3: gia tri mang chi dung phan tu dau tien (0.5044ms)
+✔ T4-4-3: nhieu tham so sai tra 400 kem day du details (0.4491ms)
+✔ T2-2-1: Product khai bao day du field va default (3.0505ms)
+✔ T2-2-1: Variant khai bao day du field theo data dictionary (0.4541ms)
+✔ T2-2-1: slug duoc sinh tu name va bo dau (34.0368ms)
+✔ T2-2-1: cac field bat buoc cua Product (33.6332ms)
+✔ T2-2-1: basePrice phai la so nguyen khong am (7.5815ms)
+✔ T2-2-1: images phai la URL hop le (3.0195ms)
+✔ T2-2-1: san pham phai co it nhat mot bien the (2.5697ms)
+✔ T2-2-1: size, color, sku cua bien the la bat buoc (6.7127ms)
+✔ T2-2-1: SKU dung dinh dang duoc chap nhan va tu viet hoa (2.9747ms)
+✔ T2-2-1: SKU sai dinh dang bi tu choi (16.0265ms)
+✔ T2-2-1: mau ma colorCode phai co dang #RRGGBB (1.7599ms)
+✔ T2-2-1: stock phai la so nguyen khong am (3.0004ms)
+✔ T2-2-1: price bien the null hoac so nguyen khong am (3.0104ms)
+✔ T2-2-1: chan trung cap size + color trong cung san pham (3.5033ms)
+✔ T2-2-1: chan trung SKU trong cung san pham (1.9596ms)
+✔ T2-2-1: Product co day du index theo data dictionary (0.5347ms)
+✔ T2-2-1: virtual totalStock va inStock (0.855ms)
+✔ T2-2-1: toJSON an _id, isDeleted, deletedAt va giu id (2.8751ms)
+✔ T4-2-2: phan trang mac dinh page 1, limit 20 (3.5105ms)
+✔ T4-2-2: tinh skip dung theo page/limit (0.428ms)
+✔ T4-2-2: limit vuot toi da bi ep ve MAX_PAGE_SIZE (0.2602ms)
+✔ T4-2-2: page/limit khong hop le tra 400 (0.5327ms)
+✔ T4-2-2: sort mac dinh la moi nhat kem tie-breaker _id (0.2555ms)
+✔ T4-2-2: sort gia tang/giam va khong phan biet hoa thuong (0.1398ms)
+✔ T4-2-2: sort la tra 400 tai field sort (0.1794ms)
+✔ T4-2-2: buildSort tra ban sao, khong lam thay doi hang so (0.1273ms)
+✔ T4-2-3: sort mac dinh newest khop index compound (1554.9728ms)
+✔ T4-2-3: danh sach tra plain object dung shape, khong co description (19.976ms)
+✔ T4-2-3: serializer tinh totalStock/inStock khi variants rong hoac thieu (0.3086ms)
+✔ T4-2-3: bo loc size + color van chinh xac khi dung lean (42.2753ms)
+✔ T4-2-3: explain dung index compound cho danh sach mac dinh (6.7422ms)
+✔ T4-2-3: hint index cu cho thay SORT (so sanh truoc/sau) (6.0277ms)
+✔ T3-2-2: validate create chuan hoa du lieu hop le (2.3078ms)
+✔ T3-2-2: thieu truong bat buoc cua Product (0.6159ms)
+✔ T3-2-2: basePrice phai la so nguyen khong am (0.4778ms)
+✔ T3-2-2: images phai la URL http/https hop le (0.247ms)
+✔ T3-2-2: san pham phai co it nhat mot bien the (0.2313ms)
+✔ T3-2-2: size, color, sku cua bien the la bat buoc (0.302ms)
+✔ T3-2-2: ton kho va gia bien the phai la so nguyen khong am (0.3194ms)
+✔ T3-2-2: SKU sai dinh dang bi tu choi (0.1604ms)
+✔ T3-2-2: colorCode phai co dang #RRGGBB (0.1988ms)
+✔ T3-2-2: chan trung cap Size-Mau (khong phan biet hoa thuong) (0.4816ms)
+✔ T3-2-2: chan trung SKU trong cung san pham (0.2438ms)
+✔ T3-2-2: validate update tu choi body rong hoac chi co field la (0.4223ms)
+✔ T3-2-2: validate update chi lay field duoc phep (1.6088ms)
+✔ T3-2-2: validate update van chan trung Size-Mau khi thay variants (0.229ms)
+✔ T4-4-2: khach truy cap /profile bi chuyen ve login voi next (10106.9423ms)
+[auth/login] cart merge skipped: Cast to ObjectId failed for value "1" (type string) at path "user" for model "Cart"
+✔ T4-4-2: user dang nhap xem duoc view profile va khong lo thong tin nhay cam (10438.4175ms)
+✔ T2-2-1: Review khai bao day du field va default (1.6193ms)
+✔ T2-2-1: user, product, order, rating la bat buoc (13.0365ms)
+✔ T2-2-1: rating phai la so nguyen tu 1 den 5 (1.9937ms)
+✔ T2-2-1: rating hop le 1-5 duoc chap nhan (1.1881ms)
+✔ T2-2-1: comment toi da 1000 ky tu (0.9507ms)
+✔ T2-2-1: Review co index unique (user, product) va index hien thi (1.8942ms)
+✔ T2-2-1: toJSON an _id, __v va giu du lieu danh gia (1.991ms)
+✔ T7-1-1: CSP co nonce rieng cho moi request (88.4258ms)
+✔ T7-1-1: nonce trong HTML khop header va script-src khong co unsafe-inline/unsafe-eval (33.6895ms)
+✔ T7-1-1: CSP cho phep CDN/font hien co va style-src-attr duoc khai bao ro (26.9726ms)
+✔ T7-1-1: moi inline script/style trong EJS deu co nonce cspNonce (49.3616ms)
+✔ mac dinh loai ban ghi da xoa khoi find, findOne, findById va countDocuments (1212.2612ms)
+✔ truy van isDeleted ro rang duoc giu nguyen (45.2658ms)
+✔ includeDeleted tra ca ban ghi da xoa (41.7632ms)
+✔ aggregate mac dinh loai ban ghi da xoa va co the opt-out (21.2536ms)
+✔ findOneAndUpdate khong sua ban ghi da xoa neu khong opt-out (24.6957ms)
+✔ ban ghi cu thieu isDeleted van duoc xem la chua xoa (11.9857ms)
+✔ plugin duoc ap dung cho User va Product (69.0362ms)
+✔ homeService chi tra danh muc chua xoa (51.2051ms)
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:403:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:728:22)
+    at Object.keyGenerator (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:838:20)
+    at D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:928:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:881:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+✔ T4-1-2 trust proxy: khi khong tin proxy, X-Forwarded-For khong lam thay doi req.ip/rate-limit key (115.9225ms)
+✔ T4-1-2 trust proxy: khi tin dung 1 hop proxy, req.ip va rate-limit key lay tu client IP duoc forward (24.0936ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+✔ T4-1-2: auth rate limit tren app that van hoat dong (2633.9171ms)
+✔ T2-2-1: User model khai bao day du field theo data dictionary (4.31ms)
+✔ T2-2-1: toJSON loai bo password, isDeleted va __v, giu id (11.3948ms)
+✔ T2-2-1: role ngoai enum bi tu choi (6.0488ms)
+✔ T2-2-1: status ngoai enum bi tu choi (1.5363ms)
+✔ T2-2-1: email duoc chuan hoa lowercase va trim (0.571ms)
+✔ T2-2-1: email sai dinh dang bi tu choi (1.5697ms)
+✔ T2-2-1: phone sai dinh dang bi tu choi (1.8287ms)
+✔ T2-2-1: phone hop le duoc chap nhan (1.9139ms)
+✔ T2-2-1: toi da 3 dia chi (9.6041ms)
+✔ T2-2-1: 3 dia chi hop le duoc chap nhan (1.6038ms)
+✔ T2-2-1: virtual passwordHash tuong thich voi code cu (0.6168ms)
+✔ T2-2-1: status co index (1.0683ms)
+ℹ tests 378
+ℹ suites 0
+ℹ pass 372
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 104700.7942
+ℹ start of coverage report
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                          | line % | branch % | funcs % | uncovered lines
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ src                           |        |          |         | 
+ℹ  app.js                       |  90.80 |    36.36 |  100.00 | 18-19 36-37 39-42
+ℹ  config                       |        |          |         | 
+ℹ   db.js                       |  40.28 |   100.00 |    0.00 | 19-34 38-61 65-67
+ℹ   viewEngine.js               | 100.00 |   100.00 |  100.00 | 
+ℹ  controllers                  |        |          |         | 
+ℹ   adminOrderController.js     |  20.78 |   100.00 |    0.00 | 17-51 58-91 95-139 143-150
+ℹ   adminUserController.js      | 100.00 |    83.33 |  100.00 | 
+ℹ   auditLogController.js       |  57.89 |   100.00 |    0.00 | 8-15
+ℹ   authController.js           |  88.49 |    66.67 |   83.33 | 111-115 126-136
+ℹ   CategoryController.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   HomeController.js           |  18.49 |   100.00 |    0.00 | 7-20 24-31 35-41 45-54 59-116
+ℹ   ProductsController.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   profileController.js        | 100.00 |    80.00 |  100.00 | 
+ℹ  jobs                         |        |          |         | 
+ℹ   autoCompleteOrders.js       |  43.42 |    37.50 |   40.00 | 11 18-22 28-53 58-68
+ℹ  middleware                   |        |          |         | 
+ℹ   404.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ   authenticate.js             |  94.33 |    84.21 |  100.00 | 75-76 84-85 104-105 122-123
+ℹ   csrf.js                     |  94.00 |    82.14 |  100.00 | 36-37 42-43 61-62
+ℹ   currentUser.js              |  78.57 |    53.33 |   66.67 | 21-23 26-28 36 47-48 51-53
+ℹ   errorHandler.js             |  83.93 |    65.52 |   50.00 | 18-19 25-27 40-44 48-49 52-53 57-58 101-102
+ℹ   navCategories.js            | 100.00 |    92.86 |   85.71 | 
+ℹ   rateLimiters.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   requireAdmin.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   securityHeaders.js          | 100.00 |   100.00 |  100.00 | 
+ℹ   validate.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ  model                        |        |          |         | 
+ℹ   AuditLog.js                 |  94.44 |   100.00 |    0.00 | 39-41
+ℹ   Cart.js                     | 100.00 |    91.67 |  100.00 | 
+ℹ   Category.js                 | 100.00 |    90.91 |  100.00 | 
+ℹ   Order.js                    |  99.48 |    78.95 |  100.00 | 339-340
+ℹ   PhoneVerification.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   Products.js                 | 100.00 |    88.89 |  100.00 | 
+ℹ   ProductSalesDaily.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   Review.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ   User.js                     | 100.00 |   100.00 |  100.00 | 
+ℹ  plugins                      |        |          |         | 
+ℹ   softDelete.js               | 100.00 |    86.67 |  100.00 | 
+ℹ  routes                       |        |          |         | 
+ℹ   address.route.js            |  59.65 |   100.00 |    0.00 | 21-23 31-34 39-54
+ℹ   admin.route.js              |  90.59 |    75.00 |   22.22 | 58-62 75-76 86-87 97-98 108-109 164-165 242-250
+ℹ   api.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ   auth.route.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   cart.route.js               |  91.49 |    56.92 |  100.00 | 69-70 83-84 86-87 92-93 120-121 164-165 169-170 175-176 182-183 220-221 225-226 252-253
+ℹ   category.route.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js                    |  65.07 |    46.24 |   67.24 | 23-31 41-42 44-46 131-133 144-146 153-155 161-167 172-272 277-306 421 427-430 435-443 461-462 466-471 476-477 480-483 511-512 516-518 560-561 586-587 591-593 614-688 764-770 776-777 779-784 805-806 808-813 835-840 860-861 863-868 919-952 957-958
+ℹ   order.route.js              |  19.90 |   100.00 |    0.00 | 20-23 35-212 225-257 269-294 305-337 348-383
+ℹ   products.route.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   profile.route.js            |  37.67 |    50.00 |    8.33 | 67-116 129-169 181-200 210-217 221 228-280 290-297 308-353 364-371
+ℹ   shipping.route.js           |  36.61 |   100.00 |    0.00 | 20-22 27-34 38-39 51-108
+ℹ  server.js                    |  47.73 |    50.00 |    0.00 | 12-23 31-41
+ℹ  services                     |        |          |         | 
+ℹ   addressService.js           |  41.92 |    70.59 |   36.36 | 35 73-75 77-82 89-110 112-117 120-130 137-204 207-222
+ℹ   adminOrderService.js        |  43.72 |    41.67 |   57.14 | 28-42 94-188 195-196
+ℹ   adminService.js             |  14.51 |   100.00 |    0.00 | 18-23 30-188
+ℹ   adminUserService.js         |  98.59 |    79.17 |  100.00 | 115-116
+ℹ   auditEvent.js               | 100.00 |    90.00 |  100.00 | 
+ℹ   auditLogService.js          |  34.17 |   100.00 |    0.00 | 12-14 22-48 53-60 67-75 80-111
+ℹ   authService.js              |  97.48 |    90.00 |  100.00 | 139-140 143-144
+ℹ   CartService.js              |  91.51 |    62.50 |   83.33 | 14-21 41-42 234-243 246-247
+ℹ   categoryService.js          |  93.60 |    72.86 |   88.89 | 20-21 26-27 32-33 48-49 153 162-163 168-169
+ℹ   CheckoutService.js          |  87.32 |    84.62 |  100.00 | 40-48
+ℹ   dashboardService.js         |  99.05 |    69.49 |  100.00 | 69 76-77
+ℹ   homeService.js              |  40.07 |    72.73 |   26.67 | 21-33 51-53 58-63 69-73 117-138 142-143 149-218 222 226-229 234-267 272-295
+ℹ   OrderCancellationService.js |  86.08 |    64.86 |  100.00 | 23-28 39-40 53-54 64-69 72-77
+ℹ   orderStatusService.js       |  19.33 |   100.00 |    0.00 | 29-31 37-38 42-44 48-55 59-76 86-247 253-298
+ℹ   ProductsServices.js         |  91.35 |    79.41 |  100.00 | 46-48 79-80 142-143 165-167 174-175 178-182 251-252 258-259 262-263 272-273
+ℹ   profileService.js           |  87.63 |    60.00 |  100.00 | 15-16 30-31 49-50 66-67 70-71 88-89
+ℹ   resetPasswordService.js     |  49.41 |    66.67 |   25.00 | 11-12 34-50 59-82
+ℹ   smsService.js               |  42.86 |   100.00 |    0.00 | 4-11
+ℹ   tokenService.js             |  98.11 |    71.43 |  100.00 | 26-27
+ℹ  utils                        |        |          |         | 
+ℹ   appError.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   asyncHandler.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   cartItems.js                |  81.25 |    60.00 |  100.00 | 8-10
+ℹ   categorySerializer.js       | 100.00 |    57.14 |  100.00 | 
+ℹ   flash.js                    |  56.86 |    28.57 |   33.33 | 11-16 20-27 34-35 39-40 42-43 45-46
+ℹ   htmlSafety.js               | 100.00 |    88.24 |  100.00 | 
+ℹ   maskPhone.js                |  81.25 |    40.00 |  100.00 | 11-13
+ℹ   orderCode.js                |  81.82 |    57.14 |  100.00 | 14-15 20-21 24-25
+ℹ   orderPresentation.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   orderStatus.js              | 100.00 |    44.44 |  100.00 | 
+ℹ   productFilter.js            | 100.00 |    92.77 |  100.00 | 
+ℹ   productPresentation.js      |  84.47 |    66.67 |   50.00 | 35-37 41-44 75-83
+ℹ   productSerializer.js        | 100.00 |    90.91 |  100.00 | 
+ℹ   salesDate.js                |  53.97 |   100.00 |    0.00 | 14-25 30-35 40-46 51-54
+ℹ   sendResponse.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   sku.js                      |  43.90 |   100.00 |    0.00 | 26-30 34-74
+ℹ  validators                   |        |          |         | 
+ℹ   adminOrderValidator.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   adminUserValidator.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   auditLogValidator.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   authValidator.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   dashboardValidator.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   productValidator.js         |  90.48 |    91.67 |  100.00 | 35-37 70-72 182-183 190 237-238 268-278 281-286 289-290
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files                     |  73.47 |    73.48 |   70.46 | 
+ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+
+--- integration ---
+command: node --test --test-concurrency=1 --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=integration.lcov test/integration/mongodb.integration.test.js test/integration/rate-limit.integration.test.js test/integration/catalog.integration.test.js test/integration/checkout.integration.test.js test/integration/checkout.stock.integration.test.js test/integration/concurrency.stock.integration.test.js test/integration/create-order.integration.test.js test/integration/checkout.order.integration.test.js test/integration/dashboard.integration.test.js test/integration/change-password.integration.test.js test/integration/forgot-password.integration.test.js test/integration/customer-order-e2e.integration.test.js test/integration/security.integration.test.js
+exitCode: 1
+﹣ IT-CATEGORY: tao cay danh muc that va doc lai tu MongoDB (3008.0285ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-PRODUCT: tao san pham co bien the that va doc lai (1.3201ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-SKU-UNIQUE: SKU trung toan cuc bi tu choi (0.6172ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+[ERROR 401] PATCH /api/profile/me/password - Chua dang nhap
+✔ V2-1: doi mat khau khi chua dang nhap tra 401 (2910.4087ms)
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+✔ V2-2: doi mat khau thieu CSRF token tra 403 (741.9311ms)
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+✔ V2-3: doi mat khau voi CSRF token sai tra 403 (500.7376ms)
+[ERROR 401] PATCH /api/profile/me/password - Mat khau hien tai khong chinh xac
+✔ V2-4: mat khau hien tai sai tra 401 va khong doi DB (951.8854ms)
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+✔ V2-5: mat khau moi yeu tra 400 va khong doi DB (676.0523ms)
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+✔ V2-6: mat khau moi trung mat khau hien tai tra 400 (563.5901ms)
+✔ V2-7: doi mat khau thanh cong tra 200 va xoa auth cookies (1653.3209ms)
+✔ V2-8: mat khau moi duoc hash bcrypt va tokenVersion tang 1 (1364.6947ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ V2-9: dang nhap bang mat khau cu that bai, mat khau moi thanh cong (1501.3812ms)
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+✔ V2-10: access token cu bi tu choi sau khi doi mat khau (1639.315ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ V2-11: refresh token cu bi tu choi sau khi doi mat khau (956.2667ms)
+✔ V2-12: doi mat khau cua user nay khong anh huong user khac (1720.1649ms)
+﹣ IT-ORDER: tao don that, snapshot va tu tinh tien (3002.478ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-ORDER-SHIPPING: don duoi 500.000 duoc tinh ship 30.000 (0.8237ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-CART-GUEST: TTL index va unique sessionId (1.0404ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-CART-USER: moi user chi co mot gio hang (0.9932ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+﹣ IT-REVIEW: unique (user, product) va index hien thi (0.587ms) # Khong ket noi duoc MongoDB test (MongooseServerSelectionError)
+✔ T6-4-3: POST /api/orders snapshot gia tu DB, bo qua gia va qty tu client (4397.7271ms)
+(node:52272) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[ERROR 409] POST /api/orders/6b0be562aaa0a51759245cef/cancel - Không thể chuyển đơn từ cancelled sang cancelled
+✔ T6-4-3: hủy đơn hoàn kho đúng 1 lần, ghi stockRestoredAt và lịch sử (121.3415ms)
+[ERROR 403] GET /api/orders/6b0be562aaa0a51759245cfd - Không có quyền xem đơn hàng này
+[ERROR 403] POST /api/orders/6b0be562aaa0a51759245cfd/cancel - Không có quyền hủy đơn hàng này
+[ERROR 403] POST /api/orders/6b0be562aaa0a51759245cfd/cancel - Không có quyền hủy đơn hàng này
+✖ T6-4-3: IDOR đơn người khác bị chặn, admin vẫn xem/hủy được (117.8769ms)
+[ERROR 409] POST /api/orders - Không đủ tồn kho cho SKU SP-AO-692-M-DEN
+✔ IT-CHECKOUT-STOCK: 2 request cung variant ton 1 chi 1 thanh cong (4426.4861ms)
+[ERROR 409] POST /api/orders - SKU SP-AO-916-S-XANH (S/XANH) chỉ còn 0 (bạn đặt 1)
+✔ IT-CHECKOUT-STOCK: vuot kho dung SKU khong lam doi SKU khac (55.9088ms)
+[ERROR 500] POST /api/orders - forced order failure
+Error: forced order failure
+    at Order.create (D:\ABMT\test\integration\checkout.stock.integration.test.js:235:11)
+    at createOrder (D:\ABMT\src\services\CheckoutService.js:21:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async D:\ABMT\src\routes\order.route.js:188:19
+✔ IT-CHECKOUT-STOCK: loi tao don thi hoan kho va giu nguyen gio (51.7871ms)
+﹣ IT-T7-2-1: nhieu user tranh 1 san pham, chi 1 don thanh cong (2773.177ms) # Khong ket noi duoc MongoDB test (MongoServerError)
+﹣ IT-T7-2-1: cung user, nhieu request dong thoi, chi 1 don thanh cong (1.2891ms) # Khong ket noi duoc MongoDB test (MongoServerError)
+✔ IT-T6-2-1: order snapshot ten/anh/gia, xoa toan bo gio (4401.0358ms)
+✔ IT-T6-2-1: dat mot item thi chi pull dong do khoi gio (62.5553ms)
+(node:53232) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[ERROR 409] POST /api/orders/6b0be5791c171e8f8b31f417/cancel - Không thể chuyển đơn từ cancelled sang cancelled
+✔ IT-T6-2-1: owner huy pending - hoan kho mot lan, huy lai 409 (91.451ms)
+[ERROR 403] POST /api/orders/6b0be5791c171e8f8b31f423/cancel - Vai trò customer không được chuyển đơn từ confirmed sang cancelled
+[ERROR 403] POST /api/orders/6b0be5791c171e8f8b31f423/cancel - Không có quyền hủy đơn hàng này
+✖ IT-T6-2-1: admin huy confirmed cua user khac, customer bi 403 (55.8379ms)
+(node:52888) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ T7-4-1 E2E: dang ky khach -> loc/mua -> admin xac nhan -> kiem tra ton kho va trang thai (4948.9401ms)
+✔ IT-T6-2-2: GET /api/admin/dashboard tra 3 chart JSON cho admin (4224.1482ms)
+✔ IT-T6-2-2: top-categories chi dem don delivered va sap xep theo doanh thu (19.5185ms)
+✔ IT-T6-2-2: low-stock tra bien the stock = 0, bo qua bien the con nhieu (18.6553ms)
+[ERROR 403] GET /api/admin/dashboard?from=2026-11-23&to=2026-11-26 - Khong co quyen truy cap
+✔ IT-T6-2-2: customer khong duoc goi dashboard (18.1924ms)
+[ERROR 401] GET /api/admin/dashboard?from=2026-11-23&to=2026-11-26 - Chua dang nhap
+✔ IT-T6-2-2: thieu token tra 401 (8.6342ms)
+[ERROR 400] POST /api/auth/forgot-password - Du lieu dau vao khong hop le
+✔ FP-1: email sai dinh dang tra 400 (1395.9388ms)
+[ERROR 400] POST /api/auth/forgot-password - Du lieu dau vao khong hop le
+✔ FP-2: field ngoai scope bi tu choi (9.2228ms)
+✔ FP-3: email khong ton tai van tra 202 va message chung (87.6937ms)
+[forgot-password] reset token issued
+✔ FP-4: production khong tra token (402.9323ms)
+[forgot-password] reset token issued
+✔ FP-5: email ton tai tra token va luu hash, khong luu token tho (408.5906ms)
+[forgot-password] reset token issued
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+✔ FP-6: yeu cau moi ghi de token cu (673.8965ms)
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+✔ FP-7: token sai dinh dang tra 400 (8.5139ms)
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+✔ FP-8: token hex nhung sai tra 400 (187.0789ms)
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+✔ FP-9: mat khau moi yeu tra 400 (356.0082ms)
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+✔ FP-10: token het han tra 400 (838.0804ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+✔ FP-11: dat lai thanh cong, hash bcrypt va token dung mot lan (2405.6964ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ FP-12: mat khau cu fail, mat khau moi login duoc (2272.5796ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+✔ FP-13: reset thu hoi access token cu (tokenVersion) (1824.0359ms)
+✔ IT-REGISTER: tao user that trong MongoDB va hash password (3549.9402ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+✔ IT-UNIQUE: email trung tra 409 va khong tao them ban ghi (541.1238ms)
+✔ IT-SCHEMA: phone va addresses duoc luu va doc lai tu MongoDB (456.2385ms)
+✔ IT-LOGIN: dang nhap that va access token xac thuc /auth/me (936.2068ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ IT-REFRESH: xoay vong refresh token va chan replay (992.295ms)
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+✔ IT-CSRF: refresh thieu CSRF token tra 403 (800.4708ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+✔ IT-LOGOUT: logout thu hoi refresh token trong DB (1126.0464ms)
+[ERROR 403] GET /api/profile/6b0be5a607fad46f2cee4826 - Khong co quyen truy cap tai nguyen nay
+✔ IT-RBAC-IDOR: customer khong xem duoc profile admin (1397.531ms)
+(node:45512) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ IT-PROFILE: GET/PATCH profile cap nhat that trong MongoDB (1081.559ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+✔ IT-SOFT-DELETE: user da xoa mem khong the dang nhap (424.4337ms)
+✔ IT-COOKIE: refresh token cookie khong lo trong body (866.2025ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+✔ IT-RATE-LIMIT: vuot nguong login tra 429 (321.126ms)
+[ERROR 404] PUT /api/profile/addresses/6b0be5bce66d7b8fd6d10788 - Địa chỉ không tồn tại
+[ERROR 404] DELETE /api/profile/addresses/6b0be5bce66d7b8fd6d10788 - Địa chỉ không tồn tại
+✔ T7-4-2 IDOR: cap/xoa dia chi cua user khac bi chan 404 va khong doi DB (7255.7592ms)
+[ERROR 404] POST /api/orders - Địa chỉ không tồn tại
+✔ T7-4-2 IDOR: dat hang bang addressId cua user khac bi chan 404 (760.6915ms)
+✔ T7-4-2 XSS dia chi: payload duoc escape khi render /account (1004.9674ms)
+[ERROR 404] POST /api/reviews - Route not found: /api/reviews
+[ERROR 404] PUT /api/reviews/6b0be5bfe66d7b8fd6d1079b - Route not found: /api/reviews/6b0be5bfe66d7b8fd6d1079b
+[ERROR 404] DELETE /api/reviews/6b0be5bfe66d7b8fd6d1079b - Route not found: /api/reviews/6b0be5bfe66d7b8fd6d1079b
+✔ T7-4-2 XSS danh gia: khong co route ghi/chi payload eval duoc (503.1886ms)
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - Origin khong duoc phep
+✔ T7-4-2 CSRF: thieu/sai token va Origin khong duoc phep deu bi chan 403 (835.4118ms)
+[ERROR 401] GET /api/admin/access-check - Chua dang nhap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+✔ T7-4-2 RBAC: guest/customer/token tu khai admin bi chan, admin duoc phep (857.2115ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 57
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 10
+ℹ todo 0
+ℹ duration_ms 130742.0391
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                          | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ src                           |        |          |         | 
+ℹ  app.js                       |  89.66 |    30.00 |   66.67 | 18-19 36-37 39-42 77
+ℹ  config                       |        |          |         | 
+ℹ   viewEngine.js               | 100.00 |   100.00 |  100.00 | 
+ℹ  controllers                  |        |          |         | 
+ℹ   adminOrderController.js     |  43.51 |    40.00 |   25.00 | 58-91 95-139 143-150
+ℹ   adminUserController.js      |  45.24 |   100.00 |    0.00 | 10-19 26-38
+ℹ   auditLogController.js       |  57.89 |   100.00 |    0.00 | 8-15
+ℹ   authController.js           |  96.40 |    84.21 |  100.00 | 52-56
+ℹ   CategoryController.js       |  67.57 |   100.00 |    0.00 | 7-8 12-13 17-18 22-23 27-28 32-33
+ℹ   HomeController.js           |  18.49 |   100.00 |    0.00 | 7-20 24-31 35-41 45-54 59-116
+ℹ   ProductsController.js       |  77.03 |    66.67 |   37.50 | 45-55 59-60 64-65 69-70
+ℹ   profileController.js        |  91.78 |    75.00 |   80.00 | 22-27
+ℹ  jobs                         |        |          |         | 
+ℹ   autoCompleteOrders.js       |  43.42 |    37.50 |   40.00 | 11 18-22 28-53 58-68
+ℹ  middleware                   |        |          |         | 
+ℹ   404.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ   authenticate.js             |  84.40 |    59.46 |  100.00 | 36-41 44-45 50-51 75-76 84-85 104-105 122-123 126-127 130-131
+ℹ   csrf.js                     |  94.00 |    81.48 |  100.00 | 36-37 42-43 61-62
+ℹ   currentUser.js              |  78.57 |    50.00 |   66.67 | 21-23 26-28 36 47-48 51-53
+ℹ   errorHandler.js             |  71.43 |    30.43 |   50.00 | 18-19 25-27 31-36 40-44 48-49 52-53 57-58 62-63 82-83 89-94
+ℹ   navCategories.js            | 100.00 |    83.33 |   71.43 | 
+ℹ   rateLimiters.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   requireAdmin.js             |  60.00 |   100.00 |    0.00 | 4-7
+ℹ   securityHeaders.js          | 100.00 |   100.00 |  100.00 | 
+ℹ   validate.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ  model                        |        |          |         | 
+ℹ   AuditLog.js                 |  94.44 |   100.00 |    0.00 | 39-41
+ℹ   Cart.js                     |  89.47 |    37.50 |   50.00 | 83-85 96-100 103-105 116-120
+ℹ   Category.js                 |  87.37 |    50.00 |   66.67 | 57-62 81-86
+ℹ   Order.js                    |  99.48 |    66.67 |  100.00 | 339-340
+ℹ   PhoneVerification.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   Products.js                 |  91.07 |    68.75 |   66.67 | 142-146 174-178 183-187 195-198 202
+ℹ   ProductSalesDaily.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   Review.js                   |  95.59 |   100.00 |    0.00 | 53-55
+ℹ   User.js                     |  93.51 |   100.00 |   25.00 | 126-133 143 146
+ℹ  plugins                      |        |          |         | 
+ℹ   softDelete.js               | 100.00 |    71.43 |  100.00 | 
+ℹ  routes                       |        |          |         | 
+ℹ   address.route.js            |  59.65 |   100.00 |    0.00 | 21-23 31-34 39-54
+ℹ   admin.route.js              |  92.94 |    85.71 |   55.56 | 58-62 86-87 164-165 242-250
+ℹ   api.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ   auth.route.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   cart.route.js               |  53.19 |    26.09 |   55.56 | 69-70 74-75 83-84 86-87 92-93 95-101 111-122 154-205 216-237 250-278
+ℹ   category.route.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js                    |  25.83 |    35.71 |   27.27 | 23-31 37-46 50-60 64-122 130-139 144-146 173-174 181-182 210-238 240-244 277-306 310-336 341-381 386-553 560-561 586-587 591-593 614-688 692-711 715-759 764-770 804-827 831-855 859-915 919-952 956-996
+ℹ   order.route.js              |  79.84 |    48.39 |   83.33 | 23 39-42 47-48 71-72 78-83 85-95 108-109 117-124 126-127 140-141 146-147 155-156 160-161 228-229 269-294 349-350 354-355
+ℹ   products.route.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   profile.route.js            |  51.19 |    13.79 |   21.43 | 47-54 72-73 79-84 86-87 91-92 95-96 136-137 143-148 150-169 186-187 193-200 210-217 221 228-280 290-297 308-353 364-371
+ℹ   shipping.route.js           |  36.61 |   100.00 |    0.00 | 20-22 27-34 38-39 51-108
+ℹ  services                     |        |          |         | 
+ℹ   addressService.js           |  41.92 |    70.59 |   36.36 | 35 73-75 77-82 89-110 112-117 120-130 137-204 207-222
+ℹ   adminOrderService.js        |  12.06 |    66.67 |   25.00 | 10-11 15-90 94-188 195-196
+ℹ   adminService.js             |  94.82 |    50.00 |   57.14 | 129-132 169-174
+ℹ   adminUserService.js         |  33.10 |   100.00 |    0.00 | 23-29 38-73 83-134
+ℹ   auditEvent.js               |  77.78 |    80.00 |   60.00 | 51 57-72 79-81
+ℹ   auditLogService.js          |  34.17 |   100.00 |    0.00 | 12-14 22-48 53-60 67-75 80-111
+ℹ   authService.js              |  91.19 |    68.00 |  100.00 | 73-74 90-91 97-98 101-102 132-133 139-140 143-144
+ℹ   CartService.js              |  48.26 |    44.44 |   50.00 | 14-21 34-42 71-81 94-182 215-221 223-228 230-231 246-247
+ℹ   categoryService.js          |  22.66 |   100.00 |    0.00 | 14-36 40-42 46-55 59-69 73-75 80-83 87-116 120-123 127-138 142-176 180-201
+ℹ   CheckoutService.js          |  97.18 |    83.33 |  100.00 | 53-54
+ℹ   dashboardService.js         |  91.48 |    55.77 |   91.67 | 23-28 30-32 55-68 76-77 87-88
+ℹ   OrderCancellationService.js |  10.13 |   100.00 |    0.00 | 7-9 13-28 32-40 43-156
+ℹ   orderStatusService.js       |  60.33 |    54.55 |   88.89 | 54-55 68-76 89-90 105-106 154-176 178-200 202-209 234-235 242-243 253-298
+ℹ   ProductsServices.js         |  68.51 |    42.31 |   53.85 | 46-48 72-73 78-91 105-107 142-143 165-167 174-175 178-182 190-191 221-237 241-246 250-267 271-284
+ℹ   profileService.js           |  75.26 |    46.15 |   66.67 | 12-18 30-31 34-40 49-50 66-67 70-71 88-89
+ℹ   resetPasswordService.js     | 100.00 |    81.82 |  100.00 | 
+ℹ   smsService.js               |  42.86 |   100.00 |    0.00 | 4-11
+ℹ   tokenService.js             |  96.23 |    65.00 |  100.00 | 12-13 26-27
+ℹ  utils                        |        |          |         | 
+ℹ   appError.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   asyncHandler.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   cartItems.js                |  68.75 |    50.00 |  100.00 | 7-11
+ℹ   categorySerializer.js       |  46.15 |   100.00 |    0.00 | 10-23
+ℹ   flash.js                    |  56.86 |    28.57 |   33.33 | 11-16 20-27 34-35 39-40 42-43 45-46
+ℹ   htmlSafety.js               |  93.02 |    40.00 |  100.00 | 35-36 40
+ℹ   maskPhone.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   orderCode.js                |  81.82 |    57.14 |  100.00 | 14-15 20-21 24-25
+ℹ   orderPresentation.js        |  91.30 |   100.00 |    0.00 | 20-23
+ℹ   orderStatus.js              | 100.00 |   100.00 |    0.00 | 
+ℹ   productFilter.js            |  79.65 |    35.71 |   93.33 | 46 56-61 95-103 109-112 123-126 146-149 161-166 184-187 207-215
+ℹ   productPresentation.js      |  71.84 |   100.00 |    0.00 | 6-7 12-18 27-30 35-37 41-44 75-83
+ℹ   productSerializer.js        | 100.00 |    66.67 |  100.00 | 
+ℹ   salesDate.js                | 100.00 |    58.33 |  100.00 | 
+ℹ   sendResponse.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   sku.js                      |  43.90 |   100.00 |    0.00 | 26-30 34-74
+ℹ  validators                   |        |          |         | 
+ℹ   adminOrderValidator.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   adminUserValidator.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   auditLogValidator.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   authValidator.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   dashboardValidator.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   productValidator.js         |  12.06 |   100.00 |    0.00 | 15-20 24-48 52-62 66-125 129-174 178-229 233-309
+ℹ -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files                     |  65.04 |    56.55 |   54.75 | 
+ℹ -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+✖ failing tests:
+
+test at test\integration\checkout.order.integration.test.js:284:1
+✖ T6-4-3: IDOR đơn người khác bị chặn, admin vẫn xem/hủy được (117.8769ms)
+  AssertionError [ERR_ASSERTION]: {"success":false,"error":"Không có quyền hủy đơn hàng này"}
+  
+  403 !== 200
+  
+      at TestContext.<anonymous> (D:\ABMT\test\integration\checkout.order.integration.test.js:318:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\integration\create-order.integration.test.js:289:1
+✖ IT-T6-2-1: admin huy confirmed cua user khac, customer bi 403 (55.8379ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 200
+  
+      at TestContext.<anonymous> (D:\ABMT\test\integration\create-order.integration.test.js:313:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+
+combined=81.43% lines, 65.76% branches, 77.12% functions
