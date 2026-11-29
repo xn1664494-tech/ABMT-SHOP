@@ -12,6 +12,7 @@
     "test:security": "node --test --test-concurrency=1 test/integration/security.integration.test.js",
     "test:concurrency": "node --test test/integration/concurrency.stock.integration.test.js",
     "test:concurrency:evidence": "node scripts/concurrency-stock-evidence.js",
+    "test:coverage": "node scripts/coverage-evidence.js",
     "test:e2e": "node --test --test-concurrency=1 test/integration/customer-order-e2e.integration.test.js",
     "test:all": "node --test",
     "test:jest": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest",

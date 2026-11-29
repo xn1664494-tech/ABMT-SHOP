@@ -22,8 +22,9 @@ npm-debug.log*
 Thumbs.db
 ~$*
 
-# concurrency evidence log is a committed artifact
+# evidence logs are committed artifacts
 !docs/reports/artifacts/T7-2-1/terminal.log
+!docs/reports/artifacts/T7-4-3/terminal.log
 
 # build output
 dist/
