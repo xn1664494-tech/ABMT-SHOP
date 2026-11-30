@@ -2,7 +2,7 @@
 
 | Trường | Giá trị |
 |---|---|
-| Mã / WBS | `T8-4-2` / `4.8.11` — `docs/ABMT_Phan_chia_cong_viec.xlsx`, `02_WBS!A95:T95` |
+| Mã / WBS | `T8-4-2` / `4.8.11` — `docs/ABMT_Phan_chia_cong_viec.xlsx`, `02_WBS!A96:T96` |
 | Công việc | Làm slide & kịch bản demo; tập dượt toàn nhóm |
 | Sản phẩm | Slide & demo (tài liệu) |
 | Tiêu chí nghiệm thu | Demo chạy trơn tru |
