@@ -240,15 +240,41 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
     throw new ErrorResponse('Sản phẩm không tồn tại', 404);
   }
 
-  const related = await Product.find({
-    category: product.category,
+  const RELATED_LIMIT = 8;
+  const RELATED_FIELDS = 'name slug images basePrice variants createdAt';
+  const notCurrent = {
     _id: { $ne: product._id },
     isDeleted: false,
     isActive: true,
-  })
-    .select('name slug images basePrice variants')
-    .limit(4)
-    .lean();
+  };
+
+  // Ưu tiên sản phẩm cùng danh mục, sau đó bù bằng sản phẩm active khác (mới nhất).
+  const sameCategory = product.category
+    ? await Product.find({ ...notCurrent, category: product.category })
+      .select(RELATED_FIELDS)
+      .sort({ createdAt: -1 })
+      .limit(RELATED_LIMIT)
+      .lean()
+    : [];
+
+  const seenIds = new Set([String(product._id), ...sameCategory.map((item) => String(item._id))]);
+  let otherProducts = [];
+  if (sameCategory.length < RELATED_LIMIT) {
+    otherProducts = await Product.find(notCurrent)
+      .select(RELATED_FIELDS)
+      .sort({ createdAt: -1 })
+      .limit(RELATED_LIMIT * 2)
+      .lean();
+  }
+
+  const related = sameCategory.slice(0, RELATED_LIMIT);
+  for (const item of otherProducts) {
+    if (related.length >= RELATED_LIMIT) break;
+    const id = String(item._id);
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    related.push(item);
+  }
 
   const variants = (product.variants || []).map((v) => ({
     id: String(v._id),
@@ -284,8 +310,13 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
       basePrice: Number(product.basePrice) || 0,
     },
     variants,
-    productsRelated: related,
+    productsRelated: related.map((item) => ({
+      ...item,
+      image: (item.images && item.images[0]) || '',
+      outOfStock: !(item.variants || []).some((v) => Number(v.stock) > 0),
+    })),
     cartCount,
+    loggedIn: Boolean(res.locals.currentUser),
   });
 }));
 
