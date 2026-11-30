@@ -30,6 +30,9 @@ const createFakeUserModel = () => {
       if (Object.prototype.hasOwnProperty.call(condition, '$ne')) {
         return value !== condition.$ne;
       }
+      if (Array.isArray(condition.$in)) {
+        return condition.$in.some((candidate) => String(value) === String(candidate));
+      }
       if (condition.$regex !== undefined) {
         const regex =
           condition.$regex instanceof RegExp

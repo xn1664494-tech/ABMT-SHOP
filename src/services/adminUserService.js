@@ -11,6 +11,7 @@ const {
   escapeRegex,
   isObjectId,
 } = require('../utils/productFilter');
+const { STAFF_ROLES } = require('../config/permissions');
 
 // Chỉ các trường cần cho giao diện quản trị. Không bao giờ select password,
 // reset token, tokenVersion hay các field nội bộ khác.
@@ -37,6 +38,15 @@ const toAdminUser = (user) => ({
 const listUsers = async (query = {}) => {
   const { page, limit, skip } = buildPagination(query);
   const filter = { isDeleted: false };
+
+  // Lọc theo một role hoặc nhiều role (tab customers / staff).
+  const roles = Array.isArray(query.roles)
+    ? query.roles.filter(Boolean)
+    : typeof query.role === 'string' && query.role
+      ? [query.role]
+      : [];
+  if (roles.length === 1) filter.role = roles[0];
+  else if (roles.length > 1) filter.role = { $in: roles };
 
   const keyword = typeof query.q === 'string' ? query.q.trim() : '';
   if (keyword) {
@@ -105,6 +115,14 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
     };
   }
 
+  // Luon giu it nhat mot admin dang hoat dong.
+  if (existing.role === 'admin' && existing.status === 'active' && role !== 'admin') {
+    const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active', isDeleted: false });
+    if (activeAdmins <= 1) {
+      throw new ErrorResponse('Phai luon giu it nhat mot quan tri vien hoat dong', 409);
+    }
+  }
+
   const updated = await User.findByIdAndUpdate(
     targetUserId,
     { $set: { role } },
@@ -134,9 +152,121 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
   };
 };
 
+/**
+ * Khóa/mở khóa nhân sự (không phải admin). Dùng cho HR qua section
+ * accounts.staff. Không cho khóa admin, không cho tự khóa chính mình.
+ */
+const updateUserStatus = async ({ targetUserId, status, actor }) => {
+  if (!isObjectId(targetUserId)) {
+    throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  }
+
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  const isSelf = actorId === String(targetUserId).trim().toLowerCase();
+  if (isSelf) {
+    throw new ErrorResponse('Khong the tu khoa chinh minh', 403);
+  }
+
+  const existing = await User.findById(targetUserId).select(ADMIN_USER_FIELDS);
+  if (!existing) {
+    throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+  }
+
+  if (existing.role === 'admin') {
+    throw new ErrorResponse('Khong the doi trang thai tai khoan admin', 403);
+  }
+
+  if (existing.status === status) {
+    return { user: toAdminUser(existing), changed: false };
+  }
+
+  // Khong duoc khoa admin cuoi cung con hoat dong.
+  if (existing.role === 'admin' && status === 'blocked') {
+    const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active', isDeleted: false });
+    if (activeAdmins <= 1) {
+      throw new ErrorResponse('Phai luon giu it nhat mot quan tri vien hoat dong', 409);
+    }
+  }
+
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    { $set: { status } },
+    { new: true, runValidators: true },
+  );
+
+  if (!updated) {
+    throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+  }
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_STATUS_CHANGED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { status: existing.status },
+      after: { status },
+    }),
+  );
+
+  return { user: toAdminUser(updated), changed: true };
+};
+
+/**
+ * Tao nhan su moi (admin/hr/pr). Chi admin goi duoc (route chặn authorize('admin')).
+ * Mat khau duoc bam o day bang bcrypt (salt 10), khong bao gio tra lai hash.
+ */
+const createStaff = async ({ name, email, role, password, actor }) => {
+  if (!STAFF_ROLES.includes(role)) {
+    throw new ErrorResponse('Role nhan su khong hop le', 400);
+  }
+
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const existed = await User.findOne({ email: normalizedEmail });
+  if (existed) {
+    throw new ErrorResponse('Email da ton tai', 409);
+  }
+
+  const bcrypt = require('bcryptjs');
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const created = await User.create({
+    name: String(name || '').trim(),
+    email: normalizedEmail,
+    password: passwordHash,
+    role,
+    status: 'active',
+    phoneVerified: true,
+    tokenVersion: 0,
+  });
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_STAFF_CREATED,
+      targetType: TARGET_TYPES.USER,
+      targetId: String(created._id || created.id),
+      before: {},
+      after: { role, email: normalizedEmail },
+    }),
+  );
+
+  return { user: toAdminUser(created), changed: true };
+};
+
+/**
+ * Alias theo ten yeu cau cua step 5: setStatus.
+ */
+const setStatus = (input) => updateUserStatus(input);
+
 module.exports = {
   ADMIN_USER_FIELDS,
   listUsers,
   toAdminUser,
   updateUserRole,
+  updateUserStatus,
+  setStatus,
+  createStaff,
 };

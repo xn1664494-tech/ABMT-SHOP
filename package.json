@@ -22,6 +22,7 @@
     "check:env": "node scripts/check-env.js",
     "seed": "node scripts/seed.js",
     "seed:categories": "node scripts/seedCategories.js",
+    "seed:staff": "node src/scripts/seed-staff.js",
     "repair:categories": "node scripts/repairCategories.js",
     "backfill:sales": "node scripts/backfill-sales.js",
     "migrate:cart-ttl": "node scripts/migrate-cart-ttl-index.js",

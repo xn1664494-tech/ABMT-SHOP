@@ -4,7 +4,7 @@ const {
   authenticate,
   optionalAuthenticate,
 } = require('../middleware/authenticate');
-const requireAdmin = require('../middleware/requireAdmin');
+const requireSection = require('../middleware/requireSection');
 const { csrfProtection } = require('../middleware/csrf');
 
 const router = express.Router();
@@ -15,9 +15,9 @@ router.get('/', optionalAuthenticate, ProductsController.list);
 router.get('/:id', optionalAuthenticate, ProductsController.getById);
 
 // Admin only — POST/PUT/PATCH/DELETE (cookie auth nên bắt buộc CSRF)
-router.post('/', authenticate, requireAdmin, csrfProtection, ProductsController.create);
-router.put('/:id', authenticate, requireAdmin, csrfProtection, ProductsController.update);
-router.patch('/:id', authenticate, requireAdmin, csrfProtection, ProductsController.update);
-router.delete('/:id', authenticate, requireAdmin, csrfProtection, ProductsController.softDelete);
+router.post('/', authenticate, requireSection('products'), csrfProtection, ProductsController.create);
+router.put('/:id', authenticate, requireSection('products'), csrfProtection, ProductsController.update);
+router.patch('/:id', authenticate, requireSection('products'), csrfProtection, ProductsController.update);
+router.delete('/:id', authenticate, requireSection('products'), csrfProtection, ProductsController.softDelete);
 
 module.exports = router;

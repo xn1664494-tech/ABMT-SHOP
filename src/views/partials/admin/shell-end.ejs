@@ -1,0 +1,16 @@
+<%
+  var scripts = (typeof scripts !== 'undefined' && Array.isArray(scripts)) ? scripts : [];
+%>
+    <% if (typeof inlineFile !== 'undefined' && inlineFile) { %><%- include(inlineFile, { chartData: (typeof chartData !== 'undefined' ? chartData : null), cspNonce: cspNonce }) %><% } %>
+    <% scripts.forEach(function (src) { %>
+      <% if (src === 'chart.js') { %>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+      <% } else { %>
+        <script src="<%= src %>"></script>
+      <% } %>
+    <% }) %>
+    <script src="/js/account-switcher.js"></script>
+  </main>
+</div>
+</body>
+</html>

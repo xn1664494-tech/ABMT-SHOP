@@ -380,6 +380,7 @@
   function initForm() {
     var form = document.getElementById('aForm');
     if (!form) return;
+    if (window.FormDraft && !document.getElementById('aList')) window.FormDraft.attach(form, { key: 'address-new' });
 
     var combo = form.querySelector('[data-addr-combo]');
     if (combo) initAutocomplete(combo);

@@ -1,0 +1,203 @@
+const express = require('express');
+const asyncHandler = require('../../utils/asyncHandler');
+const User = require('../../model/User');
+const Order = require('../../model/Order');
+const orderStatus = require('../../utils/orderStatus');
+const { maskPhone } = require('../../utils/maskPhone');
+const { getFlash } = require('../../utils/flash');
+const { getAutoCompleteDays } = require('../../jobs/autoCompleteOrders');
+const {
+  ORDER_STATUS_KEYS,
+  queryValue,
+  escapeRegex,
+  countOrdersByStatus,
+  buildOrderDetail,
+} = require('./_helpers');
+
+const router = express.Router();
+
+// Trang tài khoản của tôi (đích mặc định sau khi đăng nhập)
+router.get('/account', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    return res.redirect(302, '/login?next=/account');
+  }
+
+  const user = await User.findById(res.locals.currentUser.id)
+    .select('-password -resetPasswordTokenHash -resetPasswordExpires')
+    .lean();
+
+  if (!user || user.isDeleted || user.status !== 'active') {
+    return res.redirect(302, '/login?next=/account');
+  }
+
+  const tabQuery = queryValue(req, 'tab');
+  const tab = ['overview', 'orders', 'addresses', 'profile'].includes(tabQuery)
+    ? tabQuery
+    : 'overview';
+
+  const statusQuery = queryValue(req, 'status');
+  const status = ORDER_STATUS_KEYS.includes(statusQuery) ? statusQuery : '';
+  const keyword = queryValue(req, 'q').trim();
+
+  let page = parseInt(queryValue(req, 'page'), 10);
+  if (!Number.isFinite(page) || page < 1) page = 1;
+
+  const counts = await countOrdersByStatus(user._id);
+  const totalOrders = ORDER_STATUS_KEYS.reduce(
+    (sum, key) => sum + (Number(counts[key]) || 0),
+    0
+  );
+  const processingCount = (Number(counts.pending) || 0)
+    + (Number(counts.confirmed) || 0)
+    + (Number(counts.shipping) || 0);
+
+  let orders = [];
+  let pagination = null;
+  let recentOrders = [];
+
+  if (tab === 'orders') {
+    const filter = { user: user._id };
+    if (status) filter.status = status;
+    if (keyword) {
+      const regex = new RegExp(escapeRegex(keyword), 'i');
+      filter.$or = [{ code: regex }, { 'items.name': regex }];
+    }
+
+    const perPage = 10;
+    const total = await Order.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    if (page > totalPages) page = totalPages;
+
+    const rawOrders = await Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * perPage)
+      .limit(perPage)
+      .lean();
+
+    orders = rawOrders.map((order) => {
+      const currentStatus = order.status || 'pending';
+      return {
+        ...order,
+        statusLabel: orderStatus.getStatusLabel(currentStatus),
+        statusClass: orderStatus.getStatusClass(currentStatus),
+        canConfirmReceived: currentStatus === 'delivered',
+      };
+    });
+
+    pagination = { page, perPage, total, totalPages };
+  } else if (tab === 'overview') {
+    recentOrders = await Order.find({ user: user._id })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .lean();
+  }
+
+  const addresses = Array.isArray(user.addresses) ? user.addresses : [];
+  const defaultAddress = addresses.find((addr) => addr && addr.isDefault) || addresses[0] || null;
+
+  res.set('Cache-Control', 'no-store');
+  res.render('pages/account', {
+    user: {
+      ...user,
+      phoneMasked: maskPhone(user.phone || null),
+      phoneVerified: Boolean(user.phoneVerified),
+    },
+    title: 'Tài khoản của tôi',
+    orders,
+    recentOrders,
+    counts,
+    totalOrders,
+    processingCount,
+    addresses,
+    defaultAddress,
+    tab,
+    status,
+    q: keyword,
+    pagination,
+    statusLabels: orderStatus.ORDER_STATUS_LABELS,
+    tabLabels: { ...orderStatus.ORDER_STATUS_LABELS, delivered: 'Đã giao' },
+    statusOrder: orderStatus.ORDER_STATUSES,
+    autoCompleteDays: getAutoCompleteDays(),
+  });
+}));
+
+// Chi tiết đơn hàng — chỉ chủ đơn được xem
+router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    const nextPath = '/account/orders/' + encodeURIComponent(String(req.params.code || ''));
+    return res.redirect(302, '/login?next=' + encodeURIComponent(nextPath));
+  }
+
+  const code = String(req.params.code || '').trim().toUpperCase();
+  const order = code
+    ? await Order.findOne({ code, user: res.locals.currentUser.id }).lean()
+    : null;
+
+  if (!order) {
+    return res.status(404).render('error', {
+      title: 'Không tìm thấy đơn hàng',
+      statusCode: 404,
+      message: 'Đơn hàng không tồn tại hoặc bạn không có quyền xem.',
+    });
+  }
+
+  res.set('Cache-Control', 'no-store');
+  res.render('pages/order-detail', {
+    title: 'Đơn hàng ' + order.code,
+    flash: getFlash(req),
+    locals: {
+      order: buildOrderDetail(order, res.locals.currentUser.role, true),
+      isOwner: true,
+      isAdmin: res.locals.currentUser.role === 'admin',
+      autoCompleteDays: getAutoCompleteDays(),
+      flash: getFlash(req),
+    },
+  });
+}));
+
+router.get('/profile', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    return res.redirect(302, '/login?next=/profile');
+  }
+
+  const current = res.locals.currentUser;
+  const fullUser = await User.findById(current.id)
+    .select('name email role addresses phone phoneVerified phoneVerifiedAt createdAt')
+    .lean();
+
+  const user = {
+    id: current.id,
+    name: (fullUser && fullUser.name) || current.name || '',
+    email: (fullUser && fullUser.email) || '',
+    role: (fullUser && fullUser.role) || current.role || 'customer',
+    addresses: (fullUser && Array.isArray(fullUser.addresses)) ? fullUser.addresses : [],
+    phone: (fullUser && fullUser.phone) || current.phone || '',
+    phoneVerified: Boolean((fullUser && fullUser.phoneVerified) || current.phoneVerified),
+    phoneMasked: maskPhone((fullUser && fullUser.phone) || current.phone || null),
+    createdAt: (fullUser && fullUser.createdAt) || null,
+  };
+
+  res.set('Cache-Control', 'no-store');
+  res.render('pages/profile', {
+    title: 'Hồ sơ của tôi',
+    user,
+    tab: 'profile',
+  });
+}));
+
+const addressRouter = express.Router();
+
+// Trang thêm địa chỉ mới (HTML) - yêu cầu đăng nhập
+addressRouter.get('/address/new', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    return res.redirect(302, '/login?next=/address/new');
+  }
+
+  res.render('pages/address-new', {
+    title: 'Thêm địa chỉ mới',
+  });
+}));
+
+router.addressRouter = addressRouter;
+
+module.exports = router;

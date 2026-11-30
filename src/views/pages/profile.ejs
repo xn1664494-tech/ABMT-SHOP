@@ -19,7 +19,7 @@
     }
   </style>
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
   <%- include('../partials/header') %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
@@ -132,6 +132,7 @@
   <script src="/js/ui.js"></script>
   <script src="/js/password-toggle.js"></script>
   <script src="/js/account.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/phone-verify.js" defer></script>
 </body>

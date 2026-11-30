@@ -29,7 +29,7 @@ function currentUser(req, res, next) {
 
     // Lấy tên từ DB (như authenticate làm) nhưng không ném lỗi nếu thất bại
     User.findById(payload.sub)
-      .select('name role isDeleted status')
+      .select('name email role isDeleted status')
       .lean()
       .then((user) => {
         if (!user || user.isDeleted || user.status !== 'active') {
@@ -38,6 +38,7 @@ function currentUser(req, res, next) {
           res.locals.currentUser = {
             id: String(user._id || user.id),
             name: user.name || '',
+            email: user.email || '',
             role: user.role,
           };
         }
