@@ -73,6 +73,7 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 5 — Test đồng thời kho | T7-2-1: 1 biến thể còn 1 sản phẩm, nhiều request đồng thời, đúng 1 đơn thành công, tồn kho 0 | [`T7-2-1_CONCURRENCY_STOCK.md`](T7-2-1_CONCURRENCY_STOCK.md) |
 | CHƯƠNG 5 — Tối ưu truy vấn P0 | T7-2-2: before/after trên Atlas, explain, test đếm query/chống N+1 | [`T7-2-2_QUERY_OPTIMIZATION.md`](T7-2-2_QUERY_OPTIMIZATION.md) |
 | CHƯƠNG 5 — Cache cây danh mục | T7-2-3: cache snapshot chung cho API tree/Mega Menu, before/after trên Atlas | [`T7-2-3_CATEGORY_CACHE.md`](T7-2-3_CATEGORY_CACHE.md) |
+| T8 — Slide & demo | T8-4-2: slide, kịch bản chạy demo và checklist tập dượt toàn nhóm | [`T8-4-2_SLIDES.md`](../demo/T8-4-2_SLIDES.md), [`T8-4-2_DEMO_SCRIPT.md`](../demo/T8-4-2_DEMO_SCRIPT.md), [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), [`PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md`](PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md) |
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
 | Kết luận / Phụ lục A–D | Kết quả, hạn chế, ma trận 96 task, DoD, checklist bảo mật | [`Bao_cao_do_an_UrbanMinimal.docx`](../Bao_cao_do_an_UrbanMinimal.docx), [`PHASE2_DEV1_FINAL_REPORT.md`](PHASE2_DEV1_FINAL_REPORT.md) |
 
