@@ -1261,16 +1261,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-menu-btn { width: 42px; height: 42px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); }
 .admin-brand { font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-strong); }
 .admin-layout { display: grid; gap: 18px; }
-.admin-sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 70; width: min(84vw, 280px); display: flex; flex-direction: column; gap: 16px; padding: 18px; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; transform: translateX(-100%); transition: transform .25s ease; }
-.admin-sidebar.is-open { transform: translateX(0); }
-.admin-side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.admin-side-title { font-size: 15px; font-weight: 700; letter-spacing: .06em; color: var(--ink-strong); }
-.admin-side-close { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 18px; color: var(--ink); }
-.admin-nav { display: grid; gap: 4px; }
-.admin-nav a { display: block; padding: 10px 12px; border-radius: var(--r-field); font-size: 14px; color: var(--ink); }
-.admin-nav a:hover { background: var(--mint); color: var(--accent-deep); }
-.admin-nav .adm-cnt { margin-left: auto; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.admin-nav a.is-active { background: var(--ink); color: var(--canvas); }
 .admin-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(20,24,29,.55); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .admin-scrim.is-open { opacity: 1; pointer-events: auto; }
 .admin-main { min-width: 0; display: grid; gap: 16px; }
@@ -1304,9 +1294,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (min-width: 1024px) {
   .admin-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
-  .admin-menu-btn, .admin-side-close { display: none; }
+  .admin-menu-btn { display: none; }
   .admin-scrim { display: none; }
-  .admin-sidebar { position: sticky; top: 88px; width: auto; height: auto; transform: none; border: 1px solid var(--line); border-radius: var(--r-md); }
 }
 
 /* === ADMIN PRODUCT FORM === */
@@ -1339,9 +1328,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .cart-line-total { grid-column: 2 / -1; }
 }
 .chart-box canvas { height: 240px !important; }
-@media (min-width: 1024px) {
-  .admin-sidebar { bottom: auto; left: auto; }
-}
 
 /* address autocomplete: khung */
 .addr-combo { position: relative; display: block; width: 100%; }

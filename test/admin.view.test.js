@@ -209,7 +209,7 @@ const ADMIN_LINKS = [
   'href="/admin/products/new"',
   'href="/admin/categories"',
   'href="/admin/orders"',
-  'href="/admin/users"',
+  'href="/admin/accounts"',
 ];
 
 test('cac trang admin yeu cau dang nhap va quyen admin', async () => {
@@ -217,7 +217,7 @@ test('cac trang admin yeu cau dang nhap va quyen admin', async () => {
   assert.equal(guest.status, 302);
   assert.equal(guest.headers.location, '/login?next=/admin/categories');
 
-  const customer = await request(app).get('/admin/users').set('Cookie', customerCookie);
+  const customer = await request(app).get('/admin/accounts').set('Cookie', customerCookie);
   assert.equal(customer.status, 403);
 });
 
@@ -251,19 +251,24 @@ test('trang don hang loc theo trang thai va hien nut huy hop le', async () => {
   assert.match(res.text, /Chờ xác nhận/);
 });
 
-test('trang nguoi dung hien ket qua tim kiem va selector quyen', async () => {
+test('trang tai khoan hien ket qua tim kiem va selector quyen', async () => {
   const res = await request(app)
-    .get('/admin/users?q=Nguyễn')
+    .get('/admin/accounts?tab=customers&q=Nguyễn')
     .set('Cookie', adminCookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Quản lý người dùng/);
+  assert.match(res.text, /Quản lý khách hàng/);
   assert.match(res.text, /Nguyễn Văn A/);
   assert.match(res.text, /class="user-role"/);
 
-  const self = await request(app)
-    .get('/admin/users?q=Quản trị')
+  const staff = await request(app)
+    .get('/admin/accounts?tab=staff')
     .set('Cookie', adminCookie);
-  assert.equal(self.status, 200);
-  assert.match(self.text, /Quản trị viên/);
-  assert.match(self.text, /disabled/);
+  assert.equal(staff.status, 200);
+  assert.match(staff.text, /Quản lý nhân sự/);
+  assert.match(staff.text, /id="openCreateStaff"/);
+  assert.match(staff.text, /id="staff-form"/);
+
+  const redirect = await request(app).get('/admin/users');
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, '/admin/accounts?tab=customers');
 });

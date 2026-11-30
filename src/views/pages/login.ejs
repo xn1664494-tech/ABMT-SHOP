@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
 </head>
 <body>
   <%- include('../partials/header') %>
@@ -13,10 +14,14 @@
     <section class="auth-page">
       <div class="auth-card">
         <h1 class="auth-title">Đăng nhập</h1>
+        <% if (locals && locals.add) { %>
+          <p class="asw-add-note" role="status">Đang thêm tài khoản, tài khoản hiện tại vẫn được giữ.</p>
+        <% } %>
+        <div id="asw-login-cards" class="asw-cards" data-asw-login data-asw-next="<%= locals && locals.next ? locals.next : '' %>" hidden></div>
         <form id="loginForm" class="auth-form" novalidate>
           <div class="field">
             <label class="label" for="loginEmail">Email</label>
-            <input type="email" name="email" id="loginEmail" class="input" autocomplete="username" required aria-invalid="false" aria-describedby="loginEmailError">
+            <input type="email" name="email" id="loginEmail" class="input" autocomplete="username" required aria-invalid="false" aria-describedby="loginEmailError" value="<%= locals && locals.email ? locals.email : '' %>">
             <p class="field-error" id="loginEmailError" hidden></p>
           </div>
           <div class="field">
@@ -45,5 +50,6 @@
   <script src="/js/ui.js"></script>
   <script src="/js/password-toggle.js"></script>
   <script src="/js/login.js"></script>
+  <script src="/js/account-switcher.js"></script>
 </body>
 </html>

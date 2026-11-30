@@ -1,5 +1,6 @@
 const express = require('express');
 const { authenticate, authorize } = require('../middleware/authenticate');
+const requireSection = require('../middleware/requireSection');
 const { csrfProtection } = require('../middleware/csrf');
 const validate = require('../middleware/validate');
 const asyncHandler = require('../utils/asyncHandler');
@@ -16,7 +17,9 @@ const AdminOrderController = require('../controllers/adminOrderController');
 const {
   listUsersQuerySchema,
   updateUserRoleSchema,
+  createStaffSchema,
 } = require('../validators/adminUserValidator');
+const { updateUserStatusSchema } = require('../validators/adminUserStatusValidator');
 const {
   updateOrderStatusSchema,
   confirmOrderSchema,
@@ -53,7 +56,7 @@ router.get('/access-check', authenticate, authorize('admin'), (req, res) =>
 router.get(
   '/stats',
   authenticate,
-  authorize('admin'),
+  requireSection('dashboard'),
   asyncHandler(async (req, res) => {
     const stats = await getStats();
     return res.status(200).json({
@@ -69,7 +72,7 @@ router.get(
 router.get(
   '/dashboard',
   authenticate,
-  authorize('admin'),
+  requireSection('dashboard'),
   validate(dashboardQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
     const data = await getDashboard(req.validatedQuery);
@@ -80,7 +83,7 @@ router.get(
 router.get(
   '/dashboard/revenue',
   authenticate,
-  authorize('admin'),
+  requireSection('dashboard'),
   validate(dashboardQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
     const data = await getRevenueSeries(req.validatedQuery);
@@ -91,7 +94,7 @@ router.get(
 router.get(
   '/dashboard/top-categories',
   authenticate,
-  authorize('admin'),
+  requireSection('dashboard'),
   validate(dashboardQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
     const data = await getTopCategories(req.validatedQuery);
@@ -102,7 +105,7 @@ router.get(
 router.get(
   '/dashboard/low-stock',
   authenticate,
-  authorize('admin'),
+  requireSection('dashboard'),
   validate(dashboardQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
     const data = await getLowStockVariants(req.validatedQuery);
@@ -117,9 +120,21 @@ router.get(
 router.get(
   '/users',
   authenticate,
-  authorize('admin'),
+  requireSection('accounts.customers'),
   validate(listUsersQuerySchema, 'query'),
   AdminUserController.list,
+);
+
+/**
+ * POST /api/admin/users/staff - Theo nhan su moi (chi admin + CSRF).
+ */
+router.post(
+  '/users/staff',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  validate(createStaffSchema),
+  AdminUserController.createStaff,
 );
 
 /**
@@ -133,6 +148,19 @@ router.patch(
   csrfProtection,
   validate(updateUserRoleSchema),
   AdminUserController.updateRole,
+);
+
+/**
+ * PATCH /api/admin/users/:userId/status - Khoa/mo khoa nhan su (khong phai admin).
+ * HR co quyen accounts.staff.toggleStatus; admin co toan quyen.
+ */
+router.patch(
+  '/users/:userId/status',
+  authenticate,
+  requireSection('accounts.staff'),
+  csrfProtection,
+  validate(updateUserStatusSchema),
+  AdminUserController.updateStatus,
 );
 
 /**
@@ -154,7 +182,7 @@ router.get(
 router.patch(
   '/orders/:orderId/status',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(updateOrderStatusSchema),
   AdminOrderController.updateStatus,
@@ -171,7 +199,7 @@ const setOrderAction = (action) => (req, res, next) => {
 router.post(
   '/orders/:code/confirm',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(confirmOrderSchema),
   setOrderAction({
@@ -188,7 +216,7 @@ router.post(
 router.post(
   '/orders/:code/ship',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(shipOrderSchema),
   setOrderAction({
@@ -205,7 +233,7 @@ router.post(
 router.post(
   '/orders/:code/cancel',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(cancelOrderSchema),
   setOrderAction({
@@ -222,7 +250,7 @@ router.post(
 router.post(
   '/orders/:code/mark-paid',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(confirmOrderSchema),
   AdminOrderController.markPaid,
@@ -235,7 +263,7 @@ router.post(
 router.post(
   '/orders/:code/simulate-delivery',
   authenticate,
-  authorize('admin'),
+  requireSection('orders'),
   csrfProtection,
   validate(simulateDeliverySchema),
   (req, res, next) => {

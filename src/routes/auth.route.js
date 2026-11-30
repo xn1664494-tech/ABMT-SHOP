@@ -5,12 +5,17 @@ const {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  accountIdSchema,
 } = require('../validators/authValidator');
 const {
   register,
   login,
   refresh,
   logout,
+  listAccounts,
+  switchAccount,
+  removeSavedAccount,
+  logoutAll,
   forgotPassword,
   resetPassword,
 } = require('../controllers/authController');
@@ -29,6 +34,13 @@ router.post('/forgot-password', authLimiter, csrfProtection, validate(forgotPass
 router.post('/reset-password', authLimiter, csrfProtection, validate(resetPasswordSchema), resetPassword);
 router.post('/refresh', authLimiter, csrfProtection, refresh);
 router.post('/logout', authLimiter, csrfProtection, logout);
+
+// Chuyển nhanh giữa các tài khoản đã lưu trong vault (cookie HttpOnly).
+router.get('/accounts', authLimiter, csrfProtection, listAccounts);
+router.post('/switch', authLimiter, csrfProtection, validate(accountIdSchema), switchAccount);
+router.post('/accounts/remove', authLimiter, csrfProtection, validate(accountIdSchema), removeSavedAccount);
+router.post('/logout-all', authLimiter, csrfProtection, logoutAll);
+
 router.get('/me', authenticate, me);
 
 module.exports = router;

@@ -72,10 +72,12 @@
 
       window.ABMT.api.post('/api/auth/logout')
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearAll();
           window.location.replace('/login');
         })
         .catch(function (error) {
           if (error && (error.status === 401 || error.code === 401)) {
+            if (window.FormDraft) window.FormDraft.clearAll();
             window.location.replace('/login');
             return;
           }
@@ -276,6 +278,7 @@
     var tpl = document.getElementById('variant-row-tpl');
     var addBtn = document.getElementById('addVariant');
     if (!form || !rowsEl) return;
+    if (window.FormDraft) window.FormDraft.attach(form, { key: 'admin-product' });
 
     function getRows() {
       return Array.prototype.slice.call(rowsEl.querySelectorAll('.variant-row'));
@@ -503,6 +506,7 @@
 
       Promise.resolve(action)
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           if (window.ABMT && window.ABMT.toast) {
             window.ABMT.toast.success('Đã tạo sản phẩm.');
           }
@@ -542,6 +546,7 @@
     var form = document.getElementById('categoryForm');
     var list = document.getElementById('categoryList');
     if (!form || !list) return;
+    if (window.FormDraft) window.FormDraft.attach(form, { key: 'admin-category' });
 
     var nameEl = document.getElementById('categoryName');
     var parentEl = document.getElementById('categoryParent');
@@ -585,6 +590,7 @@
 
       Promise.resolve(request)
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           reloadWithToast(editingId ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục.', 'success');
         })
         .catch(function (error) {
@@ -643,7 +649,8 @@
         var keyword = input ? input.value.trim() : '';
         var params = new URLSearchParams();
         if (keyword) params.set('q', keyword);
-        window.location.href = '/admin/users' + (params.toString() ? '?' + params.toString() : '');
+        params.set('tab', 'customers');
+        window.location.href = '/admin/accounts?' + params.toString();
       });
     }
 

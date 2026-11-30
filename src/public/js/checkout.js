@@ -100,6 +100,12 @@
   }
 
   function redirectAfterSuccess(response) {
+    var checkoutForm = document.getElementById('checkoutForm');
+    if (checkoutForm) {
+      var event = document.createEvent('Event');
+      event.initEvent('checkout:success', true, true);
+      checkoutForm.dispatchEvent(event);
+    }
     var data = response && response.data ? response.data : response || {};
     if (window.ABMT && window.ABMT.toast) {
       window.ABMT.toast.success('Đặt hàng thành công.');

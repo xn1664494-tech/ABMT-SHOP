@@ -4,6 +4,8 @@
  */
 const AUDIT_ACTIONS = Object.freeze({
   ADMIN_ROLE_CHANGED: 'admin.user.role.changed',
+  ADMIN_USER_STATUS_CHANGED: 'admin.user.status.changed',
+  ADMIN_STAFF_CREATED: 'admin.staff.created',
   ADMIN_ORDER_STATUS_CHANGED: 'admin.order.status.changed',
   SYSTEM_ORDER_EXPIRED: 'system.order.expired',
 });

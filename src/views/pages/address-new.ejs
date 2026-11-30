@@ -6,7 +6,7 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <main id="main-content" class="main-content address-page">
@@ -84,6 +84,7 @@
   <%- include('../partials/footer') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/address.js"></script>
 </body>
 </html>

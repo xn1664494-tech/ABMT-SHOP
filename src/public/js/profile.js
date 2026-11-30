@@ -127,6 +127,7 @@
   function initProfileForm() {
     var form = document.getElementById('profileForm');
     if (!form) return;
+    if (window.FormDraft) window.FormDraft.attach(form, { key: 'profile' });
 
     var nameInput = form.elements.name;
     var emailInput = form.elements.email;
