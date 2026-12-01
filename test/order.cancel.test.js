@@ -8,6 +8,7 @@ const Order = require('../src/model/Order');
 const Product = require('../src/model/Products');
 const { cancelOrder } = require('../src/services/OrderCancellationService');
 const { restoreCancelledOrderStock } = require('../src/services/orderRestockService');
+const { restoreStock } = require('../src/services/ProductsServices');
 const { reconcileCancelledOrders } = require('../src/jobs/cancelOverdueOrders');
 
 const orderId = new mongoose.Types.ObjectId();
@@ -430,4 +431,103 @@ test('B#3: reconciliation lay toi da 50 don cancelled chua co marker', async () 
     { stockRestoredAt: null },
     { stockRestoredAt: { $exists: false } },
   ]);
+});
+
+test('B#14: restoreStock bo qua dong khong hop le va san pham khong ton tai', async () => {
+  let updateCalls = 0;
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async () => {
+          updateCalls += 1;
+          return { modifiedCount: 0, matchedCount: 0 };
+        },
+      ],
+    ],
+    async () => {
+      const result = await restoreStock([
+        { productId: 'bad-id', variantSku: 'SKIP-M-DEN', qty: 1 },
+        { productId: productIdA, variantSku: '', qty: 1 },
+        { productId: productIdA, variantSku: 'SP-AO-001-M-DEN', qty: 0 },
+      ]);
+
+      assert.equal(updateCalls, 0);
+      assert.deepEqual(result.skipped, [
+        { reason: 'invalid_line' },
+        { reason: 'invalid_line' },
+        { reason: 'invalid_line' },
+      ]);
+    },
+  );
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async () => ({ modifiedCount: 0, matchedCount: 0 }),
+      ],
+    ],
+    async () => {
+      const result = await restoreStock([
+        {
+          restoreKey: 'line-1',
+          productId: productIdA,
+          variantSku: 'SP-AO-001-M-DEN',
+          qty: 1,
+        },
+      ]);
+
+      assert.deepEqual(result.skipped, [
+        {
+          productId: String(productIdA),
+          variantSku: 'SP-AO-001-M-DEN',
+          reason: 'unavailable',
+        },
+      ]);
+      assert.deepEqual(result.restored, []);
+    },
+  );
+});
+
+test('B#14: unavailable khong bi danh dau da hoan va log khong lo SKU', async () => {
+  const cancelledOrder = makeOrder({
+    status: 'cancelled',
+    items: [
+      {
+        product: productIdA,
+        sku: 'SP-AO-001-M-DEN',
+        qty: 2,
+        unitPrice: 199000,
+        lineTotal: 398000,
+      },
+    ],
+  });
+  const calls = [];
+  const logs = [];
+
+  await withPatches(
+    [
+      [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
+      [Product, 'updateOne', async () => ({ modifiedCount: 0, matchedCount: 0 })],
+      [console, 'error', (message) => logs.push(String(message))],
+    ],
+    async () => {
+      const error = await restoreCancelledOrderStock(cancelledOrder).catch((err) => err);
+      assert.equal(error.code, 'ORDER_RESTOCK_FAILED');
+    },
+  );
+
+  assert.ok(
+    !calls.some(
+      (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+    ),
+  );
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /ly_do=unavailable/);
+  assert.doesNotMatch(logs[0], /SP-AO-001-M-DEN/);
+  assert.doesNotMatch(logs[0], new RegExp(String(productIdA)));
 });

@@ -133,8 +133,14 @@ async function restoreStock(items) {
   const skipped = [];
 
   for (const item of items || []) {
-    if (!Number.isInteger(item.qty) || item.qty <= 0) {
-      throw new ErrorResponse('Số lượng hoàn kho không hợp lệ', 400);
+    if (
+      !isValidObjectId(item.productId) ||
+      !item.variantSku ||
+      !Number.isInteger(item.qty) ||
+      item.qty <= 0
+    ) {
+      skipped.push({ reason: 'invalid_line' });
+      continue;
     }
 
     const key = item.restoreKey ? String(item.restoreKey) : null;

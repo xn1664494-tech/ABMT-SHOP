@@ -41,7 +41,15 @@ const restoreCancelledOrderStock = async (order) => {
     if (done.has(line.key)) continue;
 
     try {
-      await restoreStock([line]);
+      const restoreResult = await restoreStock([line]);
+      const blocking = (restoreResult.skipped || []).find(
+        (entry) => entry.reason !== 'already_restored',
+      );
+      if (blocking) {
+        failures.push({ key: line.key, reason: blocking.reason });
+        continue;
+      }
+
       await Order.findOneAndUpdate(
         {
           _id: order._id,
@@ -64,13 +72,16 @@ const restoreCancelledOrderStock = async (order) => {
     } catch (error) {
       failures.push({
         key: line.key,
-        message: typeof error.message === 'string' ? error.message.slice(0, 200) : '',
+        reason: 'error',
       });
     }
   }
 
   if (failures.length) {
-    console.error(`[order-restock] don=${String(order._id)} dong_that_bai=${failures.length}`);
+    const reasons = [...new Set(failures.map((entry) => entry.reason))].join(',');
+    console.error(
+      `[order-restock] don=${String(order._id)} dong_that_bai=${failures.length} ly_do=${reasons}`,
+    );
     throw orderError(
       'ORDER_RESTOCK_FAILED',
       'Đơn đã hủy nhưng hoàn kho thất bại, cần xử lý thủ công',
