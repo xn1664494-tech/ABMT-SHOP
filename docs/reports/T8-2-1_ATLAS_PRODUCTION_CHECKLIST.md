@@ -78,7 +78,21 @@ Sau khi chạy, xác minh trên Atlas/`mongosh`:
 - Xác nhận `.env` được gitignore; không đưa credential thật vào PR/tài liệu.
 - Ghi rõ các giá trị env cần set: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ACCOUNT_VAULT_SECRET`, `APP_ORIGIN`, `ORDER_PENDING_TTL_MINUTES` (nếu muốn khác mặc định 30), và các secret liên quan webhook/rate limit.
 
-## 9) Rủi ro cần ghi nhận
+## 9) Seed admin & kiểm tra tồn kho đồng thời (T8-2-2)
+
+Tooling production riêng, xem `docs/reports/T8-2-2_SEED_AND_PROD_CHECK.md`:
+
+```bash
+npm run seed:prod -- --confirm-production --db-name=<dbName>
+npm run check:prod:concurrency -- --confirm-production --db-name=<dbName>
+```
+
+- `seed:prod` **chỉ upsert admin**; bắt buộc `PROD_ADMIN_EMAIL`, `PROD_ADMIN_PASSWORD` (≥12 ký tự), `PROD_SEED_CONFIRM=<dbName>`. Không seed catalog, không xóa dữ liệu khác.
+- `check:prod:concurrency` bắt buộc thêm `PROD_CONCURRENCY_CONFIRM=1`, `JWT_SECRET`, `APP_ORIGIN`; tạo dữ liệu thử có marker, assert `1×201 / 19×409 / stock=0 / orders=1`, cleanup theo đúng ID đã tạo, ghi artifact `docs/reports/artifacts/T8-2-2/`.
+- **Không dùng `scripts/seed.js`** (xóa/tạo category/product, admin hardcode) và **không dùng `npm run test:concurrency:evidence`** (đọc `.env.test`, yêu cầu DB name chứa `test`, artifact `T7-2-1`) cho production.
+- Chạy cả hai chỉ sau phê duyệt/backup và khi xác nhận `MONGODB_URI` trỏ đúng DB production; script fail-fast nếu `--db-name` hoặc confirm env không khớp.
+
+## 10) Rủi ro cần ghi nhận
 
 - `0.0.0.0/0` trên Atlas làm tăng bề mặt tấn công nếu credential lộ.
 - Thiếu backup tự động trên free tier: cần quy trình `mongodump`/restore thử.
