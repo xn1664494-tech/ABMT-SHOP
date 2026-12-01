@@ -243,6 +243,73 @@ test('checkout: xóa giỏ thất bại thì xóa đơn pending và hoàn kho', 
   assert.equal(calls.filter((call) => call[0] === 'stock').length, 2);
 });
 
+test('B#4: xoa don compensation that bai thi khong hoan kho', async () => {
+  const calls = [];
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          calls.push(['stock', filter, update]);
+          return { modifiedCount: 1 };
+        },
+      ],
+      [Order, 'create', async () => ({ _id: orderId })],
+      [Cart, 'deleteOne', async () => ({ deletedCount: 0 })],
+      [
+        Order,
+        'deleteOne',
+        async () => {
+          throw new Error('delete down');
+        },
+      ],
+      [console, 'error', () => {}],
+    ],
+    async () => {
+      const error = await createOrder({
+        userId,
+        orderPayload: makePayload(),
+      }).catch((err) => err);
+      assert.equal(error.statusCode, 409);
+    }
+  );
+
+  assert.equal(calls.filter((call) => call[0] === 'stock').length, 1);
+  assert.equal(calls[0][2].$inc['variants.$.stock'], -1);
+});
+
+test('B#4: deletedCount=0 thi khong hoan kho', async () => {
+  const calls = [];
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          calls.push(['stock', filter, update]);
+          return { modifiedCount: 1 };
+        },
+      ],
+      [Order, 'create', async () => ({ _id: orderId })],
+      [Cart, 'deleteOne', async () => ({ deletedCount: 0 })],
+      [Order, 'deleteOne', async () => ({ deletedCount: 0 })],
+    ],
+    async () => {
+      const error = await createOrder({
+        userId,
+        orderPayload: makePayload(),
+      }).catch((err) => err);
+      assert.equal(error.statusCode, 409);
+    }
+  );
+
+  assert.equal(calls.filter((call) => call[0] === 'stock').length, 1);
+  assert.equal(calls[0][2].$inc['variants.$.stock'], -1);
+});
+
 test('checkout: CAS lỗi thì không tạo đơn và không hoàn thừa', async () => {
   let stockCalls = 0;
   let orderCreated = false;
