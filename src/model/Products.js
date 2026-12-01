@@ -121,6 +121,10 @@ const productSchema = new mongoose.Schema(
         message: 'Sản phẩm phải có ít nhất một biến thể',
       },
     },
+    restockMarkers: {
+      type: [String],
+      default: [],
+    },
     isActive: {
       type: Boolean,
       default: true,

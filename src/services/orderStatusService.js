@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
-const { restoreStock } = require('./ProductsServices');
+const { restoreCancelledOrderStock } = require('./orderRestockService');
 
 const ACTORS = new Set(['customer', 'admin', 'carrier', 'system']);
 
@@ -55,15 +55,14 @@ const findOrder = async (orderIdOrCode) => {
   return Order.findOne({ code: key.toUpperCase() });
 };
 
-const restoreStockForOrder = async (order) => {
-  const items = (order.items || []).map((item) => ({
-    productId: item.product,
-    variantSku: item.sku,
-    qty: item.qty,
-  }));
+const restoreStockForOrder = async (order, restoredOrder) => {
+  const payload = {
+    ...(restoredOrder && restoredOrder.toObject ? restoredOrder.toObject() : restoredOrder),
+    items: order.items,
+  };
 
   try {
-    await restoreStock(items);
+    return await restoreCancelledOrderStock(payload);
   } catch (error) {
     console.error(
       `[order-status] hoan kho that bai cho don ${String(order._id)}: ${error.message}`,
@@ -136,7 +135,6 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       by: isValidObjectId(userId) ? userId : null,
       at,
     };
-    $set.stockRestoredAt = at;
 
     const cancelNote = reason || rawNote;
     const historyNote =
@@ -235,7 +233,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   }
 
   if (targetStatus === 'cancelled') {
-    await restoreStockForOrder(order);
+    await restoreStockForOrder(order, updated);
   }
 
   if (targetStatus === 'completed') {
