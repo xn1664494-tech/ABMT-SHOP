@@ -6,8 +6,8 @@ Tài liệu mô tả hai script vận hành **mới**, tách biệt khỏi scrip
 
 - `scripts/seed-production.js`: **chỉ upsert 1 admin** theo `PROD_ADMIN_EMAIL`. Không xóa/tạo category, product, order, cart. Không seed catalog mẫu.
 - `scripts/prod-concurrency-stock-check.js`: tạo dữ liệu thử có marker `PROD-CHECK-T8-2-2-<runId>`, gọi `POST /api/orders` 20 request đồng thời, assert CAS tồn kho, sau đó xóa **đúng ID đã tạo**.
-- Không sửa `scripts/seed.js` hay `scripts/concurrency-stock-evidence.js` để dùng cho production.
-  - `seed.js` xóa/tạo lại category/product theo seed key và hardcode admin `admin@gmail.com/admin123`.
+- Không dùng `scripts/seed.js` hay `scripts/concurrency-stock-evidence.js` cho production.
+  - `seed.js` xóa/tạo lại category/product theo seed key; admin lấy từ `SEED_ADMIN_PASSWORD`, không còn password hardcode.
   - `concurrency-stock-evidence.js` đọc `.env.test`, bắt buộc DB name chứa `test`, ghi artifact `T7-2-1`.
 - Production có `autoIndex=false` (`src/config/db.js`). Cả hai script đềuconnect MongoDB với `autoIndex: false` và **không gọi `Model.init()`/`createIndexes()`**. Unique index email phải có sẵn (chạy `npm run db:indexes:prod` theo T8-2-1 trước khi seed).
 
