@@ -20,39 +20,18 @@
       return d.toLocaleDateString('vi-VN');
     }
 
-    var revenueMap = {};
-    recentOrders.forEach(function (order) {
-      var d = new Date(order.createdAt);
-      if (isNaN(d.getTime())) return;
-      var key = d.toISOString().slice(0, 10);
-      revenueMap[key] = (revenueMap[key] || 0) + (Number(order.total) || 0);
-    });
-
-    var revenueLabels = [];
-    var revenueValues = [];
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    for (var dayOffset = 6; dayOffset >= 0; dayOffset -= 1) {
-      var day = new Date(today.getTime() - dayOffset * 86400000);
-      var dayKey = day.toISOString().slice(0, 10);
-      revenueLabels.push(day.getDate() + '/' + (day.getMonth() + 1));
-      revenueValues.push(revenueMap[dayKey] || 0);
-    }
-
-    var hasOrderData = totalOrders > 0;
     var lowStockCount = lowStockProducts.length;
-
-    var chartData = {
-      revenue: hasOrderData
-        ? { labels: revenueLabels, data: revenueValues }
-        : { labels: [], data: [] },
-      donut: totalProducts > 0
-        ? {
-            labels: ['Sắp hết hàng', 'Còn hàng'],
-            data: [lowStockCount, Math.max(0, totalProducts - lowStockCount)]
-          }
-        : { labels: [], data: [] }
-    };
+    var chartData = (L && L.chartData)
+      ? L.chartData
+      : {
+          revenue: { labels: [], data: [] },
+          donut: totalProducts > 0
+            ? {
+                labels: ['Sắp hết hàng', 'Còn hàng'],
+                data: [lowStockCount, Math.max(0, totalProducts - lowStockCount)]
+              }
+            : { labels: [], data: [] }
+        };
   %>
 
       <div class="adm-ph">
@@ -67,7 +46,7 @@
         <article class="adm-sc">
           <div class="adm-row"><span class="adm-chip" style="background:var(--mint)"><svg class="ico"><use href="#i-cash"/></svg></span><span class="adm-lb">Doanh thu</span></div>
           <div class="adm-v"><%= fmt(totalRevenue) %>₫</div>
-          <div class="adm-sub">Từ đơn đã giao</div>
+          <div class="adm-sub">Từ đơn đã giao và hoàn tất</div>
         </article>
         <article class="adm-sc">
           <div class="adm-row"><span class="adm-chip" style="background:var(--sky)"><svg class="ico"><use href="#i-order"/></svg></span><span class="adm-lb">Tổng số đơn hàng</span></div>
@@ -179,4 +158,4 @@
           <p class="adm-empty-item">Chưa có dữ liệu bán hàng trong 30 ngày gần đây.</p>
         <% } %>
       </section>
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', 'chart.js', '/js/admin.js'], inlineFile: 'chart-data' }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', 'chart.js', '/js/admin.js'], inlineFile: 'chart-data', chartData: chartData }) %>

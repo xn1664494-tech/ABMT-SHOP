@@ -1,4 +1,4 @@
-﻿<%
+<%
   const L = (locals && locals.locals) ? locals.locals : (locals || {});
   const activeTab = L.tab === 'staff' ? 'staff' : 'customers';
 %>
@@ -49,7 +49,6 @@
 
           <form id="userSearchForm" class="adm-filter acc-filter" role="search" method="get" action="/admin/accounts">
             <input type="hidden" name="tab" value="<%= activeTab %>">
-            <% if (activeTab === 'staff' && roleFilter) { %><input type="hidden" name="role" value="<%= roleFilter %>"><% } %>
             <label class="adm-field">
               <span class="adm-label">Tìm theo tên hoặc email</span>
               <input id="userSearch" class="adm-input" type="search" name="q" value="<%= q %>" placeholder="Tìm theo tên hoặc email" maxlength="100" aria-label="Tìm người dùng">
@@ -75,7 +74,15 @@
           <% } else { %>
             <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách tài khoản">
               <div class="adm-tw" role="region" aria-label="Bảng tài khoản" tabindex="0">
-                <table id="userList" class="adm-table" data-current-user-id="<%= currentUserId %>">
+                <table id="userList" class="adm-table adm-table--accounts<%= canSetStatus ? '' : ' is-no-actions' %>" data-current-user-id="<%= currentUserId %>">
+                  <colgroup>
+                    <col class="col-acc-name">
+                    <col class="col-acc-email">
+                    <col class="col-acc-role">
+                    <col class="col-acc-status">
+                    <col class="col-acc-date">
+                    <% if (canSetStatus) { %><col class="col-acc-actions"><% } %>
+                  </colgroup>
                   <thead>
                     <tr>
                       <th>Họ tên</th>
@@ -83,15 +90,18 @@
                       <th>Vai trò</th>
                       <th>Trạng thái</th>
                       <th>Ngày tham gia</th>
-                      <% if (canEditRoles || canSetStatus) { %><th class="adm-r">Thao tác</th><% } %>
+                      <% if (canSetStatus) { %><th class="adm-r">Thao tác</th><% } %>
                     </tr>
                   </thead>
                   <tbody>
                     <% users.forEach(function (user) { %>
                       <% var isSelf = String(user.id) === currentUserId; %>
                       <tr data-user-id="<%= user.id %>">
-                        <td><%= user.name %><% if (isSelf) { %><span class="adm-s2">(bạn)</span><% } %></td>
-                        <td><%= user.email %></td>
+                        <td>
+                          <span class="adm-cell-main" title="<%= user.name %>"><%= user.name %></span>
+                          <% if (isSelf) { %><span class="adm-s2">(bạn)</span><% } %>
+                        </td>
+                        <td><span class="adm-cell-main" title="<%= user.email %>"><%= user.email %></span></td>
                         <td>
                           <% if (activeTab === 'customers' && canEditRoles) { %>
                             <select class="user-role" data-user-id="<%= user.id %>"<%= isSelf ? ' disabled' : '' %> aria-label="Quyền của <%= user.name %>">
@@ -100,7 +110,7 @@
                               <% }) %>
                             </select>
                           <% } else { %>
-                            <%= roleLabels[user.role] || user.role %>
+                            <span class="adm-cell-main" title="<%= roleLabels[user.role] || user.role %>"><%= roleLabels[user.role] || user.role %></span>
                           <% } %>
                         </td>
                         <td>
@@ -109,18 +119,11 @@
                           </span>
                         </td>
                         <td><%= formatDate(user.createdAt) %></td>
-                        <% if (canEditRoles || canSetStatus) { %>
+                        <% if (canSetStatus) { %>
                           <td class="adm-r">
                             <div class="adm-row-actions">
-                              <% if (canEditRoles && !isSelf) { %>
-                                <select class="user-role" data-user-id="<%= user.id %>" aria-label="Đổi vai trò của <%= user.name %>">
-                                  <% ['admin', 'hr', 'pr'].forEach(function (role) { %>
-                                    <option value="<%= role %>"<%= user.role === role ? ' selected' : '' %>><%= roleLabels[role] %></option>
-                                  <% }) %>
-                                </select>
-                              <% } %>
-                              <% if (canSetStatus && !isSelf && user.role !== 'admin') { %>
-                                <button type="button" class="adm-btn adm-btn--sm<%= user.status === 'active' ? ' adm-btn--danger' : ' adm-btn--outline' %>" data-action="toggle-status" data-user-id="<%= user.id %>" data-user-name="<%= user.name %>" data-status="<%= user.status %>"><%= user.status === 'active' ? 'Khóa' : 'Mở khóa' %></button>
+                              <% if (!isSelf && user.role !== 'admin') { %>
+                                <button type="button" class="adm-btn adm-btn--sm<%= user.status === 'active' ? ' adm-btn--danger' : ' adm-btn--outline' %>" data-action="toggle-status" data-user-id="<%= user.id %>" data-user-name="<%= user.name %>" data-status="<%= user.status %>"><%= user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa' %></button>
                               <% } %>
                             </div>
                           </td>
@@ -177,4 +180,4 @@
               </footer>
             </form>
           </dialog>
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-accounts.js'] }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>

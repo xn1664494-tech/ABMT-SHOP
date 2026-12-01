@@ -1,10 +1,17 @@
 const Order = require('../model/Order');
 const Product = require('../model/Products');
 const ErrorResponse = require('../utils/appError');
+const {
+  SALES_TIME_ZONE,
+  toSalesDay,
+  shiftSalesDay,
+  startOfSalesDayUtc,
+} = require('../utils/salesDate');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BUCKETS = 400;
 const GRANULARITIES = ['day', 'week', 'month'];
+const REVENUE_ORDER_STATUSES = Object.freeze(['delivered', 'completed']);
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -69,9 +76,9 @@ function formatBucket(date, granularity) {
   return `${year}-${month}-${day}`;
 }
 
-function parseDate(value, fallback) {
-  if (!value) return new Date(fallback);
-  const d = new Date(`${value}T00:00:00.000Z`);
+function parseDate(value, fallbackDay) {
+  const day = value || fallbackDay;
+  const d = new Date(`${day}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime())) {
     throw new ErrorResponse('Ngay khong hop le', 400);
   }
@@ -79,17 +86,23 @@ function parseDate(value, fallback) {
 }
 
 function normalizeRange({ from, to, granularity }) {
-  const now = Date.now();
-  const start = parseDate(from, now - 29 * DAY_MS);
-  const end = parseDate(to, now);
+  const today = toSalesDay(new Date());
+  const defaultFrom = shiftSalesDay(today, -29);
+  const start = parseDate(from, defaultFrom);
+  const end = parseDate(to, today);
 
   if (start > end) {
     throw new ErrorResponse('from phai nho hon hoac bang to', 400);
   }
 
+  const startCal = floorDate(start, granularity);
+  const endCalExclusive = addPeriod(floorDate(end, granularity), granularity);
+
   return {
-    start: floorDate(start, granularity),
-    endExclusive: addPeriod(floorDate(end, granularity), granularity),
+    startCal,
+    endCalExclusive,
+    start: startOfSalesDayUtc(startCal.toISOString().slice(0, 10)),
+    endExclusive: startOfSalesDayUtc(endCalExclusive.toISOString().slice(0, 10)),
   };
 }
 
@@ -110,13 +123,17 @@ function buildLabels(start, endExclusive, granularity) {
  */
 async function getRevenueSeries({ from, to, granularity = 'day' } = {}) {
   const g = GRANULARITIES.includes(granularity) ? granularity : 'day';
-  const { start, endExclusive } = normalizeRange({ from, to, granularity: g });
-  const labels = buildLabels(start, endExclusive, g);
+  const { startCal, endCalExclusive, start, endExclusive } = normalizeRange({
+    from,
+    to,
+    granularity: g,
+  });
+  const labels = buildLabels(startCal, endCalExclusive, g);
 
   const rows = await Order.aggregate([
     {
       $match: {
-        status: 'delivered',
+        status: { $in: REVENUE_ORDER_STATUSES },
         createdAt: { $gte: start, $lt: endExclusive },
       },
     },
@@ -126,7 +143,7 @@ async function getRevenueSeries({ from, to, granularity = 'day' } = {}) {
           $dateToString: {
             format: '%Y-%m-%d',
             date: '$createdAt',
-            timezone: 'UTC',
+            timezone: SALES_TIME_ZONE,
           },
         },
         revenue: { $sum: '$total' },
@@ -141,6 +158,7 @@ async function getRevenueSeries({ from, to, granularity = 'day' } = {}) {
   );
 
   for (const row of rows) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row._id || ''))) continue;
     const key = formatBucket(new Date(`${row._id}T00:00:00.000Z`), g);
     const bucket = buckets.get(key);
     if (bucket) {
@@ -174,7 +192,7 @@ async function getTopCategories({ from, to, limit = 5 } = {}) {
   const rows = await Order.aggregate([
     {
       $match: {
-        status: 'delivered',
+        status: { $in: REVENUE_ORDER_STATUSES },
         createdAt: { $gte: start, $lt: endExclusive },
       },
     },
@@ -310,6 +328,7 @@ async function getDashboard(query = {}) {
 }
 
 module.exports = {
+  REVENUE_ORDER_STATUSES,
   getDashboard,
   getRevenueSeries,
   getTopCategories,
