@@ -10,7 +10,8 @@ router.get('/', HomeController.index);
 // Trang login
 router.get('/login', (req, res) => {
   if (res.locals.currentUser) {
-    const next = isSafeNext(req.query.next) ? req.query.next : '/account';
+    // Không có next hợp lệ: về trang chủ, không ép về /account.
+    const next = isSafeNext(req.query.next) ? req.query.next : '/';
     return res.redirect(302, next);
   }
   const error = req.query.error || '';

@@ -78,6 +78,6 @@ test('T5-4-1/T5-4-3: view hien ten/anh/gia/tong va escape du lieu san pham', asy
   assert.match(res.text, /id="total">428\.000₫</);
   assert.match(res.text, /id="empty"[^>]*hidden/);
   assert.doesNotMatch(res.text, /id="full"[^>]*hidden/);
-  assert.match(res.text, new RegExp(`href="/checkout\\?item=${itemId.toString()}"[^>]*data-action="checkout"`));
+  assert.doesNotMatch(res.text, /data-action="checkout"/);
   assert.match(res.text, /href="\/checkout"[^>]*btn-block/);
 });

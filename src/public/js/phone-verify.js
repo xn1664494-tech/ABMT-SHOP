@@ -20,6 +20,56 @@
     el.textContent = phoneMasked ? ('Số điện thoại: ' + phoneMasked) : '';
   }
 
+  // Cập nhật badge theo trạng thái hiện tại (tìm mọi badge, không phụ thuộc trạng thái cũ).
+  function applyBadgeState(hasPhone, verified) {
+    var badges = document.querySelectorAll('[data-phone-badge]');
+    for (var i = 0; i < badges.length; i++) {
+      var badge = badges[i];
+      if (!hasPhone) {
+        badge.hidden = true;
+        continue;
+      }
+      badge.hidden = false;
+      badge.setAttribute('data-phone-badge', verified ? 'verified' : 'unverified');
+      badge.className = 'acc-badge ' + (verified ? 'acc-badge--verified' : 'acc-badge--unverified');
+      badge.textContent = verified ? 'Đã xác thực' : 'Chưa xác thực';
+    }
+  }
+
+  // Cập nhật nhãn/kiểu nút theo trạng thái: chưa có SĐT / chưa xác thực / đã xác thực.
+  function applyCtaState(hasPhone, verified) {
+    var buttons = document.querySelectorAll('[data-phone-cta]');
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      btn.setAttribute('data-phone-state', verified ? 'verified' : (hasPhone ? 'unverified' : 'empty'));
+      btn.classList.remove('btn-soft', 'btn-primary', 'btn-block', 'btn-dark', 'btn-ghost');
+      btn.classList.add('btn-sm');
+      if (verified) {
+        btn.classList.add('btn-ghost');
+        btn.textContent = 'Đổi số điện thoại';
+      } else if (hasPhone) {
+        btn.classList.add('btn-dark');
+        btn.textContent = 'Xác minh số điện thoại';
+      } else {
+        btn.classList.add('btn-dark');
+        btn.textContent = 'Cập nhật số điện thoại';
+      }
+    }
+  }
+
+  function applyPhoneState(phoneMasked, verified) {
+    var hasPhone = !!(phoneMasked && String(phoneMasked).trim());
+    var isVerified = !!verified;
+    var values = document.querySelectorAll('[data-phone-value]');
+    for (var i = 0; i < values.length; i++) {
+      values[i].textContent = phoneMasked || '';
+    }
+    applyBadgeState(hasPhone, isVerified);
+    applyCtaState(hasPhone, isVerified);
+  }
+
+  window.ABMTPhoneUI = { applyState: applyPhoneState };
+
   function goStep(step) {
     state.step = step;
     var s1 = document.querySelector('[data-phone-step="1"]');
@@ -68,10 +118,7 @@
         var overlay = document.getElementById('phone-verify-overlay');
         if (overlay) { overlay.hidden = true; }
         setDisplay(data.phoneMasked);
-        var badge = document.querySelector('[data-phone-badge="' + (data.phoneVerified ? 'verified' : 'unverified') + '"]');
-        if (badge) { badge.className = 'acc-badge ' + (data.phoneVerified ? 'acc-badge--verified' : 'acc-badge--unverified'); }
-        var valueNodes = document.querySelectorAll('[data-phone-value]');
-        for (var vi = 0; vi < valueNodes.length; vi++) { valueNodes[vi].textContent = data.phoneMasked || ''; }
+        applyPhoneState(data.phoneMasked, data.phoneVerified);
       })
       .catch(function (err) {
         showError((err && err.message) || 'Ma khong dung.');

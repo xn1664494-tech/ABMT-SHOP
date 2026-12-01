@@ -12,6 +12,7 @@ const {
   escapeRegex,
   countOrdersByStatus,
   buildOrderDetail,
+  buildLoginRedirect,
 } = require('./_helpers');
 
 const router = express.Router();
@@ -19,7 +20,7 @@ const router = express.Router();
 // Trang tài khoản của tôi (đích mặc định sau khi đăng nhập)
 router.get('/account', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
-    return res.redirect(302, '/login?next=/account');
+    return res.redirect(302, buildLoginRedirect(req, '/account'));
   }
 
   const user = await User.findById(res.locals.currentUser.id)
@@ -27,7 +28,7 @@ router.get('/account', asyncHandler(async (req, res, next) => {
     .lean();
 
   if (!user || user.isDeleted || user.status !== 'active') {
-    return res.redirect(302, '/login?next=/account');
+    return res.redirect(302, buildLoginRedirect(req, '/account'));
   }
 
   const tabQuery = queryValue(req, 'tab');
@@ -124,8 +125,7 @@ router.get('/account', asyncHandler(async (req, res, next) => {
 // Chi tiết đơn hàng — chỉ chủ đơn được xem
 router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
-    const nextPath = '/account/orders/' + encodeURIComponent(String(req.params.code || ''));
-    return res.redirect(302, '/login?next=' + encodeURIComponent(nextPath));
+    return res.redirect(302, buildLoginRedirect(req, '/account'));
   }
 
   const code = String(req.params.code || '').trim().toUpperCase();
@@ -157,7 +157,7 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
 
 router.get('/profile', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
-    return res.redirect(302, '/login?next=/profile');
+    return res.redirect(302, buildLoginRedirect(req, '/profile'));
   }
 
   const current = res.locals.currentUser;
@@ -190,7 +190,7 @@ const addressRouter = express.Router();
 // Trang thêm địa chỉ mới (HTML) - yêu cầu đăng nhập
 addressRouter.get('/address/new', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
-    return res.redirect(302, '/login?next=/address/new');
+    return res.redirect(302, buildLoginRedirect(req, '/address/new'));
   }
 
   res.render('pages/address-new', {

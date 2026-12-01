@@ -43,9 +43,10 @@
           window.location.replace('/login');
         })
         .catch(function (error) {
-          // Lỗi 401 (đã hết phiên) vẫn chuyển về /login
+          // Lỗi 401 (đã hết phiên) vẫn chuyển về /login, giữ next để quay lại.
           if (error && (error.status === 401 || error.code === 401)) {
-            window.location.replace('/login');
+            var next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace('/login?next=' + next);
             return;
           }
           ABMT.toast.fromError(error);

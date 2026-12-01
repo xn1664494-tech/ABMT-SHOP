@@ -45,6 +45,7 @@
     var useNew = isNewAddress(selected);
     if (addressForm) addressForm.hidden = !useNew;
     if (useNew) ensureAutocomplete();
+    updateRecipientPreview();
   }
 
   function updateNoteCount() {
@@ -59,7 +60,47 @@
     if (!payInfo) return;
     var info = checked && checked.dataset ? checked.dataset.info : '';
     payInfo.textContent = info || '';
+    payInfo.style.whiteSpace = 'pre-line';
     payInfo.hidden = !info;
+  }
+
+  function textValue(id) {
+    var el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  }
+
+  function updateRecipientPreview() {
+    var empty = document.getElementById('shipPreviewEmpty');
+    var list = document.getElementById('shipPreviewList');
+    var nameEl = document.getElementById('shipPreviewName');
+    var phoneEl = document.getElementById('shipPreviewPhone');
+    var addrEl = document.getElementById('shipPreviewAddr');
+    if (!empty || !list) return;
+
+    var selected = getSelectedAddress();
+    var name = '';
+    var phone = '';
+    var address = '';
+
+    if (isNewAddress(selected)) {
+      name = textValue('co-name');
+      phone = textValue('co-phone');
+      var ward = addressForm ? (addressForm.querySelector('[name="ward"]') || {}).value || '' : '';
+      var province = addressForm ? (addressForm.querySelector('[name="province"]') || {}).value || '' : '';
+      var street = textValue('co-street');
+      address = [street, ward, province].filter(function (v) { return String(v || '').trim(); }).join(', ');
+    } else if (selected) {
+      name = selected.dataset.recipient || '';
+      phone = selected.dataset.phone || '';
+      address = selected.dataset.address || '';
+    }
+
+    var hasAny = !!(name || phone || address);
+    empty.hidden = hasAny;
+    list.hidden = !hasAny;
+    if (nameEl) nameEl.textContent = name || '—';
+    if (phoneEl) phoneEl.textContent = phone || '—';
+    if (addrEl) addrEl.textContent = address || '—';
   }
 
   function getPaymentMethod() {
@@ -123,6 +164,15 @@
   function handleSubmit(event) {
     if (event) event.preventDefault();
     if (submitting) return;
+
+    var agree = document.getElementById('agreePolicy');
+    var agreeErr = document.getElementById('agreePolicyError');
+    if (agree && !agree.checked) {
+      if (agreeErr) agreeErr.textContent = 'Vui lòng đồng ý với chính sách mua bán để tiếp tục.';
+      if (agree.focus) agree.focus();
+      return;
+    }
+    if (agreeErr) agreeErr.textContent = '';
 
     var payload;
     try {
@@ -193,10 +243,30 @@
     addressForm.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') event.preventDefault();
     });
+    addressForm.addEventListener('input', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('change', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('address:selected', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('address:changed', function () {
+      updateRecipientPreview();
+    });
   }
 
   if (checkoutForm) {
     checkoutForm.addEventListener('submit', handleSubmit);
+  }
+
+  var agreePolicy = document.getElementById('agreePolicy');
+  if (agreePolicy) {
+    agreePolicy.addEventListener('change', function () {
+      var agreeErr = document.getElementById('agreePolicyError');
+      if (agreePolicy.checked && agreeErr) agreeErr.textContent = '';
+    });
   }
 
   syncAddressMode();

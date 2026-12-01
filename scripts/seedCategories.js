@@ -54,6 +54,107 @@ const out = (text) => process.stdout.write(`${text}\n`);
 
 const LEGACY_SLUGS = ['ao-thun', 'ao-so-mi', 'ao-khoac', 'quan-dai', 'quan-short'];
 
+// Bộ size dùng chung cho áo/quần/váy theo yêu cầu giao diện.
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+// 4 màu cơ bản luôn có mặt ở mọi sản phẩm.
+const BASE_COLORS = [
+  { name: 'Đen', colorCode: '#2A2F36' },
+  { name: 'Trắng', colorCode: '#EFEBE3' },
+  { name: 'Xanh lá', colorCode: '#4E7F6D' },
+  { name: 'Vàng', colorCode: '#D9B44A' },
+];
+
+// Các màu bổ sung, chọn xoay vòng tất định để mỗi sản phẩm có thêm 2-3 màu.
+const EXTRA_COLORS = [
+  { name: 'Be', colorCode: '#C8B49A' },
+  { name: 'Xanh navy', colorCode: '#2F3E5C' },
+  { name: 'Hồng', colorCode: '#B97A86' },
+  { name: 'Xám', colorCode: '#8A8F98' },
+  { name: 'Nâu', colorCode: '#8B6B4F' },
+  { name: 'Đỏ', colorCode: '#B3403A' },
+  { name: 'Tím', colorCode: '#7A5C9E' },
+  { name: 'Cam', colorCode: '#D08A4A' },
+  { name: 'Xanh dương', colorCode: '#3E6FA3' },
+  { name: 'Xanh rêu', colorCode: '#5B6B4A' },
+  { name: 'Kem', colorCode: '#E6DCC8' },
+];
+
+const buildColors = (product, productIndex) => {
+  const colors = [];
+  const seen = new Set();
+
+  const push = (color) => {
+    if (!color || !color.name || seen.has(color.name)) return;
+    seen.add(color.name);
+    colors.push({ name: color.name, colorCode: color.colorCode });
+  };
+
+  // Màu gốc đứng đầu để SKU gốc (size M + màu gốc) không đổi.
+  push({ name: product.color, colorCode: product.colorCode });
+
+  // 4 màu cơ bản: đen, trắng, xanh lá, vàng.
+  BASE_COLORS.forEach(push);
+
+  // Thêm 2-3 màu random tất định theo sản phẩm (chạy lại vẫn ra cùng kết quả).
+  const extraCount = 2 + (productIndex % 2);
+  let added = 0;
+  for (let attempt = 0; attempt < EXTRA_COLORS.length && added < extraCount; attempt += 1) {
+    const candidate = EXTRA_COLORS[(productIndex * 3 + attempt * 5) % EXTRA_COLORS.length];
+    if (seen.has(candidate.name)) continue;
+    push(candidate);
+    added += 1;
+  }
+
+  return colors;
+};
+
+const buildVariants = ({ product, productIndex, prefix, sequence, price }) => {
+  const colors = buildColors(product, productIndex);
+  const variants = [];
+
+  colors.forEach((color, colorIndex) => {
+    SIZES.forEach((size, sizeIndex) => {
+      // Đa số biến thể tồn kho 8-25 để giao diện có dữ liệu đa dạng.
+      variants.push({
+        size,
+        color: color.name,
+        colorCode: color.colorCode,
+        sku: buildSku({ prefix, sequence, size, color: color.name }),
+        stock: 8 + ((productIndex * 5 + colorIndex * 7 + sizeIndex * 3) % 18),
+        price,
+      });
+    });
+  });
+
+  // Biến thể gốc (màu gốc + size M) giữ SKU cũ và luôn còn hàng.
+  const originalIndex = SIZES.indexOf('M');
+  variants[originalIndex].stock = 12 + (productIndex % 6);
+
+  // Bốc ngẫu nhiên nhưng tất định vài biến thể hết hàng / sắp hết (không đụng
+  // biến thể gốc) để test trạng thái giao diện. Mỗi sản phẩm hiện có 5 size và
+  // 6-8 màu, nên chọn 3 biến thể hết hàng + 3 biến thể sắp hết.
+  const candidates = variants
+    .map((variant, index) => ({ variant, index }))
+    .filter((item) => item.index !== originalIndex);
+  const zeroCount = 3;
+  const lowCount = 3;
+
+  for (let k = 0; k < zeroCount && candidates.length > 0; k += 1) {
+    const pick = (productIndex * 3 + k * 5) % candidates.length;
+    const [chosen] = candidates.splice(pick, 1);
+    chosen.variant.stock = 0;
+  }
+
+  for (let k = 0; k < lowCount && candidates.length > 0; k += 1) {
+    const pick = (productIndex * 7 + k * 3 + 1) % candidates.length;
+    const [chosen] = candidates.splice(pick, 1);
+    chosen.variant.stock = 1 + ((productIndex + k) % 5);
+  }
+
+  return variants;
+};
+
 const ensureCategory = async (data, parentId, now) => {
   const collection = Category.collection;
   const existing = await collection.findOne({ slug: data.slug });
@@ -111,21 +212,16 @@ const run = async () => {
     'ao-thun-polo-pique-nam', 'ao-khoac-bomber-nam', 'quan-jeans-mom-nu', 'vay-midi-dang-chu-a'
   ]);
 
-  for (const product of PRODUCTS) {
+  for (let productIndex = 0; productIndex < PRODUCTS.length; productIndex += 1) {
+    const product = PRODUCTS[productIndex];
     const categoryId = idBySlug.get(product.category);
     if (!categoryId) throw new Error(`Thieu danh muc: ${product.category}`);
     const prefix = prefixBySlug.get(product.category) || 'AO';
     const sequence = SKU_SEQUENCE_OFFSET + (counters.get(prefix) || 0) + 1;
     counters.set(prefix, (counters.get(prefix) || 0) + 1);
-
-    const variant = {
-      size: 'M',
-      color: product.color,
-      colorCode: product.colorCode,
-      sku: buildSku({ prefix, sequence, size: 'M', color: product.color }),
-      stock: 12,
-      price: SALE_SLUGS.has(product.slug) ? Math.round((product.price * 0.8) / 1000) * 1000 : product.price,
-    };
+    const price = SALE_SLUGS.has(product.slug)
+      ? Math.round((product.price * 0.8) / 1000) * 1000
+      : product.price;
 
     let doc = productMap.get(product.slug);
     if (!doc) {
@@ -135,8 +231,8 @@ const run = async () => {
     doc.category = categoryId;
     doc.basePrice = product.price;
     doc.description = `${product.name} - chất liệu thoáng mát, thiết kế tối giản.`;
-    doc.images = [`https://cdn.example.com/${product.slug}.svg`];
-    doc.variants = [variant];
+    doc.images = [1, 2, 3].map((index) => `https://cdn.example.com/${product.slug}-${index}.svg`);
+    doc.variants = buildVariants({ product, productIndex, prefix, sequence, price });
     doc.isActive = true;
     doc.isDeleted = false;
     doc.deletedAt = null;
@@ -149,7 +245,13 @@ const run = async () => {
   await mongoose.disconnect();
 };
 
-module.exports = { CATEGORY_TREE, PRODUCTS };
+module.exports = {
+  CATEGORY_TREE,
+  PRODUCTS,
+  SIZES,
+  buildColors,
+  buildVariants,
+};
 
 if (require.main === module) {
   run().catch((error) => {

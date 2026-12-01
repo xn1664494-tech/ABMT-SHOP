@@ -83,7 +83,8 @@
 
   function handleUnauthorized(error) {
     if (error && (error.status === 401 || error.code === 401)) {
-      window.location.replace('/login?next=/profile');
+      var next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace('/login?next=' + next);
       return true;
     }
     return false;
@@ -96,12 +97,19 @@
     return date.toLocaleDateString('vi-VN');
   }
 
+  function applyPhoneUi(user) {
+    if (window.ABMTPhoneUI && typeof window.ABMTPhoneUI.applyState === 'function') {
+      window.ABMTPhoneUI.applyState(user.phoneMasked || '', !!user.phoneVerified);
+    }
+  }
+
   function renderProfile(user) {
     if (!user) return;
     setText('name', user.name || '—');
     setText('email', user.email || '—');
     setText('phone', user.phoneMasked || '');
     setText('createdAt', formatDate(user.createdAt));
+    applyPhoneUi(user);
 
     var form = document.getElementById('profileForm');
     if (form) {

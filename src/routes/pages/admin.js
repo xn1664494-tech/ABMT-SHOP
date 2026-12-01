@@ -4,13 +4,14 @@ const Order = require('../../model/Order');
 const { getFlash } = require('../../utils/flash');
 const orderStatus = require('../../utils/orderStatus');
 const adminLocals = require('../../middleware/adminLocals');
+const { buildLoginRedirect } = require('./_helpers');
 
 const { canAccessSection } = require('../../config/permissions');
 
 const requirePageSection = (section) => (req, res, next) => {
   const user = res.locals.currentUser;
   if (!user) {
-    return res.redirect(302, '/login?next=' + req.originalUrl);
+    return res.redirect(302, buildLoginRedirect(req, '/admin'));
   }
   if (!canAccessSection(user.role, section)) {
     return res.status(403).render('error', {

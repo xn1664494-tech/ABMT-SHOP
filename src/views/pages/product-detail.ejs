@@ -13,22 +13,45 @@
     var p = (typeof product !== 'undefined' && product) ? product : {};
     var vs = (typeof variants !== 'undefined' && Array.isArray(variants)) ? variants : [];
     var related = (typeof productsRelated !== 'undefined' && Array.isArray(productsRelated)) ? productsRelated : [];
-    var imgs = (Array.isArray(p.images) && p.images.length > 0) ? p.images : [];
-    var mainImg = imgs[0];
+    var imgs = (Array.isArray(p.images) && p.images.length > 0) ? p.images.filter(Boolean) : [];
+    var galleryCount = Math.max(3, Math.min(imgs.length, 4));
+    var uniqueColors = [];
+    vs.forEach(function (v) {
+      if (v && v.color && uniqueColors.indexOf(v.color) === -1) uniqueColors.push(v.color);
+    });
+    var sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
     var uniqueSizes = [];
     vs.forEach(function (v) {
       if (v && v.size && uniqueSizes.indexOf(v.size) === -1) uniqueSizes.push(v.size);
     });
-    var stockBySize = {};
+    uniqueSizes.sort(function (a, b) {
+      var ia = sizeOrder.indexOf(a);
+      var ib = sizeOrder.indexOf(b);
+      if (ia !== -1 || ib !== -1) {
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      }
+      return String(a).localeCompare(String(b));
+    });
     var totalStock = 0;
+    var stockBySizeColor = {};
+    var colorList = [];
     vs.forEach(function (v) {
       var qty = Number(v.stock) || 0;
       totalStock += qty;
-      if (v.size) stockBySize[v.size] = (stockBySize[v.size] || 0) + qty;
+      if (v.size && v.color) {
+        var key = v.size + '||' + v.color;
+        stockBySizeColor[key] = (stockBySizeColor[key] || 0) + qty;
+      }
+      if (v.color && !colorList.some(function (c) { return c.name === v.color; })) {
+        colorList.push({ name: v.color, code: v.colorCode || '#d1d5db' });
+      }
     });
     var descLines = String(p.description || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
     var productId = p._id ? String(p._id) : (p.id || '');
     var basePrice = Number(p.basePrice) || 0;
+    var loggedIn = (typeof loggedIn !== 'undefined' && loggedIn) ? true : false;
   %>
   <main id="main-content" class="main-content">
     <div class="container page-shell">
@@ -42,18 +65,20 @@
 
       <div class="pdp-grid">
         <div class="pdp-gallery">
-          <div class="pdp-main">
-            <%- include('../partials/product-art', { product: { name: p.name, image: mainImg || '', category: p.category }, index: 0 }) %>
+          <div class="pdp-stage">
+            <% for (var si = 0; si < galleryCount; si++) { %>
+              <div class="pdp-slide" data-slide="<%= si %>" <%= si === 0 ? '' : 'hidden' %>>
+                <%- include('../partials/product-art', { product: { name: p.name, image: imgs[si] || '', category: p.category }, index: si }) %>
+              </div>
+            <% } %>
           </div>
-          <% if (imgs.length > 1) { %>
-            <div class="pdp-thumbs">
-              <% imgs.slice(0, 4).forEach(function (img, index) { %>
-                <a class="pdp-thumb" href="<%= img %>" target="_blank" rel="noopener" aria-label="Xem ảnh <%= index + 1 %> của <%= p.name %>">
-                  <img src="<%= img %>" alt="<%= p.name %> - ảnh <%= index + 1 %>" loading="lazy" decoding="async" width="150" height="150">
-                </a>
-              <% }) %>
-            </div>
-          <% } %>
+          <div class="pdp-thumbs" role="group" aria-label="Chọn ảnh sản phẩm">
+            <% for (var ti = 0; ti < galleryCount; ti++) { %>
+              <button type="button" class="pdp-thumb<%= ti === 0 ? ' is-active' : '' %>" data-thumb="<%= ti %>" aria-label="Hiện ảnh <%= ti + 1 %> của <%= p.name %>" aria-pressed="<%= ti === 0 ? 'true' : 'false' %>">
+                <%- include('../partials/product-art', { product: { name: p.name, image: imgs[ti] || '', category: p.category }, index: ti }) %>
+              </button>
+            <% } %>
+          </div>
         </div>
 
         <div class="pdp-info">
@@ -70,9 +95,15 @@
           <div class="variant-block">
             <div class="variant-head">
               <span>Màu sắc</span>
-              <span class="variant-hint">Chọn màu để xem size còn hàng</span>
+              <span class="variant-hint" id="colorHint">Chọn màu để xem size còn hàng</span>
             </div>
-            <div id="colors" class="variant-options" aria-label="Chọn màu sắc"></div>
+            <div id="colors" class="variant-options" aria-label="Chọn màu sắc">
+              <% colorList.forEach(function (c) { %>
+                <button type="button" class="btn btn-soft btn-color pill" data-color="<%= c.name %>" aria-label="Màu <%= c.name %>" aria-pressed="false">
+                  <span class="color-circle" style="background-color: <%= c.code %>"></span><span class="color-name"><%= c.name %></span>
+                </button>
+              <% }) %>
+            </div>
           </div>
 
           <div class="variant-block">
@@ -81,9 +112,10 @@
             </div>
             <div id="sizes" class="variant-options" aria-label="Chọn kích cỡ">
               <% uniqueSizes.forEach(function (size) { %>
-                <button type="button" class="btn btn-soft btn-size pill" data-size="<%= size %>" aria-disabled="true" disabled><%= size %></button>
+                <button type="button" class="btn btn-soft btn-size pill" data-size="<%= size %>" aria-pressed="false" title="Chọn màu trước" aria-disabled="true" disabled><%= size %></button>
               <% }) %>
             </div>
+            <p id="size-feedback" class="variant-feedback" aria-live="polite" hidden></p>
           </div>
 
           <div class="qty-row">
@@ -95,11 +127,19 @@
             </div>
           </div>
 
-          <button type="button" id="add" class="btn btn-primary pdp-add" data-product-id="<%= productId %>" data-base-price="<%= basePrice %>" data-total-stock="<%= totalStock %>" <%= totalStock <= 0 ? 'disabled' : '' %>>Thêm vào giỏ</button>
+          <div class="pdp-actions">
+            <button type="button" id="add" class="btn btn-primary pdp-add" data-product-id="<%= productId %>" data-base-price="<%= basePrice %>" data-total-stock="<%= totalStock %>" <%= totalStock <= 0 ? 'disabled' : '' %>>Thêm vào giỏ</button>
+            <button type="button" id="buy-now" class="btn btn-soft pdp-buy" data-logged-in="<%= loggedIn ? '1' : '0' %>" <%= totalStock <= 0 ? 'disabled' : '' %>>Mua ngay</button>
+          </div>
+          <div id="cart-feedback" class="pdp-cart-feedback" aria-live="polite" hidden>
+            Đã thêm vào giỏ hàng.
+            <a href="/cart">Xem giỏ hàng</a>
+            <a href="<%= loggedIn ? '/checkout' : '/login?next=' + encodeURIComponent('/checkout') %>">Thanh toán</a>
+          </div>
 
           <div class="pdp-meta">
             <span>Mã sản phẩm: <strong id="sku">—</strong></span>
-            <span>Trạng thái: <strong id="status">Chọn màu và kích cỡ</strong></span>
+            <span>Trạng thái: <strong id="status" aria-live="polite">Vui lòng chọn màu</strong></span>
           </div>
 
           <div class="pdp-section">
@@ -114,21 +154,38 @@
           </div>
 
           <div class="pdp-section">
-            <h2 class="pdp-section-title">Bảng kích cỡ &amp; tồn kho</h2>
-            <% if (uniqueSizes.length > 0) { %>
-              <table class="size-table">
-                <thead>
-                  <tr><th scope="col">Kích cỡ</th><th scope="col">Tồn kho</th></tr>
-                </thead>
-                <tbody>
-                  <% uniqueSizes.forEach(function (size) { %>
+            <h2 class="pdp-section-title">Thông tin mua hàng</h2>
+            <ul class="pdp-buy-info">
+              <li>Thanh toán: COD (thanh toán khi nhận hàng) hoặc chuyển khoản ngân hàng.</li>
+              <li>Phí vận chuyển: 30.000₫, miễn phí khi tổng đơn từ 500.000₫.</li>
+            </ul>
+          </div>
+
+          <div class="pdp-section">
+            <h2 class="pdp-section-title">Bảng tồn kho (Size × Màu)</h2>
+            <% if (uniqueSizes.length > 0 && colorList.length > 0) { %>
+              <div class="pdp-table-scroll">
+                <table class="size-table size-matrix">
+                  <thead>
                     <tr>
-                      <td><%= size %></td>
-                      <td><%= stockBySize[size] || 0 %></td>
+                      <th scope="col">Size / Màu</th>
+                      <% colorList.forEach(function (c) { %><th scope="col"><%= c.name %></th><% }) %>
                     </tr>
-                  <% }) %>
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    <% uniqueSizes.forEach(function (size) { %>
+                      <tr>
+                        <th scope="row"><%= size %></th>
+                        <% colorList.forEach(function (c) {
+                          var qty = stockBySizeColor[size + '||' + c.name] || 0;
+                        %>
+                          <td<%= qty > 0 ? '' : ' class="is-out"' %>><%= qty > 0 ? qty : 'Hết' %></td>
+                        <% }) %>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
             <% } else { %>
               <p class="pdp-desc">Sản phẩm chưa có thông tin kích cỡ.</p>
             <% } %>
@@ -152,19 +209,20 @@
       <% if (related.length > 0) { %>
         <section class="pdp-related">
           <div class="section-head">
-            <h2 class="section-title">Sản phẩm liên quan</h2>
+            <h2 class="section-title">Sản phẩm tương tự</h2>
           </div>
           <div class="product-grid">
-            <% related.forEach(function (item) {
+            <% related.forEach(function (item, ri) {
               var cardProduct = {
                 name: item.name,
                 slug: item.slug,
-                image: (item.images && item.images[0]) || '/images/placeholder/product.svg',
+                image: item.image || '',
                 price: Number(item.basePrice) || 0,
-                salePrice: null
+                salePrice: null,
+                outOfStock: item.outOfStock
               };
             %>
-              <%- include('../partials/product-card', { product: cardProduct }) %>
+              <%- include('../partials/product-card', { product: cardProduct, index: ri }) %>
             <% }) %>
           </div>
         </section>

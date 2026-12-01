@@ -4,22 +4,26 @@
   const salePrice = product.salePrice ? Number(product.salePrice) : 0;
   const displayBadge = salePrice ? 'Giảm giá' : (product.isNew ? 'Mới' : cardBadge);
   const displayBadgeClass = displayBadge === 'Giảm giá' ? 'badge-sale' : 'badge-new';
+  const soldCount = (product && product.sold !== undefined && product.sold !== null) ? Number(product.sold) : 0;
 %>
 <article class="product-card pc" id="product-<%= product.slug %>">
   <a href="/products/<%= product.slug %>" class="product-link">
     <div class="product-thumb im3<%= displayBadge || cardRank || product.outOfStock ? ' has-badge' : '' %>">
       <%- include('./product-art', { product: product, index: typeof index !== 'undefined' ? index : 0 }) %>
-      <% if (product.outOfStock) { %>
-        <span class="badge badge-sale bd">Hết hàng</span>
-      <% } else if (displayBadge) { %>
-        <span class="badge <%= displayBadgeClass %> bd"><%= displayBadge %></span>
-      <% } %>
       <% if (cardRank) { %>
-        <span class="badge badge-count<%= cardRank <= 3 ? ' is-top' : '' %> bd"><%= cardRank %></span>
+        <span class="badge badge-rank<%= cardRank <= 3 ? ' is-top' : '' %>"><span class="sr-only">Hạng </span>#<%= cardRank %></span>
+      <% } %>
+      <% if (product.outOfStock) { %>
+        <span class="badge badge-status badge-out">Hết hàng</span>
+      <% } else if (displayBadge) { %>
+        <span class="badge badge-status <%= displayBadgeClass %>"><%= displayBadge %></span>
       <% } %>
     </div>
     <div class="product-info">
       <h3 class="product-name pt"><%= product.name %></h3>
+      <% if (soldCount > 0) { %>
+        <p class="product-sold">Đã bán <%= soldCount.toLocaleString('vi-VN') %></p>
+      <% } %>
       <div class="product-price pp">
         <% if (salePrice) { %>
           <span class="price-current"><%= salePrice.toLocaleString('vi-VN') %>₫</span>

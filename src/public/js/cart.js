@@ -15,7 +15,6 @@
   var timers = Object.create(null);
   var busy = Object.create(null);
   var pendingSave = Object.create(null);
-  var saveFailed = Object.create(null);
 
   function formatMoney(value) {
     var number = Number(value);
@@ -173,7 +172,6 @@
     if (qty === saved) return Promise.resolve();
 
     busy[itemId] = true;
-    saveFailed[itemId] = false;
     setLineError(line, '');
     setBusy(line, true);
 
@@ -183,7 +181,6 @@
         renderFromResponse(unwrap(response));
       })
       .catch(function (error) {
-        saveFailed[itemId] = true;
         input.value = String(saved);
         setLineError(line, error && error.message ? error.message : 'Không cập nhật được số lượng.');
         if (window.ABMT.toast) window.ABMT.toast.fromError(error);
@@ -211,27 +208,6 @@
       sendUpdate(itemId, value);
     }, DEBOUNCE_MS);
     return pendingSave[itemId] || Promise.resolve();
-  }
-
-  function flushUpdate(itemId) {
-    if (timers[itemId]) {
-      window.clearTimeout(timers[itemId]);
-      delete timers[itemId];
-      var line = findLine(itemId);
-      var input = line ? line.querySelector('.qty-field') : null;
-      return sendUpdate(itemId, input ? input.value : 0).then(function () {
-        return !saveFailed[itemId];
-      });
-    }
-
-    if (!pendingSave[itemId]) {
-      saveFailed[itemId] = false;
-      return Promise.resolve(true);
-    }
-
-    return pendingSave[itemId].then(function () {
-      return !saveFailed[itemId];
-    });
   }
 
   function removeItem(itemId) {
@@ -275,15 +251,6 @@
     if (!itemId) return;
 
     var action = button.dataset.action;
-    if (action === 'checkout') {
-      event.preventDefault();
-      var href = button.getAttribute('href');
-      flushUpdate(itemId).then(function (ok) {
-        if (ok && href) window.location.assign(href);
-      });
-      return;
-    }
-
     if (action === 'remove') {
       removeItem(itemId);
       return;
