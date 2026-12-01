@@ -1,5 +1,4 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const router = express.Router();
 const Order = require('../model/Order');
 const Cart = require('../model/Cart');
@@ -14,10 +13,12 @@ const addressService = require('../services/addressService');
 const { createOrder } = require('../services/CheckoutService');
 const { ORDER_SUMMARY_FIELDS } = require('../utils/orderFields');
 const { transition } = require('../services/orderStatusService');
+const {
+  buildPagination,
+  isValidObjectId,
+} = require('../utils/requestValidation');
 
-const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted';
-
-const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted isActive';
 
 const findOrderByIdOrCode = async (value) => {
   const key = String(value || '').trim();
@@ -162,7 +163,7 @@ router.post(
 
     for (const item of itemsToOrder) {
       const productObj = productsById.get(String(item.product));
-      if (!productObj || productObj.isDeleted) {
+      if (!productObj || productObj.isDeleted || productObj.isActive === false) {
         return next(new ErrorResponse(`Sản phẩm ${item.sku} không còn tồn tại`, 404));
       }
 
@@ -314,9 +315,7 @@ router.get(
   authenticate,
   asyncHandler(async (req, res, next) => {
     const userId = req.user._id || req.user.id;
-    const page = Math.max(1, parseInt(req.query.page || '1', 10));
-    const limit = Math.min(Math.max(1, parseInt(req.query.limit || '20', 10)), 100);
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = buildPagination(req.query);
 
     const [orders, total] = await Promise.all([
       Order.find({ user: userId })

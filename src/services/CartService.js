@@ -59,8 +59,10 @@ const findItemIndexById = (items = [], id) => {
 const buildSummary = (items = []) => {
   let subtotal = 0;
   let count = 0;
+  let unavailableCount = 0;
 
   for (const item of items) {
+    if (item.unavailable || item.priceStale) unavailableCount += 1;
     const unitPrice = Number(item.unitPrice) || 0;
     const qty = Number(item.qty) || 0;
     subtotal += unitPrice * qty;
@@ -70,7 +72,7 @@ const buildSummary = (items = []) => {
   const shippingFee = calculateShippingFee(subtotal);
   const total = subtotal + shippingFee;
 
-  return { subtotal, shippingFee, total, count };
+  return { subtotal, shippingFee, total, count, unavailableCount };
 };
 
 /**
@@ -82,10 +84,18 @@ const refreshItemPrices = async (items = []) => {
 
   for (const item of items) {
     const product = productsById.get(String(item.product));
-    if (!product || product.isDeleted) continue;
+    if (!product || product.isDeleted || product.isActive === false) {
+      item.unavailable = true;
+      item.priceStale = true;
+      continue;
+    }
 
     const variant = (product.variants || []).find((v) => v.sku === item.sku);
-    if (!variant) continue;
+    if (!variant) {
+      item.unavailable = true;
+      item.priceStale = true;
+      continue;
+    }
 
     const price = variant.price != null ? variant.price : product.basePrice;
     if (price != null) {

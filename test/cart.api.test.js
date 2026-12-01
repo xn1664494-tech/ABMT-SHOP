@@ -187,6 +187,38 @@ test('T5-4-3: GET/PUT lam moi gia tu DB khi gia bien the thay doi', async () => 
   assert.equal(putRes.body.data.subtotal, 500000);
 });
 
+test('B#9: id san pham/dong gio khong hop le tra 400', async () => {
+  const addRes = await request(app)
+    .post('/api/cart/items')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ product: 'not-an-object-id', size: 'M', color: 'Den', qty: 1 });
+  assert.equal(addRes.status, 400);
+
+  const putRes = await request(app)
+    .put('/api/cart/items/not-an-object-id')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ qty: 2 });
+  assert.equal(putRes.status, 400);
+
+  const deleteRes = await request(app)
+    .delete('/api/cart/items/not-an-object-id')
+    .set('Cookie', 'cartId=session-abc');
+  assert.equal(deleteRes.status, 400);
+});
+
+test('B#8: san pham isActive=false duoc danh dau unavailable khi GET gio', async () => {
+  productModel.products[0].isActive = false;
+
+  const res = await request(app)
+    .get('/api/cart')
+    .set('Cookie', 'cartId=session-abc');
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.items[0].unavailable, true);
+  assert.equal(res.body.data.items[0].priceStale, true);
+  assert.equal(res.body.data.unavailableCount, 1);
+});
+
 test('T5-4-3: khong cho them san pham isActive=false', async () => {
   seedEmptyCart();
   productModel.products[0].isActive = false;

@@ -9,7 +9,11 @@ process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
-const { installFakeModel } = require('./support/fakeCartModels');
+const {
+  createFakeCartModel,
+  createFakeProductModel,
+  installFakeModel,
+} = require('./support/fakeCartModels');
 
 const fakeUserModel = createFakeUserModel();
 installFakeUserModel(fakeUserModel);
@@ -75,6 +79,11 @@ const fakeOrderModel = {
 };
 
 installFakeModel('../../src/model/Order', fakeOrderModel);
+
+const fakeCartModel = createFakeCartModel();
+const fakeProductModel = createFakeProductModel([]);
+installFakeModel('../../src/model/Cart', fakeCartModel);
+installFakeModel('../../src/model/Products', fakeProductModel);
 
 const request = require('supertest');
 const app = require('../src/app');
@@ -145,6 +154,8 @@ const seedOrder = (overrides = {}) => {
 test.beforeEach(() => {
   fakeUserModel.users.length = 0;
   orders.length = 0;
+  fakeCartModel.carts.length = 0;
+  fakeProductModel.products.length = 0;
 });
 
 test('T6-4-1: guest bi chuyen ve login khi xem danh sach va chi tiet', async () => {
@@ -246,4 +257,71 @@ test('T6-4-1: id khong hop le va don khong ton tai tra 404', async () => {
 
   assert.equal(invalidRes.status, 404);
   assert.equal(missingRes.status, 404);
+});
+
+test('B#9: page/limit khong hop le tra 400 cho API danh sach don', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+
+  for (const query of ['page=abc', 'limit=0', 'limit=xyz']) {
+    const res = await agent.get(`/api/orders?${query}`);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+  }
+});
+
+test('B#8: checkout tu choi san pham isActive=false', async () => {
+  await seedUser({ phoneVerified: true });
+  const agent = await login('customer@example.com');
+  const currentUser = fakeUserModel.users[0];
+  const inactiveProductId = new mongoose.Types.ObjectId();
+  const itemId = new mongoose.Types.ObjectId();
+
+  fakeProductModel.products.push({
+    _id: inactiveProductId,
+    name: 'Áo ngừng bán',
+    images: [],
+    basePrice: 100000,
+    isDeleted: false,
+    isActive: false,
+    variants: [
+      {
+        sku: 'SP-OFF-M-DEN',
+        size: 'M',
+        color: 'Den',
+        stock: 5,
+        price: 100000,
+      },
+    ],
+  });
+  fakeCartModel.carts.push({
+    _id: new mongoose.Types.ObjectId(),
+    user: currentUser._id,
+    items: [
+      {
+        _id: itemId,
+        product: inactiveProductId,
+        sku: 'SP-OFF-M-DEN',
+        size: 'M',
+        color: 'Den',
+        qty: 1,
+        unitPrice: 100000,
+      },
+    ],
+  });
+
+  const res = await agent.post('/api/orders').send({
+    address: {
+      fullName: 'Nguyen Van A',
+      phone: '0901234567',
+      province: 'Hà Nội',
+      ward: 'Hàng Bạc',
+      detail: '12 Lê Duẩn',
+    },
+    paymentMethod: 'cod',
+  });
+
+  assert.equal(res.status, 404);
+  assert.match(res.body.error, /không còn tồn tại/);
+  assert.equal(orders.length, 0);
 });

@@ -5,6 +5,7 @@ const Product = require('../model/Products');
 const CartService = require('../services/CartService');
 const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
+const { isValidObjectId } = require('../utils/requestValidation');
 const { authenticate } = require('../middleware/authenticate');
 const { csrfProtection } = require('../middleware/csrf');
 
@@ -67,6 +68,9 @@ router.post(
 
     if (!product || !size || !color) {
       return next(new ErrorResponse('Thiếu thông tin sản phẩm', 400));
+    }
+    if (!isValidObjectId(product)) {
+      return next(new ErrorResponse('Id sản phẩm không hợp lệ', 400));
     }
 
     const productObj = await Product.findById(product);
@@ -154,6 +158,10 @@ router.put(
     const { qty } = req.body;
     const itemId = req.params.id;
 
+    if (!isValidObjectId(itemId)) {
+      return next(new ErrorResponse('Id dòng giỏ hàng không hợp lệ', 400));
+    }
+
     const qtyNum = parseQty(qty);
     if (!Number.isInteger(qtyNum)) {
       return next(new ErrorResponse('Số lượng không hợp lệ', 400));
@@ -214,6 +222,10 @@ router.delete(
   csrfProtection,
   asyncHandler(async (req, res, next) => {
     const itemId = req.params.id;
+
+    if (!isValidObjectId(itemId)) {
+      return next(new ErrorResponse('Id dòng giỏ hàng không hợp lệ', 400));
+    }
 
     const cart = await resolveCart(req, res, res.locals.currentUser);
     if (!cart) {
