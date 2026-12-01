@@ -31,6 +31,33 @@ const isSafeNext = (next) => {
   return true;
 };
 
+// Giữ nguyên path nội bộ đơn giản (không query/hash, chỉ ký tự an toàn) để
+// không phá vỡ hợp đồng redirect hiện có; encode đầy đủ khi có query/hash hoặc
+// ký tự cần mã hoá để không mất tham số khi nằm trong ?next=.
+const encodeNextTarget = (target) => {
+  if (typeof target !== 'string' || target === '') return '';
+  const simplePath = /^\/[A-Za-z0-9._~\-/]*$/.test(target);
+  return simplePath ? target : encodeURIComponent(target);
+};
+
+/**
+ * Tạo URL /login?next=... từ request hiện tại.
+ * - Dùng req.originalUrl để giữ cả query.
+ * - /checkout?item=... được rút gọn còn /checkout vì giỏ guest bị gộp khi
+ *   đăng nhập nên _id item có thể đổi.
+ */
+const buildLoginRedirect = (req, fallbackPath = '/') => {
+  let target = req && typeof req.originalUrl === 'string' && req.originalUrl.startsWith('/')
+    ? req.originalUrl
+    : fallbackPath;
+
+  if (target === '/checkout' || target.startsWith('/checkout?')) {
+    target = '/checkout';
+  }
+
+  return '/login?next=' + encodeNextTarget(target);
+};
+
 const buildOrderSummary = (order, role, isOwner = true) => {
   const status = order.status || 'pending';
   return {
@@ -136,6 +163,7 @@ module.exports = {
   extractAccessToken,
   isValidObjectId,
   isSafeNext,
+  buildLoginRedirect,
   buildOrderSummary,
   buildOrderDetail,
   ORDER_STATUS_KEYS,

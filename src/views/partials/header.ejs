@@ -196,6 +196,23 @@
   }
 </style>
 
+<%
+  var _staffRoles = (typeof staffRoles !== 'undefined' && Array.isArray(staffRoles)) ? staffRoles : ['admin','hr','pr'];
+  var _cuDirect = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+  var _cuNested = (locals && locals.locals && locals.locals.currentUser) ? locals.locals.currentUser : null;
+  var _cuFlat = (locals && locals.currentUser) ? locals.currentUser : null;
+  var _cu = _cuDirect || _cuNested || _cuFlat || null;
+  var _showAdminBar = !!(_cu && _cu.role && _staffRoles.indexOf(_cu.role) !== -1);
+%>
+<% if (_showAdminBar) { %>
+  <div class="admin-access-bar" role="region" aria-label="Lối tắt quản trị">
+    <div class="container admin-access-bar__inner">
+      <span class="admin-access-bar__text">Đang đăng nhập với quyền quản trị</span>
+      <a class="admin-access-bar__btn" href="/admin">Vào trang quản trị</a>
+    </div>
+  </div>
+  <style nonce="<%= cspNonce %>">:root{--admin-bar-h:36px;--header-offset:calc(69px + 36px);}</style>
+<% } %>
 <header class="site-header" id="site-header">
   <div class="container header-inner">
     <a href="/" class="site-logo" id="site-logo">ABMT SHOP</a>
@@ -332,7 +349,15 @@
       </button>
 
       <!-- 3) Tài khoản -->
-      <a class="header-icon-btn" href="<%= viewLocals.currentUser ? '/account' : '/login' %>" aria-label="<%= viewLocals.currentUser ? 'Tài khoản của ' + (viewLocals.currentUser.name || 'bạn') : 'Đăng nhập' %>">
+      <%
+        var _cp = (typeof currentPath !== 'undefined' && currentPath) ? String(currentPath) : '/';
+        var _onAuthPage = /^\/(login|register)(?:[/?#]|$)/.test(_cp);
+        var _loginHref = '/login';
+        if (!viewLocals.currentUser && !_onAuthPage) {
+          _loginHref = '/login?next=' + encodeURIComponent(_cp);
+        }
+      %>
+      <a class="header-icon-btn" href="<%= viewLocals.currentUser ? '/account' : _loginHref %>" aria-label="<%= viewLocals.currentUser ? 'Tài khoản của ' + (viewLocals.currentUser.name || 'bạn') : 'Đăng nhập' %>">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4"/>
           <path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>
@@ -429,6 +454,7 @@
         btn.setAttribute('aria-expanded', String(open));
       });
     });
+  })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

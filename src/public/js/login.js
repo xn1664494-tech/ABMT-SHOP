@@ -137,9 +137,10 @@
       })
         .then(function (response) {
           // Đăng nhập thành công (200): không có redirectUrl từ API.
-          // Lấy next từ query string, kiểm tra an toàn; hợp lệ → đến next, ngược lại → /account.
+          // Lấy next từ query string, kiểm tra an toàn; hợp lệ → đến next,
+          // ngược lại (khách mở /login trực tiếp) → về trang chủ.
           const nextFromUrl = getQueryParam('next');
-          const redirectTarget = isSafeNext(nextFromUrl) ? nextFromUrl : '/account';
+          const redirectTarget = isSafeNext(nextFromUrl) ? nextFromUrl : '/';
           // replace để nút Back không quay lại trang login
           window.location.replace(redirectTarget);
         })

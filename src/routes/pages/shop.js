@@ -12,6 +12,7 @@ const {
   isValidObjectId,
   buildOrderSummary,
   buildOrderDetail,
+  buildLoginRedirect,
 } = require('./_helpers');
 
 const router = express.Router();
@@ -325,7 +326,7 @@ const ordersRouter = express.Router();
 ordersRouter.get('/orders', asyncHandler(async (req, res, next) => {
   const currentUser = res.locals.currentUser;
   if (!currentUser) {
-    return res.redirect(302, '/login?next=/orders');
+    return res.redirect(302, buildLoginRedirect(req, '/orders'));
   }
 
   const orders = await Order.find({ user: currentUser.id })
@@ -348,7 +349,7 @@ ordersRouter.get('/orders', asyncHandler(async (req, res, next) => {
 ordersRouter.get('/orders/:id', asyncHandler(async (req, res, next) => {
   const currentUser = res.locals.currentUser;
   if (!currentUser) {
-    return res.redirect(302, `/login?next=/orders/${encodeURIComponent(req.params.id)}`);
+    return res.redirect(302, buildLoginRedirect(req, '/orders'));
   }
 
   if (!isValidObjectId(req.params.id)) {

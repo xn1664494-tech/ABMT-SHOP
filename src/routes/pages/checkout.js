@@ -1,16 +1,18 @@
 const express = require('express');
 const asyncHandler = require('../../utils/asyncHandler');
 const User = require('../../model/User');
+const Cart = require('../../model/Cart');
 const CartService = require('../../services/CartService');
 const { getFlash } = require('../../utils/flash');
-const { isValidObjectId } = require('./_helpers');
+const { isValidObjectId, buildLoginRedirect } = require('./_helpers');
 
 const router = express.Router();
 
 // Trang thanh toán (HTML) - yêu cầu đăng nhập
 router.get('/checkout', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
-    return res.redirect(302, '/login?next=/checkout');
+    // Giỏ guest bị gộp khi đăng nhập nên _id item có thể đổi: chỉ giữ /checkout.
+    return res.redirect(302, buildLoginRedirect(req, '/checkout'));
   }
 
   const cartId = req.cookies ? req.cookies.cartId : undefined;
@@ -51,11 +53,30 @@ router.get('/checkout', asyncHandler(async (req, res, next) => {
   const user = await User.findById(res.locals.currentUser.id).select('addresses phone phoneVerified phoneVerifiedAt').lean();
   const savedAddresses = (user && user.addresses) || [];
 
-  const lines = items.map((item) => ({
-    productName: item.sku || 'Sản phẩm',
-    quantity: item.qty,
-    unitPrice: item.unitPrice,
-  }));
+  // Bổ sung thông tin hiển thị sản phẩm (không đổi API/model).
+  const populatedCart = cart ? await Cart.findOne({ _id: cart._id })
+    .populate('items.product', 'name slug images')
+    .lean() : null;
+  const populatedItems = populatedCart && Array.isArray(populatedCart.items) ? populatedCart.items : [];
+  const populatedById = new Map(populatedItems.map((it) => [String(it._id), it]));
+
+  const lines = items.map((item) => {
+    const populated = populatedById.get(String(item._id)) || item;
+    const product = populated.product && typeof populated.product === 'object' ? populated.product : {};
+    const quantity = Number(item.qty) || 0;
+    const unitPrice = Number(item.unitPrice) || 0;
+    return {
+      productName: product.name || item.sku || 'Sản phẩm',
+      productSlug: product.slug || '',
+      image: Array.isArray(product.images) && product.images[0] ? product.images[0] : '',
+      sku: item.sku || '',
+      size: item.size || '',
+      color: item.color || '',
+      quantity,
+      unitPrice,
+      lineTotal: unitPrice * quantity,
+    };
+  });
 
   const paymentMethods = ['cod', 'bank_transfer'];
 
@@ -76,6 +97,7 @@ router.get('/checkout', asyncHandler(async (req, res, next) => {
       subtotal,
       shippingFee,
       total,
+      count,
       savedAddresses,
       paymentMethods,
       itemId: selectedItemId || '',

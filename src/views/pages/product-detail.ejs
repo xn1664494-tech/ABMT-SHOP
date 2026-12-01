@@ -95,7 +95,7 @@
           <div class="variant-block">
             <div class="variant-head">
               <span>Màu sắc</span>
-              <span class="variant-hint">Chọn màu để xem size còn hàng</span>
+              <span class="variant-hint" id="colorHint">Chọn màu để xem size còn hàng</span>
             </div>
             <div id="colors" class="variant-options" aria-label="Chọn màu sắc">
               <% colorList.forEach(function (c) { %>
@@ -112,9 +112,10 @@
             </div>
             <div id="sizes" class="variant-options" aria-label="Chọn kích cỡ">
               <% uniqueSizes.forEach(function (size) { %>
-                <button type="button" class="btn btn-soft btn-size pill" data-size="<%= size %>" aria-pressed="false" title="Hết hàng" aria-disabled="true" disabled><%= size %></button>
+                <button type="button" class="btn btn-soft btn-size pill" data-size="<%= size %>" aria-pressed="false" title="Chọn màu trước" aria-disabled="true" disabled><%= size %></button>
               <% }) %>
             </div>
+            <p id="size-feedback" class="variant-feedback" aria-live="polite" hidden></p>
           </div>
 
           <div class="qty-row">
@@ -138,7 +139,7 @@
 
           <div class="pdp-meta">
             <span>Mã sản phẩm: <strong id="sku">—</strong></span>
-            <span>Trạng thái: <strong id="status">Chọn màu và kích cỡ</strong></span>
+            <span>Trạng thái: <strong id="status" aria-live="polite">Vui lòng chọn màu</strong></span>
           </div>
 
           <div class="pdp-section">
@@ -178,7 +179,7 @@
                         <% colorList.forEach(function (c) {
                           var qty = stockBySizeColor[size + '||' + c.name] || 0;
                         %>
-                          <td><%= qty > 0 ? qty : 'Hết' %></td>
+                          <td<%= qty > 0 ? '' : ' class="is-out"' %>><%= qty > 0 ? qty : 'Hết' %></td>
                         <% }) %>
                       </tr>
                     <% }) %>

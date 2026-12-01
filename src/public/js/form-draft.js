@@ -163,7 +163,11 @@
     var timer = null;
 
     var saved = read(store, fullKey);
-    if (saved) restore(form, saved);
+    if (saved) {
+      restore(form, saved);
+      // Thông báo cho các widget (autocomplete địa chỉ...) đồng bộ sau khôi phục.
+      fire(form, 'formdraft:restored');
+    }
 
     function persist() {
       if (!store) return;

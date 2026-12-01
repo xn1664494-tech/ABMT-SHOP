@@ -19,7 +19,8 @@
 
     function handleUnauthorized(error) {
       if (error && (error.status === 401 || error.code === 401)) {
-        window.location.replace('/login?next=/account');
+        var next = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.replace('/login?next=' + next);
         return true;
       }
       return false;

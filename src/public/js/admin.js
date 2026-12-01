@@ -78,7 +78,8 @@
         .catch(function (error) {
           if (error && (error.status === 401 || error.code === 401)) {
             if (window.FormDraft) window.FormDraft.clearAll();
-            window.location.replace('/login');
+            var next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace('/login?next=' + next);
             return;
           }
           if (window.ABMT.toast) window.ABMT.toast.fromError(error);

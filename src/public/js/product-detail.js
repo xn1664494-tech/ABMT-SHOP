@@ -27,6 +27,8 @@
     const addToCartBtn = document.querySelector('#add, #add-to-cart');
     const buyNowBtn = document.querySelector('#buy-now');
     const cartFeedback = document.querySelector('#cart-feedback');
+    const colorHint = document.querySelector('#colorHint');
+    const sizeFeedback = document.querySelector('#size-feedback');
     const slides = Array.from(document.querySelectorAll('.pdp-slide[data-slide]'));
     const thumbs = Array.from(document.querySelectorAll('.pdp-thumb[data-thumb]'));
 
@@ -63,6 +65,51 @@
       if (cartFeedback) cartFeedback.hidden = true;
     }
 
+    function showSizeFeedback(message) {
+      if (!sizeFeedback) return;
+      sizeFeedback.textContent = message || '';
+      sizeFeedback.hidden = !message;
+    }
+
+    function clearSizeFeedback() {
+      showSizeFeedback('');
+    }
+
+    function colorStock(color) {
+      return variants
+        .filter((variant) => variant.color === color)
+        .reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
+    }
+
+    function syncColorButtons() {
+      if (!colorContainer) return;
+      colorContainer.querySelectorAll('.btn-color').forEach((btn) => {
+        const selected = state.color === btn.dataset.color;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function syncSizeButtons() {
+      if (!sizeContainer) return;
+      sizeContainer.querySelectorAll('.btn-size').forEach((btn) => {
+        const selected = state.size === btn.dataset.size;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function updateColorAvailability() {
+      if (!colorContainer) return;
+      colorContainer.querySelectorAll('.btn-color').forEach((btn) => {
+        const available = colorStock(btn.dataset.color) > 0;
+        btn.disabled = !available;
+        btn.setAttribute('aria-disabled', available ? 'false' : 'true');
+        btn.setAttribute('title', available ? '' : 'Hết hàng');
+        btn.classList.toggle('is-out-of-stock', !available);
+      });
+    }
+
     function maxQty() {
       const variant = currentVariant();
       return variant ? Math.max(0, Number(variant.stock) || 0) : 0;
@@ -85,6 +132,10 @@
     function renderInfo() {
       const variant = currentVariant();
       const inStock = !!variant && Number(variant.stock) > 0;
+      const canBuy = !!state.color && !!state.size && inStock;
+
+      if (colorHint) colorHint.hidden = !!state.color;
+
       if (variant) {
         if (priceEl) priceEl.textContent = fmt(variant.price);
         if (skuEl) skuEl.textContent = variant.sku || '—';
@@ -102,14 +153,17 @@
         }
         if (skuEl) skuEl.textContent = '—';
         if (statusEl) {
-          statusEl.textContent = state.color && state.size ? 'Biến thể không tồn tại' : 'Chọn màu và kích cỡ';
+          statusEl.textContent = !state.color
+            ? 'Vui lòng chọn màu'
+            : (!state.size ? 'Vui lòng chọn size' : 'Biến thể này đã hết hàng');
           statusEl.classList.remove('is-low');
         }
       }
-      if (qtyInput) qtyInput.disabled = busy || !inStock;
+
+      if (qtyInput) qtyInput.disabled = busy || !canBuy;
       clampQty();
-      if (addToCartBtn) addToCartBtn.disabled = busy || !inStock;
-      if (buyNowBtn) buyNowBtn.disabled = busy || !inStock;
+      if (addToCartBtn) addToCartBtn.disabled = busy || !canBuy;
+      if (buyNowBtn) buyNowBtn.disabled = busy || !canBuy;
     }
 
     function updateSizesForColor() {
@@ -118,10 +172,12 @@
         const size = btn.dataset.size;
         const variant = variants.find((v) => v.color === state.color && v.size === size);
         const available = !!state.color && !!variant && Number(variant.stock) > 0;
+        const outOfStock = !!state.color && !available;
         btn.disabled = !available;
         btn.setAttribute('aria-disabled', available ? 'false' : 'true');
-        btn.setAttribute('title', available ? '' : 'Hết hàng');
-        btn.classList.toggle('is-out-of-stock', !available);
+        btn.setAttribute('title', available ? '' : (state.color ? 'Hết hàng' : 'Chọn màu trước'));
+        btn.classList.toggle('is-out-of-stock', outOfStock);
+        btn.classList.toggle('is-locked', !state.color);
         if (!available && state.size === size) {
           state.size = null;
           btn.setAttribute('aria-pressed', 'false');
@@ -130,37 +186,50 @@
       });
     }
 
-    function selectColor(color, btn) {
+    function selectColor(color) {
       if (state.color === color) return;
+      const previousSize = state.size;
+      let keptSize = false;
+
       state.color = color;
-      state.size = null;
-      colorContainer.querySelectorAll('.btn-color').forEach((b) => {
-        b.classList.remove('selected');
-        b.setAttribute('aria-pressed', 'false');
-      });
-      if (btn) {
-        btn.classList.add('selected');
-        btn.setAttribute('aria-pressed', 'true');
+      if (previousSize) {
+        const nextVariant = variants.find((v) => v.color === color && v.size === previousSize);
+        if (nextVariant && Number(nextVariant.stock) > 0) {
+          state.size = previousSize;
+          keptSize = true;
+        } else {
+          state.size = null;
+        }
+      } else {
+        state.size = null;
       }
-      sizeContainer.querySelectorAll('.btn-size').forEach((b) => {
-        b.classList.remove('selected');
-        b.setAttribute('aria-pressed', 'false');
-      });
+
+      syncColorButtons();
+      syncSizeButtons();
       hideFeedback();
       updateSizesForColor();
+
+      if (previousSize && !keptSize) {
+        showSizeFeedback('Size ' + previousSize + ' đã hết ở màu ' + color + '. Vui lòng chọn size khác.');
+      } else {
+        clearSizeFeedback();
+      }
+
       renderInfo();
     }
 
+    updateColorAvailability();
+
     if (colorContainer) {
       colorContainer.querySelectorAll('.btn-color').forEach((btn) => {
-        btn.addEventListener('click', () => selectColor(btn.dataset.color, btn));
+        btn.addEventListener('click', () => {
+          if (busy || btn.disabled) return;
+          selectColor(btn.dataset.color);
+        });
       });
       // Tự chọn màu đầu tiên còn hàng khi tải trang.
-      const firstAvailable = Array.from(colorContainer.querySelectorAll('.btn-color')).find((btn) => {
-        const color = btn.dataset.color;
-        return variants.some((v) => v.color === color && Number(v.stock) > 0);
-      });
-      if (firstAvailable) selectColor(firstAvailable.dataset.color, firstAvailable);
+      const firstAvailable = Array.from(colorContainer.querySelectorAll('.btn-color')).find((btn) => !btn.disabled);
+      if (firstAvailable) selectColor(firstAvailable.dataset.color);
     }
 
     if (sizeContainer) {
@@ -168,20 +237,10 @@
         btn.addEventListener('click', () => {
           if (busy || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
           const size = btn.dataset.size;
-          if (state.size === size) {
-            state.size = null;
-            btn.classList.remove('selected');
-            btn.setAttribute('aria-pressed', 'false');
-          } else {
-            state.size = size;
-            sizeContainer.querySelectorAll('.btn-size').forEach((b) => {
-              b.classList.remove('selected');
-              b.setAttribute('aria-pressed', 'false');
-            });
-            btn.classList.add('selected');
-            btn.setAttribute('aria-pressed', 'true');
-          }
+          state.size = state.size === size ? null : size;
+          syncSizeButtons();
           hideFeedback();
+          clearSizeFeedback();
           clampQty();
           renderInfo();
         });
