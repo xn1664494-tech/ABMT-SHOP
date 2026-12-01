@@ -6,7 +6,7 @@ const orderStatus = require('../../utils/orderStatus');
 const adminLocals = require('../../middleware/adminLocals');
 const { buildLoginRedirect } = require('./_helpers');
 
-const { canAccessSection } = require('../../config/permissions');
+const { canAccessSection, can } = require('../../config/permissions');
 
 const requirePageSection = (section) => (req, res, next) => {
   const user = res.locals.currentUser;
@@ -31,6 +31,35 @@ router.use('/admin', adminLocals);
 router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, res, next) => {
 
   const stats = await require('../../services/adminService').getStats();
+  const totalProducts = Number(stats && stats.stats && stats.stats.totalProducts) || 0;
+  const lowStockCount = Array.isArray(stats && stats.lowStockProducts) ? stats.lowStockProducts.length : 0;
+  const revenueChart = stats && stats.chart && stats.chart.revenue;
+  const donutChart = stats && stats.chart && stats.chart.donut;
+
+  const chartData = {
+    revenue: revenueChart
+      ? {
+          labels: Array.isArray(revenueChart.labels) ? revenueChart.labels : [],
+          data: Array.isArray(revenueChart.data)
+            ? revenueChart.data
+            : Array.isArray(revenueChart.datasets && revenueChart.datasets[0] && revenueChart.datasets[0].data)
+              ? revenueChart.datasets[0].data
+              : [],
+        }
+      : { labels: [], data: [] },
+    donut: donutChart
+      ? {
+          labels: Array.isArray(donutChart.labels) ? donutChart.labels : [],
+          data: Array.isArray(donutChart.data) ? donutChart.data : [],
+        }
+      : totalProducts > 0
+        ? {
+            labels: ['Sắp hết hàng', 'Còn hàng'],
+            data: [lowStockCount, Math.max(0, totalProducts - lowStockCount)],
+          }
+        : { labels: [], data: [] },
+  };
+
   res.set('Cache-Control', 'no-store');
   res.render('pages/admin-dashboard', {
     title: 'Trang quản trị',
@@ -39,6 +68,7 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
       recentOrders: stats.recentOrders,
       lowStockProducts: stats.lowStockProducts,
       topSellers30d: stats.topSellers30d || [],
+      chartData,
     },
   });
 }));
@@ -202,7 +232,7 @@ router.get(
       currentUserId: currentUser.id,
       canEditRoles: currentUser.role === 'admin',
       canCreateStaff: currentUser.role === 'admin',
-      canSetStatus: canAccessSection(currentUser.role, 'accounts.staff'),
+      canSetStatus: can(currentUser.role, 'accounts.staff', 'toggleStatus'),
       flash,
     },
   });

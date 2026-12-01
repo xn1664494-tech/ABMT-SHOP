@@ -56,13 +56,23 @@
       <% } else { %>
         <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng">
           <div class="adm-tw" role="region" aria-label="Bảng đơn hàng" tabindex="0">
-            <table class="adm-table">
+            <table class="adm-table adm-table--orders">
+              <colgroup>
+                <col class="col-ord-code">
+                <col class="col-ord-date">
+                <col class="col-ord-recipient">
+                <col class="col-ord-items">
+                <col class="col-ord-payment">
+                <col class="col-ord-total">
+                <col class="col-ord-status">
+                <col class="col-ord-actions">
+              </colgroup>
               <thead>
                 <tr>
                   <th>Mã đơn</th>
                   <th>Ngày đặt</th>
                   <th>Người nhận</th>
-                  <th>Số mặt hàng</th>
+                  <th class="adm-c">Số mặt hàng</th>
                   <th>Thanh toán</th>
                   <th class="adm-r">Tổng tiền</th>
                   <th>Trạng thái</th>
@@ -72,21 +82,21 @@
               <tbody>
                 <% orders.forEach(function (order) { %>
                   <tr data-order-id="<%= order.id %>" data-order-code="<%= order.code %>" data-order-status="<%= order.status %>">
-                    <td><a class="adm-code" href="/admin/orders/<%= encodeURIComponent(order.code) %>"><%= order.code %></a></td>
-                    <td><%= order.createdAtLabel %></td>
+                    <td><a class="adm-code adm-ellipsis" href="/admin/orders/<%= encodeURIComponent(order.code) %>" title="<%= order.code %>"><%= order.code %></a></td>
+                    <td><span class="adm-cell-main" title="<%= order.createdAtLabel %>"><%= order.createdAtLabel %></span></td>
                     <td>
-                      <%= order.recipient %>
-                      <% if (order.phone) { %><span class="adm-s2"><%= order.phone %></span><% } %>
+                      <span class="adm-cell-main" title="<%= order.recipient %>"><%= order.recipient %></span>
+                      <% if (order.phone) { %><span class="adm-s2" title="<%= order.phone %>"><%= order.phone %></span><% } %>
                     </td>
-                    <td><%= order.itemsCount %></td>
+                    <td class="adm-c"><%= order.itemsCount %></td>
                     <td>
-                      <%= order.paymentMethodLabel %>
-                      <span class="adm-s2"><%= order.paymentStatusLabel %></span>
+                      <span class="adm-cell-main" title="<%= order.paymentMethodLabel %>"><%= order.paymentMethodLabel %></span>
+                      <span class="adm-s2" title="<%= order.paymentStatusLabel %>"><%= order.paymentStatusLabel %></span>
                     </td>
-                    <td class="adm-r"><%= order.totalLabel %></td>
-                    <td><span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span></td>
+                    <td class="adm-r"><span class="adm-cell-main" title="<%= order.totalLabel %>"><%= order.totalLabel %></span></td>
+                    <td><span class="badge <%= order.statusClass %> adm-status-badge" data-status-label="<%= order.status %>" title="<%= order.statusLabel %>"><%= order.statusLabel %></span></td>
                     <td class="adm-r">
-                      <div class="adm-row-actions">
+                      <div class="adm-row-actions adm-row-actions--nowrap">
                         <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/orders/<%= encodeURIComponent(order.code) %>">Chi tiết</a>
                         <% if (order.status === 'pending') { %>
                           <button type="button" class="adm-btn adm-btn--sm" data-action="confirm-order" data-order-code="<%= order.code %>">Xác nhận</button>

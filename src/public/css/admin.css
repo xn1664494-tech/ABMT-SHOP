@@ -126,7 +126,7 @@
 .shop .adm-scrim.is-open { display: block; }
 
 /* ----- Top bar + shell ----- */
-.shop .adm-main { margin-left: var(--adm-sbw); min-height: 100vh; }
+.shop .adm-main { margin-left: var(--adm-sbw); min-height: 100vh; min-width: 0; }
 .shop .adm-top {
   height: 60px;
   background: var(--surface);
@@ -187,7 +187,7 @@
 }
 .shop .adm-top .adm-user .ico { width: 16px; height: 16px; }
 .shop .adm-user .adm-role { font-size: 11px; color: var(--muted); }
-.shop .adm-wrap { padding: 24px; max-width: 1400px; }
+.shop .adm-wrap { padding: 24px; max-width: 1400px; width: 100%; }
 
 /* ----- Page head ----- */
 .shop .adm-ph {
@@ -297,7 +297,11 @@
 .shop .adm-chart-fallback[hidden] { display: none; }
 
 /* ----- Table ----- */
-.shop .adm-tw { overflow-x: auto; }
+.shop .adm-tw {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
 .shop .adm-table { width: 100%; border-collapse: collapse; min-width: 560px; }
 .shop .adm-table th {
   font-size: 12px;
@@ -322,8 +326,35 @@
 .shop .adm-table tr:last-child td { border-bottom: 0; }
 .shop .adm-table tbody tr:hover { background: var(--canvas); }
 .shop .adm-table .adm-code { font-weight: 600; color: var(--ink-strong); }
-.shop .adm-table .adm-s2 { display: block; font-size: 12px; color: var(--muted); }
+.shop .adm-table .adm-s2 {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shop .adm-table .adm-cell-main,
+.shop .adm-table .adm-ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shop .adm-table .adm-c { text-align: center; }
 .shop .adm-table .adm-r { text-align: right; }
+.shop .adm-table .badge-outline { border: 1px solid var(--line-strong); }
+.shop .adm-table .adm-status-badge {
+  display: inline-block;
+  max-width: 100%;
+  height: 22px;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.shop .adm-table .badge-outline.adm-status-badge { line-height: 20px; }
 
 /* ----- Low stock list ----- */
 .shop .adm-ls { list-style: none; margin: 0; padding: 0; }
@@ -408,7 +439,8 @@
 .shop .adm-label { font-size: 13px; font-weight: 600; color: var(--ink-strong); }
 .shop .adm-input,
 .shop .adm-select,
-.shop .adm-textarea {
+.shop .adm-textarea,
+.shop .adm-table select.user-role {
   width: 100%;
   background: var(--canvas);
   border: 1px solid var(--line-strong);
@@ -424,7 +456,8 @@
 .shop .adm-textarea::placeholder { color: var(--muted); }
 .shop .adm-input:focus,
 .shop .adm-select:focus,
-.shop .adm-textarea:focus {
+.shop .adm-textarea:focus,
+.shop .adm-table select.user-role:focus {
   border-color: var(--accent-deep);
   box-shadow: 0 0 0 3px var(--ring);
 }
@@ -474,7 +507,67 @@
 }
 .shop .adm-tab.is-active .adm-tab-cnt { background: rgba(253,252,249,.18); color: var(--canvas); }
 .shop .adm-row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+.shop .adm-row-actions--nowrap { flex-wrap: nowrap; gap: 4px; white-space: nowrap; }
+.shop .adm-row-actions--nowrap .adm-btn--sm {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .shop .adm-actions-wrap { justify-content: flex-start; }
+
+/* ----- Fixed table layouts: orders & accounts ----- */
+.shop .adm-table--orders {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1030px;
+}
+.shop .adm-table--orders th,
+.shop .adm-table--orders td {
+  padding: 13px 10px;
+}
+.shop .adm-table--orders th:first-child,
+.shop .adm-table--orders td:first-child { padding-left: 16px; }
+.shop .adm-table--orders th:last-child,
+.shop .adm-table--orders td:last-child { padding-right: 16px; }
+.shop .adm-table--orders .col-ord-code { width: 14.5%; }
+.shop .adm-table--orders .col-ord-date { width: 9%; }
+.shop .adm-table--orders .col-ord-recipient { width: 14%; }
+.shop .adm-table--orders .col-ord-items { width: 10%; }
+.shop .adm-table--orders .col-ord-payment { width: 11.5%; }
+.shop .adm-table--orders .col-ord-total { width: 10%; }
+.shop .adm-table--orders .col-ord-status { width: 11.5%; }
+.shop .adm-table--orders .col-ord-actions { width: 19.5%; }
+
+.shop .adm-table--accounts {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 900px;
+}
+.shop .adm-table--accounts th,
+.shop .adm-table--accounts td {
+  padding: 13px 12px;
+}
+.shop .adm-table--accounts th:first-child,
+.shop .adm-table--accounts td:first-child { padding-left: 16px; }
+.shop .adm-table--accounts th:last-child,
+.shop .adm-table--accounts td:last-child { padding-right: 16px; }
+.shop .adm-table--accounts .col-acc-name { width: 19%; }
+.shop .adm-table--accounts .col-acc-email { width: 25%; }
+.shop .adm-table--accounts .col-acc-role { width: 17%; }
+.shop .adm-table--accounts .col-acc-status { width: 12%; }
+.shop .adm-table--accounts .col-acc-date { width: 11%; }
+.shop .adm-table--accounts .col-acc-actions { width: 16%; }
+.shop .adm-table--accounts.is-no-actions .col-acc-name { width: 22%; }
+.shop .adm-table--accounts.is-no-actions .col-acc-email { width: 30%; }
+.shop .adm-table--accounts.is-no-actions .col-acc-role { width: 20%; }
+.shop .adm-table--accounts.is-no-actions .col-acc-status { width: 14%; }
+.shop .adm-table--accounts.is-no-actions .col-acc-date { width: 14%; }
+.shop .adm-table--accounts [data-action="toggle-status"] {
+  min-width: 124px;
+  white-space: nowrap;
+}
 .shop .adm-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 .shop .adm-page-info { font-size: 13px; color: var(--muted); }
 .shop .adm-dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 0; }
@@ -543,7 +636,26 @@
 .shop .acc-tabs { margin: 0 0 16px; }
 .shop .acc-filter { align-items: end; flex-wrap: wrap; }
 .shop .acc-filter .adm-field { min-width: 200px; }
-.shop .adm-table select.user-role { min-width: 140px; }
+.shop .adm-table select.user-role {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 4px 30px 4px 10px;
+  font-size: 13px;
+  border-radius: 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-size: 15px 15px;
+  text-overflow: ellipsis;
+}
+.shop .adm-table select.user-role:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
 
 .shop .adm-user.asw-trigger { cursor: pointer; }
 .shop .asw-menu .adm-role { margin-left: auto; }

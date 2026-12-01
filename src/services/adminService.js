@@ -4,32 +4,32 @@ const ProductSalesDaily = require('../model/ProductSalesDaily');
 const User = require('../model/User');
 const { ORDER_RECENT_FIELDS } = require('../utils/orderFields');
 const {
-  SALES_TIME_ZONE,
   toSalesDay,
   shiftSalesDay,
   getSalesWindowStartDay,
-  startOfSalesDayUtc,
 } = require('../utils/salesDate');
+const {
+  getRevenueSeries,
+  REVENUE_ORDER_STATUSES,
+} = require('./dashboardService');
 
 const REVENUE_CHART_DAYS = 7;
+const LOW_STOCK_LIST_LIMIT = 20;
 const TOP_SELLERS_DAYS = 30;
 const TOP_SELLERS_LIMIT = 5;
 
-const buildRecentDayLabels = (days) => {
-  const today = toSalesDay(new Date());
-  const labels = [];
-  for (let offset = days - 1; offset >= 0; offset -= 1) {
-    labels.push(shiftSalesDay(today, -offset));
-  }
-  return labels;
+const formatDayLabel = (isoDay) => {
+  const parts = String(isoDay || '').split('-');
+  if (parts.length !== 3) return String(isoDay || '');
+  return `${Number(parts[2])}/${Number(parts[1])}`;
 };
 
 /**
  * Lấy thống kê cho trang quản trị admin dashboard.
  */
 const getStats = async () => {
-  const revenueChartLabels = buildRecentDayLabels(REVENUE_CHART_DAYS);
-  const revenueChartStart = startOfSalesDayUtc(revenueChartLabels[0]);
+  const today = toSalesDay(new Date());
+  const revenueFrom = shiftSalesDay(today, -(REVENUE_CHART_DAYS - 1));
   const topSellersStartDay = getSalesWindowStartDay(TOP_SELLERS_DAYS);
 
   const [
@@ -39,12 +39,12 @@ const getStats = async () => {
     totalUsers,
     recentOrders,
     lowStockResult,
-    revenueChart,
+    revenueSeries,
     topSellers30dRows,
   ] = await Promise.all([
     Order.countDocuments({}),
     Order.aggregate([
-      { $match: { status: 'completed' } },
+      { $match: { status: { $in: REVENUE_ORDER_STATUSES } } },
       { $group: { _id: null, total: { $sum: '$total' } } },
     ]),
     Product.countDocuments({ isDeleted: false, isActive: true }),
@@ -58,37 +58,21 @@ const getStats = async () => {
     Product.aggregate([
       { $match: { isDeleted: false, isActive: true } },
       { $unwind: '$variants' },
-      { $match: { 'variants.stock': { $lte: 5, $gt: 0 } } },
+      { $match: { 'variants.stock': { $lte: 5 } } },
       {
         $group: {
           _id: '$_id',
           name: { $first: '$name' },
-          stock: { $first: '$variants.stock' },
+          stock: { $min: '$variants.stock' },
         },
       },
-      { $limit: 20 },
+      { $sort: { stock: 1, name: 1 } },
     ]),
-    Order.aggregate([
-      {
-        $match: {
-          status: 'completed',
-          completedAt: { $gte: revenueChartStart },
-        },
-      },
-      {
-        $group: {
-          _id: {
-            $dateToString: {
-              format: '%Y-%m-%d',
-              date: '$completedAt',
-              timezone: SALES_TIME_ZONE,
-            },
-          },
-          revenue: { $sum: '$total' },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
+    getRevenueSeries({
+      from: revenueFrom,
+      to: today,
+      granularity: 'day',
+    }),
     ProductSalesDaily.aggregate([
       { $match: { day: { $gte: topSellersStartDay } } },
       {
@@ -134,33 +118,46 @@ const getStats = async () => {
     total: o.total,
   }));
 
-  const lowStockProducts = (lowStockResult || []).map((p) => ({
-    name: p.name,
-    stock: p.stock || 0,
-  }));
+  const allLowStock = lowStockResult || [];
+  const lowStockCount = allLowStock.length;
+  const inStockCount = Math.max(0, totalProducts - lowStockCount);
+  const lowStockProducts = allLowStock
+    .slice(0, LOW_STOCK_LIST_LIMIT)
+    .map((p) => ({
+      name: p.name,
+      stock: p.stock || 0,
+    }));
 
-  const revenueByDay = new Map(
-    (revenueChart || []).map((row) => [row._id, row.revenue || 0]),
-  );
+  const hasOrderData = totalOrders > 0;
+  const revenueLabels = hasOrderData
+    ? (revenueSeries.labels || []).map(formatDayLabel)
+    : [];
+  const revenueValues = hasOrderData
+    ? (revenueSeries.datasets && revenueSeries.datasets[0] && revenueSeries.datasets[0].data) || []
+    : [];
 
   const chartData = {
     revenue: {
-      labels: revenueChartLabels,
+      labels: revenueLabels,
+      data: revenueValues,
       datasets: [
         {
           label: 'Doanh thu (VND)',
-          data: revenueChartLabels.map((day) => revenueByDay.get(day) || 0),
+          data: revenueValues,
         },
       ],
     },
+    donut: totalProducts > 0
+      ? {
+          labels: ['Sắp hết hàng', 'Còn hàng'],
+          data: [lowStockCount, inStockCount],
+        }
+      : { labels: [], data: [] },
     structure: {
       labels: ['Sắp hết hàng', 'Còn hàng'],
       datasets: [
         {
-          data: [
-            lowStockProducts.length,
-            Math.max(0, totalProducts - lowStockProducts.length),
-          ],
+          data: [lowStockCount, inStockCount],
           backgroundColor: ['#C0564B', '#4E7F6D'],
         },
       ],
