@@ -75,6 +75,7 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 5 — Cache cây danh mục | T7-2-3: cache snapshot chung cho API tree/Mega Menu, before/after trên Atlas | [`T7-2-3_CATEGORY_CACHE.md`](T7-2-3_CATEGORY_CACHE.md) |
 | T8 — Slide & demo | T8-4-2: slide, kịch bản chạy demo và checklist tập dượt toàn nhóm | [`T8-4-2_SLIDES.md`](../demo/T8-4-2_SLIDES.md), [`T8-4-2_DEMO_SCRIPT.md`](../demo/T8-4-2_DEMO_SCRIPT.md), [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), [`PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md`](PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md) |
 | T8 — Bảng đóng góp | T8-4-3: bảng đóng góp cuối cùng theo commit/PR/test, khớp lịch sử Git | [`PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md`](PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md) |
+| Rà soát hardening Phase 4 (Dev 2) | B#3, B#4, B#5, B#8, B#9, B#14, #12, #13: hoàn kho, checkout, seed guard, validate, cart response, index Product | [`PHASE4_DEV2_AUDIT_BATCH_REPORT.md`](PHASE4_DEV2_AUDIT_BATCH_REPORT.md) |
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
 | Kết luận / Phụ lục A–D | Kết quả, hạn chế, ma trận 96 task, DoD, checklist bảo mật | [`Bao_cao_do_an_UrbanMinimal.docx`](../Bao_cao_do_an_UrbanMinimal.docx), [`PHASE2_DEV1_FINAL_REPORT.md`](PHASE2_DEV1_FINAL_REPORT.md) |
 
