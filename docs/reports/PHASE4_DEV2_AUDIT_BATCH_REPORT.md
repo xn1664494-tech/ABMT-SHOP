@@ -2,7 +2,7 @@
 
 - **Ngày:** 2026-12-02
 - **Nhánh:** `fix/dev2-audit-batch` (tạo từ `origin/main`)
-- **Trạng thái:** Hoàn thành local, **chưa push**
+- **Trạng thái:** Hoàn thành, đã push nhánh `fix/dev2-audit-batch`
 - **Phạm vi:** B#3, B#4, B#5, B#8, B#9, B#14, #12, #13 và đồng bộ tài liệu liên quan.
 
 ---
@@ -11,18 +11,18 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Commit local | 7 commit nghiệp vụ + commit tài liệu (xem §2) |
+| Commit trên nhánh | 10 commit nghiệp vụ + 3 commit tài liệu (xem §2) |
 | Test baseline | 397 tests / 391 pass / 0 fail / 6 skip |
 | Test cuối | **415 tests / 409 pass / 0 fail / 6 skip** |
-| Push | Không thực hiện |
+| Push | Đã push `origin/fix/dev2-audit-batch` |
 
 6 test skip là các test có điều kiện môi trường sẵn có từ baseline, không phát sinh từ đợt sửa này.
 
 ---
 
-## 2. Commit local
+## 2. Commit trên nhánh
 
-7 commit nghiệp vụ:
+7 commit nghiệp vụ đầu tiên:
 
 | Commit | Nội dung |
 |---|---|
@@ -34,7 +34,15 @@
 | `33f6d53` | `fix: whitelist cart response and lock public user contracts` |
 | `60cdb2c` | `fix: remove redundant product visibility prefix index` |
 
-Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff notes`.
+3 commit nghiệp vụ bổ sung sau rà soát:
+
+| Commit | Nội dung |
+|---|---|
+| `17db1ab` | `fix: complete seed guard coverage` |
+| `6563645` | `fix: make restock retry detection and object id validation exact` |
+| `819c0ed` | `fix: preserve cart availability flags and mark empty cancelled orders` |
+
+Commit tài liệu: `d5e94c3`, `c952fdb`, `85588b4` — đồng bộ báo cáo, commit count và ghi chú bàn giao.
 
 ---
 
@@ -131,9 +139,9 @@ Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff 
 
 ---
 
-## 5. Việc không thực hiện trong đợt này
+## 5. Phạm vi và việc còn lại
 
-- Không push nhánh hoặc tạo PR.
+- Đã push nhánh; chưa tạo PR (máy không có `gh` CLI).
 - Không sửa `.env`, `src/views/**`, auth/profile, `decrementStock`.
 - Không xử lý ERD sign-off, raw Postman T3/T4, mapping report ID ngoài phạm vi docs, log `connectDB`, dashboard admin-only.
 - Không xoay vòng/kiểm tra `.env` production và các khuyến nghị ngoài phạm vi #12/#13.
