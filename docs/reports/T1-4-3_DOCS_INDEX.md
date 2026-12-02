@@ -78,6 +78,18 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
 | Kết luận / Phụ lục A–D | Kết quả, hạn chế, ma trận 96 task, DoD, checklist bảo mật | [`Bao_cao_do_an_UrbanMinimal.docx`](../Bao_cao_do_an_UrbanMinimal.docx), [`PHASE2_DEV1_FINAL_REPORT.md`](PHASE2_DEV1_FINAL_REPORT.md) |
 
+### Ánh xạ ID WBS lệch tên file
+
+Nguồn đối chiếu: [`PHASE4_DEV4_T8_4_1_FINAL_REPORT.md`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md):216. Khi tra minh chứng, dùng bảng này thay vì chỉ khớp tên file.
+
+| ID WBS | File minh chứng thực tế |
+|---|---|
+| `T2-2-2` | [`T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md`](T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md) |
+| `T2-2-3` | [`T2-2-2_INDEX_SEED.md`](T2-2-2_INDEX_SEED.md) |
+| `T5-2-2` | [`T5-2-1_STOCK_CHECK.md`](T5-2-1_STOCK_CHECK.md) |
+| `T6-2-2` | [`T6-2-1_CREATE_ORDER.md`](T6-2-1_CREATE_ORDER.md) |
+| `T6-2-3` | [`T6-2-2_DASHBOARD.md`](T6-2-2_DASHBOARD.md) |
+
 Hai link `T1-4-1_REQUIREMENTS_SURVEY.md` và `T1-4-2_NFR_TEST_PLAN.md` nằm trên hai branch riêng; chúng hợp lệ sau khi cả ba branch `docs/T1-4-*` được merge vào `main`.
 
 Lưu ý docx có thông báo nội bộ: *"Mục lục là trường tự động. Trong Microsoft Word, nhấn Ctrl+A rồi F9 để cập nhật số trang và tiêu đề."* Cần làm thao tác này trước khi nộp; file này chỉ ánh xạ nội dung sang minh chứng, không thay thế mục lục Word.

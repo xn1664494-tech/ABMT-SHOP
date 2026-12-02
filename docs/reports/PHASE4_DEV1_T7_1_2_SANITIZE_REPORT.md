@@ -28,7 +28,7 @@
 
 **Quyết định: escape tại điểm render, giữ nguyên dữ liệu DB và API contract; không thêm dependency.**
 
-1. **Không có field HTML trong hệ thống.** Mọi nội dung người dùng nhập (`description`, `name`, `slug`, `title`, ...) đều là plain text và đã đi qua validator Zod rồi render bằng `<%= %>` (mặc định EJS đã escape). Không có trường nào cần lưu HTML hợp lệ — sanitizer đầu vào sẽ không có việc để làm, chỉ làm méo dữ liệu.
+1. **Không có field HTML trong hệ thống.** Mọi nội dung người dùng nhập (`description`, `name`, `slug`, `title`, ...) đều là plain text và đã qua validator trước khi render bằng `<%= %>` (mặc định EJS đã escape). Zod chỉ dùng cho auth/profile/admin; product/category dùng validator thuần JavaScript. Không có trường nào cần lưu HTML hợp lệ — sanitizer đầu vào sẽ không có việc để làm, chỉ làm méo dữ liệu.
 2. **Sanitizer làm đổi dữ liệu đã lưu.** `sanitize-html`/`xss` sẽ xóa hoặc encode các ký tự hợp lệ như `<`, `&`, gây thay đổi nội dung trong DB và phản hồi API — vi phạm yêu cầu "giữ DB/API contract nguyên trạng".
 3. **Rủi ro nằm ở output, không phải input.** Sau khi audit, chỉ có 1 sink thật là `renderMega()` dùng `<%- %>` để ghép chuỗi HTML. Escape đúng chỗ này triệt tiêu payload mà không đụng đến tầng lưu trữ hay business logic.
 4. **Không mở rộng dependency.** Không cài `sanitize-html`, `xss`, `DOMPurify` hay bất kỳ package nào (kể cả `package-lock.json`). Chỉ dùng EJS có sẵn + helper tự viết ~40 dòng.

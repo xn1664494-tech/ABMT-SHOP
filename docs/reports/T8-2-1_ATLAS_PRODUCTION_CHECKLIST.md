@@ -71,6 +71,9 @@ Sau khi chạy, xác minh trên Atlas/`mongosh`:
 - Cart có TTL index `expiresAt` với `expireAfterSeconds: 0`.
 - Order có index `{ status: 1, paymentStatus: 1, expiresAt: 1 }`.
 - Các unique index quan trọng tồn tại (User email, Category slug, Product slug/variant SKU...).
+- Product còn index compound `{ isActive: 1, isDeleted: 1, createdAt: -1, _id: -1 }`.
+
+**Index prefix Product cần gỡ tay trên production:** schema đã bỏ index `{ isActive: 1, isDeleted: 1 }` vì compound phía trên phục vụ cả filter lẫn sort. Script index không drop index. Trước khi gỡ, chạy `explain('executionStats')` cho query danh sách mặc định để xác nhận không còn `COLLSCAN`/`SORT`; sau đó drop index cũ thủ công trên Atlas/`mongosh` (không thêm script tự động).
 
 ## 8) Bàn giao cho Dev 1 (T8-1-1)
 
