@@ -99,6 +99,12 @@ Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff 
 - Cập nhật test `query.explain.test.js`, `product.query-optimization.test.js` để khóa việc index prefix không còn và query vẫn dùng compound.
 - Test: `415 / 409 pass / 0 fail / 6 skip`.
 
+### Rà soát bổ sung sau Group 4
+
+- `restoreStock`: khi marker đã tồn tại nhưng filter `$ne` làm `matchedCount = 0`, dùng `Product.exists` để phân biệt `already_restored` với `unavailable`; tránh retry báo lỗi sai.
+- `isValidObjectId`: dùng `mongoose.isObjectIdOrHexString` để chặn cả chuỗi 12 ký tự không phải ObjectId hợp lệ.
+- Bổ sung test hồi quy cho retry marker và id 12 ký tự.
+
 ---
 
 ## 4. Ghi chú bàn giao

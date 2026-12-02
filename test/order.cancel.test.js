@@ -343,9 +343,13 @@ test('B#3: hoan kho xong nhung ghi marker that bai thi retry khong hoan lai', as
         'updateOne',
         async (filter, update) => {
           retryCalls.push(['restore', filter, update]);
-          return { modifiedCount: 0, matchedCount: 1 };
+          return { modifiedCount: 0, matchedCount: 0 };
         },
       ],
+      [Product, 'exists', async (filter) => {
+        retryCalls.push(['exists', filter]);
+        return { _id: productIdA };
+      }],
     ],
     async () => {
       const result = await restoreCancelledOrderStock(cancelledOrder);
@@ -357,6 +361,9 @@ test('B#3: hoan kho xong nhung ghi marker that bai thi retry khong hoan lai', as
   const retryRestore = retryCalls.find((call) => call[0] === 'restore');
   assert.ok(retryRestore[1].restockMarkers.$ne);
   assert.ok(retryRestore[2].$addToSet.restockMarkers);
+  const existsCall = retryCalls.find((call) => call[0] === 'exists');
+  assert.ok(existsCall);
+  assert.equal(existsCall[1].restockMarkers, retryRestore[1].restockMarkers.$ne);
 });
 
 test('B#3: reconciliation bo qua don cu da co stockRestoredAt', async () => {
@@ -470,6 +477,7 @@ test('B#14: restoreStock bo qua dong khong hop le va san pham khong ton tai', as
         'updateOne',
         async () => ({ modifiedCount: 0, matchedCount: 0 }),
       ],
+      [Product, 'exists', async () => null],
     ],
     async () => {
       const result = await restoreStock([
@@ -488,6 +496,26 @@ test('B#14: restoreStock bo qua dong khong hop le va san pham khong ton tai', as
           reason: 'unavailable',
         },
       ]);
+      assert.deepEqual(result.restored, []);
+    },
+  );
+
+  await withPatches(
+    [
+      [Product, 'updateOne', async () => ({ modifiedCount: 0, matchedCount: 0 })],
+      [Product, 'exists', async () => ({ _id: productIdA })],
+    ],
+    async () => {
+      const result = await restoreStock([
+        {
+          restoreKey: 'line-1',
+          productId: productIdA,
+          variantSku: 'SP-AO-001-M-DEN',
+          qty: 1,
+        },
+      ]);
+
+      assert.deepEqual(result.skipped, [{ key: 'line-1', reason: 'already_restored' }]);
       assert.deepEqual(result.restored, []);
     },
   );
@@ -513,6 +541,7 @@ test('B#14: unavailable khong bi danh dau da hoan va log khong lo SKU', async ()
     [
       [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
       [Product, 'updateOne', async () => ({ modifiedCount: 0, matchedCount: 0 })],
+      [Product, 'exists', async () => null],
       [console, 'error', (message) => logs.push(String(message))],
     ],
     async () => {

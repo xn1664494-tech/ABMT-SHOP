@@ -194,6 +194,12 @@ test('B#9: id san pham/dong gio khong hop le tra 400', async () => {
     .send({ product: 'not-an-object-id', size: 'M', color: 'Den', qty: 1 });
   assert.equal(addRes.status, 400);
 
+  const shortIdRes = await request(app)
+    .post('/api/cart/items')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ product: '123456789012', size: 'M', color: 'Den', qty: 1 });
+  assert.equal(shortIdRes.status, 400);
+
   const putRes = await request(app)
     .put('/api/cart/items/not-an-object-id')
     .set('Cookie', 'cartId=session-abc')

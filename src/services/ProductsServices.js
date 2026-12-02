@@ -158,9 +158,16 @@ async function restoreStock(items) {
 
     const result = await Product.updateOne(filter, update);
     if (result.modifiedCount !== 1) {
-      if (key && result.matchedCount === 1) {
-        skipped.push({ key, reason: 'already_restored' });
-        continue;
+      if (key) {
+        const alreadyRestored = await Product.exists({
+          _id: item.productId,
+          'variants.sku': item.variantSku,
+          restockMarkers: key,
+        });
+        if (alreadyRestored) {
+          skipped.push({ key, reason: 'already_restored' });
+          continue;
+        }
       }
       skipped.push({
         productId: String(item.productId),
