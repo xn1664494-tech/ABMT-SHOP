@@ -183,20 +183,22 @@ test('T4-2-3: explain dung index compound cho danh sach mac dinh', async () => {
   assert.ok(usedIndex, 'phai dung index co createdAt');
 });
 
-test('T4-2-3: hint index cu cho thay SORT (so sanh truoc/sau)', async () => {
-  const filter = { isActive: true, isDeleted: false };
-  const sort = buildSort('newest');
+test('T4-2-3: index prefix cu da duoc loai bo khoi collection', async () => {
+  const indexes = await Product.collection.indexes();
+  const hasPrefix = indexes.some(
+    (index) =>
+      Object.keys(index.key).length === 2 &&
+      index.key.isActive === 1 &&
+      index.key.isDeleted === 1,
+  );
+  const hasCompound = indexes.some(
+    (index) =>
+      index.key.isActive === 1 &&
+      index.key.isDeleted === 1 &&
+      index.key.createdAt === -1 &&
+      index.key._id === -1,
+  );
 
-  const oldExplain = await Product.find(filter)
-    .sort(sort)
-    .limit(20)
-    .select(PRODUCT_LIST_FIELDS)
-    .hint({ isActive: 1, isDeleted: 1 })
-    .explain('executionStats');
-
-  const oldStages = explainStages(oldExplain);
-  const oldNames = oldStages.map((stage) => stage.stage);
-
-  assert.ok(oldNames.includes('IXSCAN'), 'index cu van duoc dung de loc');
-  assert.ok(oldNames.includes('SORT'), 'index cu phai sort trong bo nho');
+  assert.equal(hasPrefix, false);
+  assert.equal(hasCompound, true);
 });

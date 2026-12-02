@@ -215,11 +215,9 @@ productSchema.index({ 'variants.sku': 1 }, { unique: true, sparse: true });
 // Lọc theo Size / Màu (multikey).
 productSchema.index({ 'variants.size': 1, 'variants.color': 1 });
 
-// Lọc sản phẩm đang hiển thị.
-productSchema.index({ isActive: 1, isDeleted: 1 });
-
 // Danh sách mặc định (visibility + sort newest kèm tie-breaker _id) dùng trọn
-// index này nên không cần SORT trong bộ nhớ.
+// index này nên không cần SORT trong bộ nhớ. Index prefix (isActive, isDeleted)
+// đã được bỏ vì compound này phục vụ cả filter lẫn sort.
 productSchema.index({ isActive: 1, isDeleted: 1, createdAt: -1, _id: -1 });
 productSchema.index({
   category: 1,
