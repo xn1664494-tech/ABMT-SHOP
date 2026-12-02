@@ -219,6 +219,34 @@ test('B#8: san pham isActive=false duoc danh dau unavailable khi GET gio', async
   assert.equal(res.body.data.unavailableCount, 1);
 });
 
+test('B#12: response gio hang chi tra field whitelist', async () => {
+  cartModel.carts[0].items[0].mergedAt = new Date();
+  cartModel.carts[0].items[0].mergedFrom = 'guest';
+
+  const res = await request(app)
+    .get('/api/cart')
+    .set('Cookie', 'cartId=session-abc');
+
+  const item = res.body.data.items[0];
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(item).sort(), [
+    'color',
+    'id',
+    'product',
+    'qty',
+    'size',
+    'sku',
+    'unitPrice',
+  ]);
+  assert.equal(item.id, String(itemId));
+  assert.equal(item.product, String(productId));
+  assert.equal(Object.hasOwn(item, '_id'), false);
+  assert.equal(Object.hasOwn(item, 'mergedAt'), false);
+  assert.equal(Object.hasOwn(item, 'mergedFrom'), false);
+  assert.equal(Object.hasOwn(res.body.data, 'sessionId'), false);
+  assert.equal(Object.hasOwn(res.body.data, 'user'), false);
+});
+
 test('T5-4-3: khong cho them san pham isActive=false', async () => {
   seedEmptyCart();
   productModel.products[0].isActive = false;

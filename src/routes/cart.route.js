@@ -6,6 +6,7 @@ const CartService = require('../services/CartService');
 const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
 const { isValidObjectId } = require('../utils/requestValidation');
+const { toCartItemsResponse } = require('../utils/cartItems');
 const { authenticate } = require('../middleware/authenticate');
 const { csrfProtection } = require('../middleware/csrf');
 
@@ -49,7 +50,7 @@ router.get(
       success: true,
       data: {
         empty: items.length === 0,
-        items,
+        items: toCartItemsResponse(items),
         ...summary,
       },
     });
@@ -142,7 +143,7 @@ router.post(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -209,7 +210,7 @@ router.put(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -245,7 +246,7 @@ router.delete(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -286,7 +287,7 @@ router.post(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
