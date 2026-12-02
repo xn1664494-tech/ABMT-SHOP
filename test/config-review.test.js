@@ -144,3 +144,19 @@ test('B#5: seed dev/staff khong hardcode password va dung seed guard', () => {
   assert.match(staffSource, /SEED_HR_PASSWORD/);
   assert.match(staffSource, /SEED_PR_PASSWORD/);
 });
+
+test('B#5: seed categories dung guard va khong log URI', () => {
+  const categoriesSource = fs.readFileSync(path.join(ROOT, 'scripts', 'seedCategories.js'), 'utf8');
+
+  assert.match(categoriesSource, /assertSeedAllowed/);
+  assert.match(categoriesSource, /SEED_CONFIRM/);
+  assert.doesNotMatch(categoriesSource, /console\.(?:log|warn)\([^\n]*MONGODB_URI/);
+});
+
+test('B#5: seed dev dung bien uri va khong in URI', () => {
+  const seedSource = fs.readFileSync(path.join(ROOT, 'scripts', 'seed.js'), 'utf8');
+
+  assert.match(seedSource, /const uri = process\.env\.MONGODB_URI;/);
+  assert.doesNotMatch(seedSource, /maskUri/);
+  assert.doesNotMatch(seedSource, /console\.(?:log|warn)\([^\n]*URI/);
+});

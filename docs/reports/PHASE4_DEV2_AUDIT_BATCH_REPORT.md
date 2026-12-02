@@ -13,7 +13,7 @@
 |---|---|
 | Commit local | 7 commit nghiệp vụ + commit tài liệu (xem §2) |
 | Test baseline | 397 tests / 391 pass / 0 fail / 6 skip |
-| Test cuối | **413 tests / 407 pass / 0 fail / 6 skip** |
+| Test cuối | **415 tests / 409 pass / 0 fail / 6 skip** |
 | Push | Không thực hiện |
 
 6 test skip là các test có điều kiện môi trường sẵn có từ baseline, không phát sinh từ đợt sửa này.
@@ -70,9 +70,11 @@ Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff 
 - Tạo `src/utils/seedGuard.js` với `getDbName`, `isProductionDbName`, `assertSeedAllowed`.
 - `scripts/seed.js`: bỏ mật khẩu hardcode, dùng `SEED_ADMIN_PASSWORD` (tối thiểu 12 ký tự), yêu cầu `SEED_CONFIRM=<dbName>`.
 - `src/scripts/seed-staff.js`: dùng `SEED_HR_PASSWORD`/`SEED_PR_PASSWORD` (tối thiểu 12 ký tự), yêu cầu `SEED_CONFIRM=<dbName>`.
+- `scripts/seedCategories.js`: thêm `assertSeedAllowed`, yêu cầu `SEED_CONFIRM=<dbName>`, từ chối production.
 - Guard từ chối dbName `abmt_shop_prod` hoặc tên chứa `prod`.
+- Sửa lỗi `seed.js` dùng biến `uri` chưa khai báo và bỏ log URI; chỉ log dbName.
 - Cập nhật `T8-2-1_ATLAS_PRODUCTION_CHECKLIST.md`, `T8-2-2_SEED_AND_PROD_CHECK.md`.
-- Test: `408 / 402 pass / 0 fail / 6 skip`.
+- Test: `408 / 402 pass / 0 fail / 6 skip` (bổ sung guard seed: `415 / 409 pass`).
 
 ### Nhóm 5 — B#14: hardening `restoreStock`
 
@@ -95,7 +97,7 @@ Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff 
 - Đo bằng `explain('executionStats')`: query visibility + sort newest dùng trọn index compound `{ isActive: 1, isDeleted: 1, createdAt: -1, _id: -1 }`, không `COLLSCAN`, không `SORT`.
 - Xóa index prefix `{ isActive: 1, isDeleted: 1 }` khỏi `src/model/Products.js`.
 - Cập nhật test `query.explain.test.js`, `product.query-optimization.test.js` để khóa việc index prefix không còn và query vẫn dùng compound.
-- Test: `413 / 407 pass / 0 fail / 6 skip`.
+- Test: `415 / 409 pass / 0 fail / 6 skip`.
 
 ---
 

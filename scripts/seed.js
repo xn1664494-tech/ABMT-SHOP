@@ -136,11 +136,6 @@ const Category = require('../src/model/Category');
 const Product = require('../src/model/Products');
 const User = require('../src/model/User');
 
-const maskUri = (uri) => {
-  if (!uri) return '(trống)';
-  return uri.replace(/:\/\/([^:]+):([^@]+)@/, '://$1:****@');
-};
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const connectWithRetry = async (uri) => {
@@ -166,8 +161,9 @@ const connectWithRetry = async (uri) => {
 };
 
 const run = async () => {
+  const uri = process.env.MONGODB_URI;
   const dbName = assertSeedAllowed({
-    uri: process.env.MONGODB_URI,
+    uri,
     confirm: process.env.SEED_CONFIRM,
   });
 
@@ -177,7 +173,6 @@ const run = async () => {
   }
 
   console.log(`Database muc tieu: ${dbName}`);
-  console.log(`URI: ${maskUri(uri)}`);
 
   await connectWithRetry(uri);
 
