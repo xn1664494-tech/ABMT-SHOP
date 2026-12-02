@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
-const { restoreStock } = require('./ProductsServices');
+const { restoreCancelledOrderStock } = require('./orderRestockService');
 
 const orderError = (code, message, statusCode) => {
   const error = new ErrorResponse(message, statusCode);
@@ -111,7 +111,7 @@ async function cancelOrder({
   const cancelled = await Order.findOneAndUpdate(
     casFilter,
     {
-      $set: { status: 'cancelled', stockRestoredAt: at },
+      $set: { status: 'cancelled' },
       $push: {
         statusHistory: {
           status: 'cancelled',
@@ -133,26 +133,16 @@ async function cancelOrder({
     );
   }
 
-  const items = (order.items || []).map((item) => ({
-    productId: item.product,
-    variantSku: item.sku,
-    qty: item.qty,
-  }));
+  const cancelledPayload = {
+    ...(cancelled.toObject ? cancelled.toObject() : cancelled),
+    items: order.items,
+  };
+  const restock = await restoreCancelledOrderStock(cancelledPayload);
 
-  try {
-    await restoreStock(items);
-  } catch (error) {
-    console.error(
-      `[cancel-order] hoan kho that bai cho don ${String(orderId)}: ${error.message}`
-    );
-    throw orderError(
-      'ORDER_RESTOCK_FAILED',
-      'Đơn đã hủy nhưng hoàn kho thất bại, cần xử lý thủ công',
-      500
-    );
-  }
-
-  return cancelled;
+  return {
+    ...cancelledPayload,
+    ...(restock.stockRestoredAt ? { stockRestoredAt: restock.stockRestoredAt } : {}),
+  };
 }
 
 module.exports = { cancelOrder, canActorCancel, canCancelOrder };

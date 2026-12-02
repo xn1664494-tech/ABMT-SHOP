@@ -76,8 +76,21 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 5 — E2E, bảo mật, độ phủ | T7-4-1/T7-4-2/T7-4-3: luồng khách–admin E2E, kịch bản bảo mật, độ phủ test | [`PHASE4_DEV4_T7_4_1_E2E_REPORT.md`](PHASE4_DEV4_T7_4_1_E2E_REPORT.md), [`PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md`](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md), [`PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md`](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md) |
 | T8 — Slide & demo | T8-4-2: slide, kịch bản chạy demo và checklist tập dượt toàn nhóm | [`T8-4-2_SLIDES.md`](../demo/T8-4-2_SLIDES.md), [`T8-4-2_DEMO_SCRIPT.md`](../demo/T8-4-2_DEMO_SCRIPT.md), [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), [`PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md`](PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md) |
 | T8 — Bảng đóng góp | T8-4-3: bảng đóng góp cuối cùng theo commit/PR/test, khớp lịch sử Git | [`PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md`](PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md) |
+| Rà soát hardening Phase 4 (Dev 2) | B#3, B#4, B#5, B#8, B#9, B#14, #12, #13: hoàn kho, checkout, seed guard, validate, cart response, index Product | [`PHASE4_DEV2_AUDIT_BATCH_REPORT.md`](PHASE4_DEV2_AUDIT_BATCH_REPORT.md) |
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
 | Kết luận / Phụ lục A–D | Kết quả, hạn chế, ma trận 96 task, DoD, checklist bảo mật | [`Bao_cao_do_an_UrbanMinimal.docx`](../Bao_cao_do_an_UrbanMinimal.docx), [`PHASE2_DEV1_FINAL_REPORT.md`](PHASE2_DEV1_FINAL_REPORT.md) |
+
+### Ánh xạ ID WBS lệch tên file
+
+Nguồn đối chiếu: [`PHASE4_DEV4_T8_4_1_FINAL_REPORT.md`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md):216. Khi tra minh chứng, dùng bảng này thay vì chỉ khớp tên file.
+
+| ID WBS | File minh chứng thực tế |
+|---|---|
+| `T2-2-2` | [`T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md`](T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md) |
+| `T2-2-3` | [`T2-2-2_INDEX_SEED.md`](T2-2-2_INDEX_SEED.md) |
+| `T5-2-2` | [`T5-2-1_STOCK_CHECK.md`](T5-2-1_STOCK_CHECK.md) |
+| `T6-2-2` | [`T6-2-1_CREATE_ORDER.md`](T6-2-1_CREATE_ORDER.md) |
+| `T6-2-3` | [`T6-2-2_DASHBOARD.md`](T6-2-2_DASHBOARD.md) |
 
 Hai link `T1-4-1_REQUIREMENTS_SURVEY.md` và `T1-4-2_NFR_TEST_PLAN.md` nằm trên hai branch riêng; chúng hợp lệ sau khi cả ba branch `docs/T1-4-*` được merge vào `main`.
 

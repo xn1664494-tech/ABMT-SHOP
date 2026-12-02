@@ -43,7 +43,7 @@
 - [ ] Cookie: `HttpOnly`; refresh giới hạn path `/api/auth`; `Secure` theo môi trường (`src/services/tokenService.js`).
 - [ ] Rate limit auth còn hoạt động; nhớ giới hạn MemoryStore khi multi-instance (`src/middleware/rateLimiters.js`).
 - [ ] Trust proxy chỉ bật khi có reverse proxy tin cậy; không tin `X-Forwarded-For` từ client trực tiếp.
-- [ ] Input: Zod validator + whitelist field; không mass-assignment; escape khi render EJS.
+- [ ] Input: validator + whitelist field; không mass-assignment; escape khi render EJS. Zod chỉ dùng cho auth/profile/admin; product/category dùng validator thuần JavaScript.
 
 ### 2.3. Dữ liệu & nghiệp vụ
 

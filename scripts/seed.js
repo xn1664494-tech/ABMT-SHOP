@@ -1,9 +1,9 @@
 /**
  * T2-2-2 — Seed dữ liệu mẫu: 1 admin + 6 danh mục + 6 sản phẩm (có biến thể size/màu).
  *
- * Chạy: SEED_CONFIRM=1 node scripts/seed.js
- *   - Yêu cầu MONGODB_URI trong .env
- *   - Chỉ cho phép tên database chứa "test" (tránh xóa nhầm production)
+ * Chạy: SEED_CONFIRM=<dbName> SEED_ADMIN_PASSWORD=<mat-khau> node scripts/seed.js
+ *   - Yêu cầu MONGODB_URI và SEED_ADMIN_PASSWORD trong môi trường
+ *   - SEED_CONFIRM phải khớp đúng dbName và từ chối database production
  *   - Idempotent: xóa đúng bản ghi theo email/slug/SKU của seed, sau đó tạo lại
  *   - Gọi Model.init() để tạo index trên DB thật
  */
@@ -12,6 +12,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const slugify = require('slugify');
 const { buildSku } = require('../src/utils/sku');
+const { assertSeedAllowed } = require('../src/utils/seedGuard');
 
 const SEED_EMAILS = [
   'admin@gmail.com',
@@ -31,8 +32,6 @@ const SEED_SKUS = [
   'SP-AON-005-M-XANH', 'SP-AON-006-L-TRANG',
   'SP-QU-007-M-XANH', 'SP-QU-008-L-DEN',
 ];
-
-const SEED_ADMIN_PASSWORD = 'admin123';
 
 // Ten con phai unique sau slugify de khong vi pham index slug_1.
 // (truoc day ca 2 nhanh deu co "Ao" -> cung slug "ao" -> E11000 index build failed)
@@ -137,16 +136,6 @@ const Category = require('../src/model/Category');
 const Product = require('../src/model/Products');
 const User = require('../src/model/User');
 
-const maskUri = (uri) => {
-  if (!uri) return '(trống)';
-  return uri.replace(/:\/\/([^:]+):([^@]+)@/, '://$1:****@');
-};
-
-const getDbName = (uri) => {
-  const match = /^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]*)/.exec(uri || '');
-  return match ? decodeURIComponent(match[1]) : '';
-};
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const connectWithRetry = async (uri) => {
@@ -172,24 +161,18 @@ const connectWithRetry = async (uri) => {
 };
 
 const run = async () => {
-  if (process.env.SEED_CONFIRM !== '1') {
-    throw new Error('Yeu cau SEED_CONFIRM=1 de chay seed (bao dam co y muon).');
-  }
-
   const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error('Thieu MONGODB_URI trong .env');
-  }
+  const dbName = assertSeedAllowed({
+    uri,
+    confirm: process.env.SEED_CONFIRM,
+  });
 
-  const dbName = getDbName(uri);
-  if (!dbName || !/test/i.test(dbName)) {
-    console.warn(
-      `Canh bao: ten database "${dbName || '(trong)'}" khong chua "test". Tiep tuc vi SEED_CONFIRM=1 da duoc xac nhan.`,
-    );
+  const adminPassword = String(process.env.SEED_ADMIN_PASSWORD || '');
+  if (adminPassword.length < 12) {
+    throw new Error('Yeu cau SEED_ADMIN_PASSWORD it nhat 12 ky tu (khong hardcode).');
   }
 
   console.log(`Database muc tieu: ${dbName}`);
-  console.log(`URI: ${maskUri(uri)}`);
 
   await connectWithRetry(uri);
 
@@ -210,7 +193,7 @@ const run = async () => {
     });
 
     // Tao admin.
-    const passwordHash = await bcrypt.hash(SEED_ADMIN_PASSWORD, 10);
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     const admin = await User.create({
       name: 'admin',
       email: SEED_EMAILS[0],

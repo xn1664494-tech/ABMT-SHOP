@@ -47,6 +47,17 @@ test('T3-1-2: login thanh cong tra 200, dat cookie HttpOnly va khong lo token tr
   assert.equal(res.status, 200);
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.user.email, 'customer@example.com');
+  assert.deepEqual(Object.keys(res.body.data.user).sort(), [
+    'createdAt',
+    'email',
+    'id',
+    'name',
+    'phoneMasked',
+    'phoneVerified',
+    'role',
+    'status',
+  ]);
+  assert.equal(Object.hasOwn(res.body.data.user, '_id'), false);
   assert.equal(res.body.data.user.password, undefined);
   assert.equal(JSON.stringify(res.body).includes(PASSWORD), false);
   assert.doesNotMatch(JSON.stringify(res.body), /\$2[aby]\$\d{2}\$/);

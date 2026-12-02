@@ -65,12 +65,15 @@ INDEX_CONFIRM=1 npm run db:indexes:prod
 
 - Gọi `createIndexes()` cho các model: User, Category, Products, Cart, Order, Review, AuditLog, PhoneVerification, ProductSalesDaily.
 - Không `syncIndexes`, không drop index. Idempotent.
-- **Không dùng `scripts/seed.js` trên production**: seed có hành vi xóa/tạo dữ liệu mẫu.
+- **Không dùng `scripts/seed.js` trên production**: seed có hành vi xóa/tạo dữ liệu mẫu và guard từ chối dbName chứa `prod`.
 
 Sau khi chạy, xác minh trên Atlas/`mongosh`:
 - Cart có TTL index `expiresAt` với `expireAfterSeconds: 0`.
 - Order có index `{ status: 1, paymentStatus: 1, expiresAt: 1 }`.
 - Các unique index quan trọng tồn tại (User email, Category slug, Product slug/variant SKU...).
+- Product còn index compound `{ isActive: 1, isDeleted: 1, createdAt: -1, _id: -1 }`.
+
+**Index prefix Product cần gỡ tay trên production:** schema đã bỏ index `{ isActive: 1, isDeleted: 1 }` vì compound phía trên phục vụ cả filter lẫn sort. Script index không drop index. Trước khi gỡ, chạy `explain('executionStats')` cho query danh sách mặc định để xác nhận không còn `COLLSCAN`/`SORT`; sau đó drop index cũ thủ công trên Atlas/`mongosh` (không thêm script tự động).
 
 ## 8) Bàn giao cho Dev 1 (T8-1-1)
 
@@ -89,7 +92,7 @@ npm run check:prod:concurrency -- --confirm-production --db-name=<dbName>
 
 - `seed:prod` **chỉ upsert admin**; bắt buộc `PROD_ADMIN_EMAIL`, `PROD_ADMIN_PASSWORD` (≥12 ký tự), `PROD_SEED_CONFIRM=<dbName>`. Không seed catalog, không xóa dữ liệu khác.
 - `check:prod:concurrency` bắt buộc thêm `PROD_CONCURRENCY_CONFIRM=1`, `JWT_SECRET`, `APP_ORIGIN`; tạo dữ liệu thử có marker, assert `1×201 / 19×409 / stock=0 / orders=1`, cleanup theo đúng ID đã tạo, ghi artifact `docs/reports/artifacts/T8-2-2/`.
-- **Không dùng `scripts/seed.js`** (xóa/tạo category/product, admin hardcode) và **không dùng `npm run test:concurrency:evidence`** (đọc `.env.test`, yêu cầu DB name chứa `test`, artifact `T7-2-1`) cho production.
+- **Không dùng `scripts/seed.js`** (xóa/tạo category/product; password lấy từ env và guard từ chối DB production) và **không dùng `npm run test:concurrency:evidence`** (đọc `.env.test`, yêu cầu DB name chứa `test`, artifact `T7-2-1`) cho production.
 - Chạy cả hai chỉ sau phê duyệt/backup và khi xác nhận `MONGODB_URI` trỏ đúng DB production; script fail-fast nếu `--db-name` hoặc confirm env không khớp.
 
 ## 10) Rủi ro cần ghi nhận

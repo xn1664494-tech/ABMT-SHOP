@@ -186,6 +186,21 @@ const cancelSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const stockRestoreLineSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true },
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: true,
+    },
+    variantSku: { type: String, required: true },
+    qty: { type: Number, required: true, min: 1 },
+    restoredAt: { type: Date, default: null },
+  },
+  { _id: false },
+);
+
 /**
  * Schema đơn hàng theo data dictionary T2-2-1 (orders).
  * Không soft-delete: orders giữ lại để audit.
@@ -296,6 +311,11 @@ const orderSchema = new mongoose.Schema(
       type: Date,
       default: null,
       description: 'Thời gian hoàn kho, dùng để tránh double-restock khi hủy đơn',
+    },
+    stockRestoreLines: {
+      type: [stockRestoreLineSchema],
+      default: [],
+      description: 'Đánh dấu từng dòng đã hoàn kho để retry không hoàn trùng',
     },
     expiresAt: {
       type: Date,

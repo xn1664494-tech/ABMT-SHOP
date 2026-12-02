@@ -28,6 +28,7 @@ installFakeModel('../../src/model/Products', productModel);
 
 const request = require('supertest');
 const app = require('../src/app');
+const { toCartItemResponse } = require('../src/utils/cartItems');
 
 const makeCart = (items) => ({
   _id: new mongoose.Types.ObjectId(),
@@ -185,6 +186,101 @@ test('T5-4-3: GET/PUT lam moi gia tu DB khi gia bien the thay doi', async () => 
   assert.equal(putRes.status, 200);
   assert.equal(putRes.body.data.items[0].unitPrice, 250000);
   assert.equal(putRes.body.data.subtotal, 500000);
+});
+
+test('B#9: id san pham/dong gio khong hop le tra 400', async () => {
+  const addRes = await request(app)
+    .post('/api/cart/items')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ product: 'not-an-object-id', size: 'M', color: 'Den', qty: 1 });
+  assert.equal(addRes.status, 400);
+
+  const shortIdRes = await request(app)
+    .post('/api/cart/items')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ product: '123456789012', size: 'M', color: 'Den', qty: 1 });
+  assert.equal(shortIdRes.status, 400);
+
+  const putRes = await request(app)
+    .put('/api/cart/items/not-an-object-id')
+    .set('Cookie', 'cartId=session-abc')
+    .send({ qty: 2 });
+  assert.equal(putRes.status, 400);
+
+  const deleteRes = await request(app)
+    .delete('/api/cart/items/not-an-object-id')
+    .set('Cookie', 'cartId=session-abc');
+  assert.equal(deleteRes.status, 400);
+});
+
+test('B#8: serializer giu co unavailable tren Mongoose subdocument', () => {
+  const item = {
+    _id: itemId,
+    product: productId,
+    sku: 'SP-AO-001-M-DEN',
+    size: 'M',
+    color: 'Den',
+    qty: 1,
+    unitPrice: 199000,
+    unavailable: true,
+    priceStale: true,
+    toObject() {
+      return {
+        _id: this._id,
+        product: this.product,
+        sku: this.sku,
+        size: this.size,
+        color: this.color,
+        qty: this.qty,
+        unitPrice: this.unitPrice,
+      };
+    },
+  };
+
+  const response = toCartItemResponse(item);
+  assert.equal(response.unavailable, true);
+  assert.equal(response.priceStale, true);
+});
+
+test('B#8: san pham isActive=false duoc danh dau unavailable khi GET gio', async () => {
+  productModel.products[0].isActive = false;
+
+  const res = await request(app)
+    .get('/api/cart')
+    .set('Cookie', 'cartId=session-abc');
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.items[0].unavailable, true);
+  assert.equal(res.body.data.items[0].priceStale, true);
+  assert.equal(res.body.data.unavailableCount, 1);
+});
+
+test('B#12: response gio hang chi tra field whitelist', async () => {
+  cartModel.carts[0].items[0].mergedAt = new Date();
+  cartModel.carts[0].items[0].mergedFrom = 'guest';
+
+  const res = await request(app)
+    .get('/api/cart')
+    .set('Cookie', 'cartId=session-abc');
+
+  const item = res.body.data.items[0];
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(item).sort(), [
+    'color',
+    'id',
+    'product',
+    'qty',
+    'size',
+    'sku',
+    'unitPrice',
+  ]);
+  assert.equal(item.id, String(itemId));
+  assert.equal(item.product, String(productId));
+  assert.equal(Object.hasOwn(item, '_id'), false);
+  assert.equal(Object.hasOwn(item, 'mergedAt'), false);
+  assert.equal(Object.hasOwn(item, 'mergedFrom'), false);
+  assert.equal(Object.hasOwn(res.body.data, 'sessionId'), false);
+  assert.equal(Object.hasOwn(res.body.data, 'user'), false);
 });
 
 test('T5-4-3: khong cho them san pham isActive=false', async () => {

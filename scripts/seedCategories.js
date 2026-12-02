@@ -1,10 +1,12 @@
 /**
  * Seed danh mục Nam/Nữ và sản phẩm mẫu cho giao diện.
- * Chạy: npm run seed:categories
+ * Chạy: SEED_CONFIRM=<dbName> npm run seed:categories
+ * - SEED_CONFIRM phải khớp đúng dbName và từ chối database production.
  * Idempotent: chỉ xoá/tạo đúng slug và SKU do script này quản lý.
  */
 require('dotenv').config();
 const mongoose = require('mongoose');
+const { assertSeedAllowed } = require('../src/utils/seedGuard');
 const { buildSku } = require('../src/utils/sku');
 
 const Category = require('../src/model/Category');
@@ -180,8 +182,14 @@ const ensureCategory = async (data, parentId, now) => {
 };
 
 const run = async () => {
-  if (!process.env.MONGODB_URI) throw new Error('Thieu MONGODB_URI');
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+  const uri = process.env.MONGODB_URI;
+  const dbName = assertSeedAllowed({
+    uri,
+    confirm: process.env.SEED_CONFIRM,
+  });
+
+  out(`seed:categories database muc tieu: ${dbName}`);
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   await Category.init();
   await Product.init();
 
