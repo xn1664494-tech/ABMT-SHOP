@@ -11,7 +11,7 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Commit local | 7 commit (xem §2) |
+| Commit local | 7 commit nghiệp vụ + 1 commit tài liệu (xem §2) |
 | Test baseline | 397 tests / 391 pass / 0 fail / 6 skip |
 | Test cuối | **413 tests / 407 pass / 0 fail / 6 skip** |
 | Push | Không thực hiện |
@@ -22,6 +22,8 @@
 
 ## 2. Commit local
 
+7 commit nghiệp vụ:
+
 | Commit | Nội dung |
 |---|---|
 | `4b43593` | `fix: make cancelled-order restock retryable and idempotent` |
@@ -31,6 +33,8 @@
 | `b59bb0b` | `fix: harden restoreStock idempotency and skip unavailable lines` |
 | `33f6d53` | `fix: whitelist cart response and lock public user contracts` |
 | `60cdb2c` | `fix: remove redundant product visibility prefix index` |
+
+Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff notes`.
 
 ---
 
