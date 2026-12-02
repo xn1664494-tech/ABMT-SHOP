@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
 const toCartItemResponse = (item) => {
-  const plain = item && typeof item.toObject === 'function' ? item.toObject() : item || {};
+  const source = item || {};
+  const plain = typeof source.toObject === 'function' ? source.toObject() : source;
   const response = {
     product: plain.product ? String(plain.product) : '',
     sku: plain.sku,
@@ -14,10 +15,10 @@ const toCartItemResponse = (item) => {
   if (plain._id || plain.id) {
     response.id = String(plain._id || plain.id);
   }
-  if (plain.unavailable) {
+  if (source.unavailable || plain.unavailable) {
     response.unavailable = true;
   }
-  if (plain.priceStale) {
+  if (source.priceStale || plain.priceStale) {
     response.priceStale = true;
   }
 

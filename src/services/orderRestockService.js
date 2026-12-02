@@ -89,13 +89,17 @@ const restoreCancelledOrderStock = async (order) => {
     );
   }
 
+  const markFilter = {
+    _id: order._id,
+    status: 'cancelled',
+    stockRestoredAt: null,
+  };
+  if (lines.length > 0) {
+    markFilter.stockRestoreLines = { $size: lines.length };
+  }
+
   const marked = await Order.findOneAndUpdate(
-    {
-      _id: order._id,
-      status: 'cancelled',
-      stockRestoredAt: null,
-      stockRestoreLines: { $size: lines.length },
-    },
+    markFilter,
     { $set: { stockRestoredAt: new Date() } },
     { new: true },
   );

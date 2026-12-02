@@ -103,7 +103,10 @@ Commit tài liệu: `d5e94c3` — `docs: reconcile dev2 audit fixes and handoff 
 
 - `restoreStock`: khi marker đã tồn tại nhưng filter `$ne` làm `matchedCount = 0`, dùng `Product.exists` để phân biệt `already_restored` với `unavailable`; tránh retry báo lỗi sai.
 - `isValidObjectId`: dùng `mongoose.isObjectIdOrHexString` để chặn cả chuỗi 12 ký tự không phải ObjectId hợp lệ.
-- Bổ sung test hồi quy cho retry marker và id 12 ký tự.
+- `toCartItemResponse`: đọc cờ `unavailable`/`priceStale` từ subdocument gốc vì `toObject()` của Mongoose bỏ field tạm; trước đó API thật không trả cờ dù `unavailableCount` vẫn đếm.
+- `restoreCancelledOrderStock`: đơn `cancelled` không có item vẫn được đánh dấu `stockRestoredAt` (không phụ thuộc `$size: 0`).
+- Bổ sung test hồi quy cho retry marker, id 12 ký tự, cờ unavailable trên subdocument và đơn không có item.
+- Kết quả test bổ sung: `cart.api` 13/13 pass, `order.cancel` 12/12 pass. Lần chạy full sau bổ sung bị `EACCES: permission denied 127.0.0.1` khi supertest bind cổng trên Windows ở nhiều suite; không có assertion fail. Lần full sạch gần nhất trước bổ sung là 415/409 pass.
 
 ---
 

@@ -28,6 +28,7 @@ installFakeModel('../../src/model/Products', productModel);
 
 const request = require('supertest');
 const app = require('../src/app');
+const { toCartItemResponse } = require('../src/utils/cartItems');
 
 const makeCart = (items) => ({
   _id: new mongoose.Types.ObjectId(),
@@ -210,6 +211,35 @@ test('B#9: id san pham/dong gio khong hop le tra 400', async () => {
     .delete('/api/cart/items/not-an-object-id')
     .set('Cookie', 'cartId=session-abc');
   assert.equal(deleteRes.status, 400);
+});
+
+test('B#8: serializer giu co unavailable tren Mongoose subdocument', () => {
+  const item = {
+    _id: itemId,
+    product: productId,
+    sku: 'SP-AO-001-M-DEN',
+    size: 'M',
+    color: 'Den',
+    qty: 1,
+    unitPrice: 199000,
+    unavailable: true,
+    priceStale: true,
+    toObject() {
+      return {
+        _id: this._id,
+        product: this.product,
+        sku: this.sku,
+        size: this.size,
+        color: this.color,
+        qty: this.qty,
+        unitPrice: this.unitPrice,
+      };
+    },
+  };
+
+  const response = toCartItemResponse(item);
+  assert.equal(response.unavailable, true);
+  assert.equal(response.priceStale, true);
 });
 
 test('B#8: san pham isActive=false duoc danh dau unavailable khi GET gio', async () => {

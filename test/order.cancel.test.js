@@ -440,6 +440,25 @@ test('B#3: reconciliation lay toi da 50 don cancelled chua co marker', async () 
   ]);
 });
 
+test('B#3: don cancelled khong co item van duoc danh dau hoan kho', async () => {
+  const emptyOrder = makeOrder({ status: 'cancelled', items: [] });
+  const calls = [];
+
+  await withPatches(
+    [[Order, 'findOneAndUpdate', orderUpdateMock(calls)]],
+    async () => {
+      const result = await restoreCancelledOrderStock(emptyOrder);
+      assert.ok(result.stockRestoredAt instanceof Date);
+    },
+  );
+
+  const finalMarker = calls.find(
+    (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+  );
+  assert.ok(finalMarker);
+  assert.equal(finalMarker[1].stockRestoreLines, undefined);
+});
+
 test('B#14: restoreStock bo qua dong khong hop le va san pham khong ton tai', async () => {
   let updateCalls = 0;
 
