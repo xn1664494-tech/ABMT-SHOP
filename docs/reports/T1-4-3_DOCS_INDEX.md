@@ -73,6 +73,7 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 5 — Test đồng thời kho | T7-2-1: 1 biến thể còn 1 sản phẩm, nhiều request đồng thời, đúng 1 đơn thành công, tồn kho 0 | [`T7-2-1_CONCURRENCY_STOCK.md`](T7-2-1_CONCURRENCY_STOCK.md) |
 | CHƯƠNG 5 — Tối ưu truy vấn P0 | T7-2-2: before/after trên Atlas, explain, test đếm query/chống N+1 | [`T7-2-2_QUERY_OPTIMIZATION.md`](T7-2-2_QUERY_OPTIMIZATION.md) |
 | CHƯƠNG 5 — Cache cây danh mục | T7-2-3: cache snapshot chung cho API tree/Mega Menu, before/after trên Atlas | [`T7-2-3_CATEGORY_CACHE.md`](T7-2-3_CATEGORY_CACHE.md) |
+| CHƯƠNG 5 — E2E, bảo mật, độ phủ | T7-4-1/T7-4-2/T7-4-3: luồng khách–admin E2E, kịch bản bảo mật, độ phủ test | [`PHASE4_DEV4_T7_4_1_E2E_REPORT.md`](PHASE4_DEV4_T7_4_1_E2E_REPORT.md), [`PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md`](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md), [`PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md`](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md) |
 | T8 — Slide & demo | T8-4-2: slide, kịch bản chạy demo và checklist tập dượt toàn nhóm | [`T8-4-2_SLIDES.md`](../demo/T8-4-2_SLIDES.md), [`T8-4-2_DEMO_SCRIPT.md`](../demo/T8-4-2_DEMO_SCRIPT.md), [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), [`PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md`](PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md) |
 | T8 — Bảng đóng góp | T8-4-3: bảng đóng góp cuối cùng theo commit/PR/test, khớp lịch sử Git | [`PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md`](PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md) |
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
@@ -89,7 +90,7 @@ Lưu ý docx có thông báo nội bộ: *"Mục lục là trường tự độn
 | Kiểm tra | Kết quả hiện tại | Hành động khi thay đổi |
 |---|---|---|
 | 4 phân hệ use case có route tương ứng | Auth/Catalog/Quản trị SP có (`src/routes/`); Giỏ hàng & Đơn hàng chỉ có Cart route chạy chưa ổn, Order API chưa có | Cập nhật use case + `T1-4-1_REQUIREMENTS_SURVEY.md` khi order/cart vào code |
-| 5 trạng thái đơn khớp enum | Khớp (`Order.js:4-18`) | Đổi cả `.svg`/`.png` nếu thêm trạng thái |
+| Trạng thái đơn khớp enum | Code có 6 trạng thái (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `cancelled`); sơ đồ hiện chưa có `completed` (`Order.js:4-20`) | Cập nhật cả `.svg`/`.png` để gồm `delivered → completed` |
 | Số liệu báo cáo khớp workbook | 96 task / 548 giờ / 47 phụ thuộc / 8 mốc / 10 rủi ro / 8 quyết định / 8 test case / 6 DoD | Đối chiếu lại sheet `01_Tổng quan`, `06_Phụ thuộc`, `07_Rủi ro`, `08_Điểm cần chốt`, `09_Kiểm thử & DoD` |
 | Link minh chứng trong docx | Các bảng/hình còn thiếu ảnh chụp kết quả thật (docx §5.8 đã nêu) | Bổ sung ảnh/log khi có kết quả chạy thật, giữ nguyên cách diễn đạt "đề xuất" nếu chưa kiểm chứng |
 

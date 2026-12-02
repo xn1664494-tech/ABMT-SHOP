@@ -170,7 +170,8 @@ Hệ thống dùng mô hình MVC: `src/routes` → `src/middleware` → `src/con
 | `pending` | `confirmed`, `cancelled` | Admin xác nhận hoặc hủy; hủy hoàn kho |
 | `confirmed` | `shipping`, `cancelled` | Admin chuyển giao hoặc hủy; hủy hoàn kho |
 | `shipping` | `delivered` | Không chuyển lùi |
-| `delivered` | — | Trạng thái cuối |
+| `delivered` | `completed` | Khách xác nhận đã nhận hàng hoặc job tự hoàn tất |
+| `completed` | — | Trạng thái cuối |
 | `cancelled` | — | Trạng thái cuối; `stockRestoredAt` được ghi |
 
 ### 2.3. API và hợp đồng dữ liệu
@@ -210,8 +211,8 @@ Hệ thống dùng mô hình MVC: `src/routes` → `src/middleware` → `src/con
 | `T4` | Rate limit/CSRF, forgot/reset password, filter/pagination/query, profile view, RBAC | [PR1](PR1_T4-1-2_SECURITY_HARDENING.md), [Forgot password](PHASE2_DEV1_FORGOT_PASSWORD_REPORT.md), [Filter](T4-2-1_PRODUCT_FILTER.md), [RBAC](T4-4-3_RBAC_FILTER_TESTS.md) |
 | `T5` | Cart merge, stock check, hai chế độ giỏ, view cart/checkout, state machine | [Checkout stock](CHECKOUT_STOCK.md), [PR6](PR6_T5-1-1_LOGIN_CART_MERGE.md), [PR2](PR2_T5-1-2_ORDER_STATE_MACHINE.md), [T5-4-1](T5-4-1_VIEW_CART.md) |
 | `T6` | Admin order status, audit log, overdue job, create order, dashboard, view order/tests | [PR4](PR4_T6-1-1_ADMIN_ORDER_STATUS.md), [PR3](PR3_T6-1-2_Audit_LOG.md), [PR5](PR5_T6-1-3_OVERDUE_ORDERS.md), [T6-4-1](T6-4-1_VIEW_ORDER.md), [T6-4-3](T6-4-3_CHECKOUT_ORDER_TESTS.md) |
-| `T7` | Security review/sanitize/config, concurrency, query/cache, security tests, coverage | [T7-1-1](PHASE4_DEV1_T7_1_1_SECURITY_REVIEW.md), [T7-2-1](T7-2-1_CONCURRENCY_STOCK.md), [T7-2-2](T7-2-2_QUERY_OPTIMIZATION.md), [T7-2-3](T7-2-3_CATEGORY_CACHE.md), [T7-4-2](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md), [T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md) |
-| `T8` | Báo cáo tổng này; deploy/proxy/docs vận hành/slide/chưa có báo cáo riêng | [`PHASE4_DEV4_T8_4_1_FINAL_REPORT.md`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) |
+| `T7` | Security review/sanitize/config, concurrency, query/cache, E2E, security tests, coverage | [T7-1-1](PHASE4_DEV1_T7_1_1_SECURITY_REVIEW.md), [T7-2-1](T7-2-1_CONCURRENCY_STOCK.md), [T7-2-2](T7-2-2_QUERY_OPTIMIZATION.md), [T7-2-3](T7-2-3_CATEGORY_CACHE.md), [T7-4-1](PHASE4_DEV4_T7_4_1_E2E_REPORT.md), [T7-4-2](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md), [T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md) |
+| `T8` | Báo cáo tổng, slide/demo, bảng đóng góp; deploy/proxy/docs vận hành/Lighthouse production chưa có báo cáo riêng | [T8-4-1](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md), [T8-4-2](PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md), [T8-4-3](PHASE4_DEV4_T8_4_3_CONTRIBUTION_TABLE_REPORT.md) |
 
 Lưu ý ID/lệch tên của một số file minh chứng đã được ghi nhận: WBS `T2-2-2` nằm trong file `T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md`, WBS `T2-2-3` nằm trong `T2-2-2_INDEX_SEED.md`, WBS `T5-2-2` nằm trong `T5-2-1_STOCK_CHECK.md`, WBS `T6-2-2`/`T6-2-3` nằm trong `T6-2-1_CREATE_ORDER.md`/`T6-2-2_DASHBOARD.md`. Các link trên đã được đối chiếu theo nội dung thay vì chỉ theo tên file.
 
