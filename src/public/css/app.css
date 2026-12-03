@@ -1044,6 +1044,40 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--peach); color: var(--danger);
   font-size: 13px; line-height: 1.45;
 }
+/* Thông báo khôi phục nháp: luôn nằm ngoài form/lưới, không chiếm ô lưới. */
+.form-draft-restored {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--mint);
+  color: var(--accent-deep);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* Banner xác minh số điện thoại trên trang thanh toán (nằm ngoài lưới checkout). */
+.phone-verify-banner {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--peach);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.phone-verify-banner__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.phone-verify-banner__link { color: var(--accent-deep); font-size: 13px; text-decoration: underline; }
+.phone-verify-banner__link:hover { color: var(--ink-strong); }
 .flash-message {
   margin-bottom: 16px; padding: 12px 16px; border-radius: var(--r-md);
   background: var(--mint); color: var(--ink-strong);
@@ -1219,8 +1253,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .pdp-buy-info { padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
 .pdp-buy-info li { list-style: disc; }
 .pdp-table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.size-matrix { min-width: 420px; white-space: nowrap; }
-.size-matrix th:first-child, .size-matrix td { text-align: center; }
 .review-list { display: grid; gap: 10px; }
 .review-item { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: grid; gap: 4px; }
 .review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -2071,7 +2103,28 @@ main:focus, form:focus, [tabindex="-1"]:focus { outline: none; }
   display: none;
 }
 
-.size-matrix td.is-out {
-  color: var(--muted);
-}
+/* ===== PDP: hướng dẫn chọn size ===== */
+.size-guide { scroll-margin-top: calc(var(--header-offset, 69px) + 12px); }
+.size-guide-link { font-size: 12px; font-weight: 500; color: var(--accent-deep); text-decoration: underline; }
+.size-guide-link:hover { color: var(--ink-strong); }
+.size-guide-sub { font-size: 12px; color: var(--muted); }
+.size-guide-scroll { max-width: 100%; }
+.size-guide-table { min-width: 580px; font-size: 12px; }
+.size-guide-table thead th { position: sticky; top: 0; z-index: 1; background: var(--canvas); color: var(--ink-strong); }
+.size-guide-table th, .size-guide-table td { white-space: nowrap; }
+.size-guide-table tbody th { color: var(--ink-strong); font-weight: 700; }
+.size-guide-row.is-current-size { background: var(--mint); }
+.size-guide-row.is-current-size th,
+.size-guide-row.is-current-size td { color: var(--accent-deep); font-weight: 600; }
+.size-guide-how { display: grid; gap: 6px; }
+.size-guide-how-title, .size-finder-title { font-size: 13px; font-weight: 700; color: var(--ink-strong); }
+.size-guide-how ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+.size-guide-how li { list-style: disc; }
+.size-finder { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); padding: 12px; display: grid; gap: 10px; }
+.size-finder-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.size-finder-fields label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-soft); }
+.size-finder-fields .input { width: 120px; }
+.size-finder-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12px; color: var(--ink-soft); }
+.size-finder-result[hidden] { display: none; }
+.size-finder-result strong { color: var(--accent-deep); }
 

@@ -18,19 +18,23 @@
       <button type="button" class="btn btn-primary btn-block" data-phone-verify-submit>Xác nhận</button>
       <button type="button" class="btn btn-ghost btn-block" data-phone-resend disabled>Gửi lại mã</button>
       <p class="phone-verify-hint">Gửi lại mã sau <span data-phone-countdown>60</span> giây.</p>
+      <button type="button" class="btn btn-ghost btn-block" data-phone-change>Đổi sang số khác</button>
     </div>
   </div>
 </div>
 <style nonce="<%= cspNonce %>">
   [hidden] { display: none !important; }
-  .phone-verify-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1200; }
-  .phone-verify-modal { position: relative; background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-  .phone-verify-title { margin: 0 0 12px; font-size: 18px; }
-  .phone-verify-text { font-size: 13px; color: #475569; margin: 0 0 12px; }
-  .phone-verify-label { display: block; font-size: 12px; color: #64748b; margin: 0 0 6px; }
-  .phone-verify-input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; margin-bottom: 12px; box-sizing: border-box; }
-  .phone-verify-error { color: #b23b32; font-size: 12px; margin: 0 0 12px; }
-  .phone-verify-display { font-size: 13px; color: #334155; margin: 0 0 12px; }
-  .phone-verify-hint { font-size: 12px; color: #64748b; margin: 10px 0 0; text-align: center; }
-  .phone-verify-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 20px; color: #64748b; cursor: pointer; }
+  .phone-verify-overlay { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink-strong) 55%, transparent); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1200; }
+  .phone-verify-modal { position: relative; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 20px 50px color-mix(in srgb, var(--ink-strong) 25%, transparent); }
+  .phone-verify-modal h3 { margin: 0 0 12px; font-size: 18px; color: var(--ink-strong); }
+  .phone-verify-text { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .phone-verify-label { display: block; font-size: 12px; color: var(--ink-soft); margin: 0 0 6px; }
+  .phone-verify-input { width: 100%; padding: 10px; font-size: 16px; color: var(--ink); background: var(--canvas); border: 1px solid var(--line-strong); border-radius: var(--r-field); margin-bottom: 12px; box-sizing: border-box; }
+  .phone-verify-input:focus { outline: none; border-color: var(--accent-deep); box-shadow: 0 0 0 3px var(--ring); }
+  .phone-verify-error { color: var(--danger); font-size: 12px; margin: 0 0 12px; }
+  .phone-verify-display { font-size: 13px; color: var(--ink-soft); margin: 0 0 12px; }
+  .phone-verify-hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; text-align: center; }
+  .phone-verify-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
+  .phone-verify-close:hover { color: var(--ink-strong); }
+  .phone-verify-modal .btn + .btn { margin-top: 8px; }
 </style>

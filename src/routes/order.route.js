@@ -45,7 +45,7 @@ router.post(
     const { addressId, address, note, paymentMethod, item: rawItemId } = req.body || {};
     const requirePhoneVerified = String(process.env.REQUIRE_PHONE_VERIFIED || "true") !== "false";
     if (requirePhoneVerified && req.user.role !== "admin" && !req.user.phoneVerified) {
-      const err = new ErrorResponse("Nguoi dung chua xac minh so dien thoai", 403);
+      const err = new ErrorResponse("Người dùng chưa xác minh số điện thoại", 403);
       err.code = "PHONE_NOT_VERIFIED";
       return next(err);
     }

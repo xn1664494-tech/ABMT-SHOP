@@ -1,9 +1,12 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const asyncHandler = require('../../utils/asyncHandler');
 const Cart = require('../../model/Cart');
 const Product = require('../../model/Products');
 const Order = require('../../model/Order');
+const Category = require('../../model/Category');
 const CartService = require('../../services/CartService');
+const { resolveSizeGuide, filterGuideSizes } = require('../../config/sizeGuides');
 const { getFlash } = require('../../utils/flash');
 const presentation = require('../../utils/productPresentation');
 const ErrorResponse = require('../../utils/appError');
@@ -288,6 +291,19 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
     price_formatted: (Number(v.price || product.basePrice) || 0).toLocaleString('vi-VN'),
   }));
 
+  // Bảng hướng dẫn chọn size: khớp theo danh mục cha/con rồi lọc theo size sản phẩm có.
+  let categoryDoc = null;
+  let parentCategoryDoc = null;
+  if (product.category && mongoose.connection.readyState === 1) {
+    categoryDoc = await Category.findById(product.category).select('slug name parentId').lean();
+    if (categoryDoc && categoryDoc.parentId) {
+      parentCategoryDoc = await Category.findById(categoryDoc.parentId).select('slug name').lean();
+    }
+  }
+  const rawGuide = resolveSizeGuide(product, categoryDoc, parentCategoryDoc);
+  const availableSizes = variants.map((v) => v.size).filter(Boolean);
+  const sizeGuide = filterGuideSizes(rawGuide, availableSizes);
+
   let cartCount = 0;
   if (res.locals.currentUser) {
     const cart = await Cart.findOne({ user: res.locals.currentUser.id }).select('items.qty').lean();
@@ -311,6 +327,7 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
       basePrice: Number(product.basePrice) || 0,
     },
     variants,
+    sizeGuide,
     productsRelated: related.map((item) => ({
       ...item,
       image: (item.images && item.images[0]) || '',

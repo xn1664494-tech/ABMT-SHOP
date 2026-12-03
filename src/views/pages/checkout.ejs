@@ -6,7 +6,11 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>"
+  data-phone-verified="<%= phoneVerified ? 'true' : 'false' %>"
+  data-require-phone-verified="<%= requirePhoneVerified ? 'true' : 'false' %>"
+  data-phone-masked="<%= phoneMasked || '' %>"
+  data-phone-verify-host="checkout">
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>
   <%
@@ -32,8 +36,14 @@
       }
     };
   %>
-  <% if (typeof phoneVerified !== 'undefined' && phoneVerified === false) { %>
-  <div class="form-alert" role="alert">Ban can xac minh so dien thoai truoc khi dat hang. <a href="/account?tab=profile">Xac minh ngay</a></div>
+  <% if (requirePhoneVerified && !phoneVerified) { %>
+  <div id="phoneVerifyBanner" class="phone-verify-banner" role="alert">
+    <span class="phone-verify-banner__text">Bạn cần xác minh số điện thoại để đặt hàng<% if (phoneMasked) { %> (<%= phoneMasked %>)<% } %>.</span>
+    <span class="phone-verify-banner__actions">
+      <button type="button" class="btn btn-sm btn-dark" data-phone-banner-open>Xác minh ngay</button>
+      <a class="phone-verify-banner__link" href="/profile?verify=1&amp;next=<%= phoneVerifyNext %>">Xác minh trong hồ sơ</a>
+    </span>
+  </div>
 <% } %>
 <main id="main-content" class="main-content checkout-page">
     <div class="container page-shell">
@@ -278,11 +288,13 @@
     </div>
   </main>
   <%- include('../partials/footer') %>
+  <%- include('../partials/phone-verify-modal') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/address.js"></script>
   <script src="/js/form-draft.js"></script>
   <script src="/js/checkout-draft.js"></script>
+  <script src="/js/phone-verify.js"></script>
   <script src="/js/checkout.js"></script>
 </body>
 </html>

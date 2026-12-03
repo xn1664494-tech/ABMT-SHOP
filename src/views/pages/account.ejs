@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop"
+  <% if (typeof phoneVerifyOpen !== 'undefined' && phoneVerifyOpen) { %>data-phone-verify-open="1"<% } %>
+  <% if (typeof phoneVerifyNext !== 'undefined' && phoneVerifyNext) { %>data-phone-verify-next="<%= phoneVerifyNext %>"<% } %>>
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%

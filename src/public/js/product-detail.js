@@ -16,6 +16,12 @@
     }
     if (!Array.isArray(variants)) variants = [];
 
+    const guideScript = document.querySelector('script[type="application/json"]#size-guide-data');
+    let sizeGuide = null;
+    if (guideScript) {
+      try { sizeGuide = JSON.parse(guideScript.textContent || '[]'); } catch (_) { sizeGuide = null; }
+    }
+
     const colorContainer = document.querySelector('#colors');
     const sizeContainer = document.querySelector('#sizes');
     const priceEl = document.querySelector('#price');
@@ -31,6 +37,14 @@
     const sizeFeedback = document.querySelector('#size-feedback');
     const slides = Array.from(document.querySelectorAll('.pdp-slide[data-slide]'));
     const thumbs = Array.from(document.querySelectorAll('.pdp-thumb[data-thumb]'));
+    const guideRows = Array.from(document.querySelectorAll('.size-guide-row'));
+    const findHeight = document.querySelector('#find-height');
+    const findWeight = document.querySelector('#find-weight');
+    const findBtn = document.querySelector('#find-size-btn');
+    const finderResult = document.querySelector('#size-finder-result');
+    const finderText = document.querySelector('#size-finder-text');
+    const chooseSizeBtn = document.querySelector('#choose-suggested-size');
+    const sizeGuideLink = document.querySelector('[data-size-guide-link]');
 
     // Gallery: toggle hidden on pre-rendered slides; thumbnails are buttons.
     function showSlide(index) {
@@ -99,6 +113,140 @@
       });
     }
 
+    const SIZE_ORDER = sizeGuide && Array.isArray(sizeGuide.rows)
+      ? sizeGuide.rows.map((row) => String(row.size))
+      : [];
+
+    function syncSizeGuideHighlight() {
+      guideRows.forEach((row) => {
+        const active = String(row.dataset.guideSize || '') === String(state.size || '');
+        row.classList.toggle('is-current-size', active);
+      });
+    }
+
+    function parseRange(value) {
+      const match = String(value || '').match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+      if (!match) return null;
+      return { min: Number(match[1]), max: Number(match[2]) };
+    }
+
+    function rangeDistance(value, range) {
+      if (!range) return 0;
+      if (value >= range.min && value <= range.max) return 0;
+      return value < range.min ? range.min - value : value - range.max;
+    }
+
+    // Gợi ý size dựa trên chiều cao + cân nặng của bảng tham khảo (không gọi API).
+    function suggestSize(height, weight) {
+      const rows = (sizeGuide && Array.isArray(sizeGuide.rows)) ? sizeGuide.rows : [];
+      if (!rows.length) return null;
+      let best = null;
+      rows.forEach((row) => {
+        const values = Array.isArray(row.values) ? row.values : [];
+        const hRange = parseRange(values[0]);
+        const wRange = parseRange(values[1]);
+        const score = rangeDistance(height, hRange) / 10 + rangeDistance(weight, wRange) / 5;
+        if (!best || score < best.score) best = { size: String(row.size), score: score };
+      });
+      return best;
+    }
+
+    function stockForSize(size, color) {
+      return variants
+        .filter((variant) => String(variant.size) === String(size)
+          && (!color || variant.color === color))
+        .reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
+    }
+
+    function nearestAvailableSize(size) {
+      const target = SIZE_ORDER.indexOf(String(size));
+      let best = null;
+      SIZE_ORDER.forEach((candidate, index) => {
+        if (stockForSize(candidate, state.color) <= 0) return;
+        const distance = Math.abs(index - (target === -1 ? 0 : target));
+        if (!best || distance < best.distance) best = { size: candidate, distance: distance };
+      });
+      if (best) return best.size;
+      // Chưa chọn màu: xét tồn kho trên mọi màu.
+      SIZE_ORDER.forEach((candidate, index) => {
+        if (stockForSize(candidate, null) <= 0) return;
+        const distance = Math.abs(index - (target === -1 ? 0 : target));
+        if (!best || distance < best.distance) best = { size: candidate, distance: distance };
+      });
+      return best ? best.size : null;
+    }
+
+    function showFinderResult(message, size) {
+      if (!finderResult || !finderText) return;
+      finderText.textContent = '';
+      const text = document.createElement('span');
+      text.textContent = message;
+      finderText.appendChild(text);
+      if (size) {
+        const strong = document.createElement('strong');
+        strong.textContent = ' ' + size;
+        finderText.appendChild(strong);
+      }
+      finderResult.hidden = false;
+      if (chooseSizeBtn) {
+        chooseSizeBtn.hidden = !size;
+        chooseSizeBtn.dataset.size = size || '';
+      }
+    }
+
+    function runSizeFinder() {
+      const height = Number(findHeight && findHeight.value);
+      const weight = Number(findWeight && findWeight.value);
+      if (!Number.isFinite(height) || !Number.isFinite(weight) || height <= 0 || weight <= 0) {
+        showFinderResult('Vui lòng nhập chiều cao và cân nặng hợp lệ.');
+        return;
+      }
+      const suggestion = suggestSize(height, weight);
+      if (!suggestion) {
+        showFinderResult('Sản phẩm chưa có bảng size tham khảo.');
+        return;
+      }
+      const available = stockForSize(suggestion.size, state.color) > 0
+        || (!state.color && stockForSize(suggestion.size, null) > 0);
+      if (available) {
+        showFinderResult('Size phù hợp nhất: ', suggestion.size);
+        return;
+      }
+      const fallback = nearestAvailableSize(suggestion.size);
+      if (fallback) {
+        showFinderResult('Size ' + suggestion.size + ' hiện hết hàng. Gợi ý size còn hàng: ', fallback);
+      } else {
+        showFinderResult('Size ' + suggestion.size + ' hiện hết hàng. Vui lòng liên hệ cửa hàng để được tư vấn.');
+      }
+    }
+
+    function chooseSuggestedSize() {
+      const size = chooseSizeBtn && chooseSizeBtn.dataset.size;
+      if (!size) return;
+      const button = sizeContainer && sizeContainer.querySelector('.btn-size[data-size="' + size + '"]');
+      if (!button) return;
+      if (!state.color) {
+        const availableBtn = colorContainer
+          && Array.from(colorContainer.querySelectorAll('.btn-color')).find((btn) => !btn.disabled);
+        if (availableBtn) selectColor(availableBtn.dataset.color);
+      }
+      const target = sizeContainer.querySelector('.btn-size[data-size="' + size + '"]');
+      if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') {
+        showFinderResult('Size ' + size + ' hiện hết hàng. Vui lòng thử size khác.');
+        return;
+      }
+      state.size = size;
+      syncSizeButtons();
+      syncSizeGuideHighlight();
+      clearSizeFeedback();
+      hideFeedback();
+      clampQty();
+      renderInfo();
+      if (sizeContainer && sizeContainer.scrollIntoView) {
+        sizeContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
     function updateColorAvailability() {
       if (!colorContainer) return;
       colorContainer.querySelectorAll('.btn-color').forEach((btn) => {
@@ -135,6 +283,7 @@
       const canBuy = !!state.color && !!state.size && inStock;
 
       if (colorHint) colorHint.hidden = !!state.color;
+      syncSizeGuideHighlight();
 
       if (variant) {
         if (priceEl) priceEl.textContent = fmt(variant.price);
@@ -383,6 +532,17 @@
     }
     if (buyNowBtn) {
       buyNowBtn.addEventListener('click', () => addToCart('buy-now'));
+    }
+
+    if (findBtn) findBtn.addEventListener('click', runSizeFinder);
+    if (chooseSizeBtn) chooseSizeBtn.addEventListener('click', chooseSuggestedSize);
+    if (sizeGuideLink) {
+      sizeGuideLink.addEventListener('click', (event) => {
+        const target = document.querySelector('#size-guide');
+        if (!target || !target.scrollIntoView) return;
+        event.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     }
 
     showSlide(0);

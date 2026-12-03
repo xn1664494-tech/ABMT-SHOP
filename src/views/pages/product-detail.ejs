@@ -35,19 +35,21 @@
       return String(a).localeCompare(String(b));
     });
     var totalStock = 0;
-    var stockBySizeColor = {};
     var colorList = [];
     vs.forEach(function (v) {
-      var qty = Number(v.stock) || 0;
-      totalStock += qty;
-      if (v.size && v.color) {
-        var key = v.size + '||' + v.color;
-        stockBySizeColor[key] = (stockBySizeColor[key] || 0) + qty;
-      }
+      totalStock += Number(v.stock) || 0;
       if (v.color && !colorList.some(function (c) { return c.name === v.color; })) {
         colorList.push({ name: v.color, code: v.colorCode || '#d1d5db' });
       }
     });
+    var sizeGuide = (typeof sizeGuide !== 'undefined' && sizeGuide) ? sizeGuide : null;
+    var guideData = sizeGuide ? {
+      key: sizeGuide.key,
+      label: sizeGuide.label,
+      columns: sizeGuide.columns,
+      rows: sizeGuide.rows,
+      note: sizeGuide.note
+    } : null;
     var descLines = String(p.description || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
     var productId = p._id ? String(p._id) : (p.id || '');
     var basePrice = Number(p.basePrice) || 0;
@@ -109,6 +111,7 @@
           <div class="variant-block">
             <div class="variant-head">
               <span>Kích cỡ</span>
+              <% if (sizeGuide) { %><a class="size-guide-link" href="#size-guide" data-size-guide-link>Hướng dẫn chọn size</a><% } %>
             </div>
             <div id="sizes" class="variant-options" aria-label="Chọn kích cỡ">
               <% uniqueSizes.forEach(function (size) { %>
@@ -161,35 +164,59 @@
             </ul>
           </div>
 
-          <div class="pdp-section">
-            <h2 class="pdp-section-title">Bảng tồn kho (Size × Màu)</h2>
-            <% if (uniqueSizes.length > 0 && colorList.length > 0) { %>
-              <div class="pdp-table-scroll">
-                <table class="size-table size-matrix">
-                  <thead>
-                    <tr>
-                      <th scope="col">Size / Màu</th>
-                      <% colorList.forEach(function (c) { %><th scope="col"><%= c.name %></th><% }) %>
+          <% if (sizeGuide && sizeGuide.rows.length > 0) { %>
+          <div class="pdp-section size-guide" id="size-guide">
+            <h2 class="pdp-section-title">Hướng dẫn chọn size</h2>
+            <p class="size-guide-sub"><%= sizeGuide.label %> · <span data-size-guide-note><%= sizeGuide.note %></span></p>
+
+            <div class="pdp-table-scroll size-guide-scroll">
+              <table class="size-table size-guide-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Size</th>
+                    <% sizeGuide.columns.forEach(function (col) { %><th scope="col"><%= col %></th><% }) %>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% sizeGuide.rows.forEach(function (row) { %>
+                    <tr class="size-guide-row" data-guide-size="<%= row.size %>">
+                      <th scope="row"><%= row.size %></th>
+                      <% row.values.forEach(function (value) { %><td><%= value %></td><% }) %>
                     </tr>
-                  </thead>
-                  <tbody>
-                    <% uniqueSizes.forEach(function (size) { %>
-                      <tr>
-                        <th scope="row"><%= size %></th>
-                        <% colorList.forEach(function (c) {
-                          var qty = stockBySizeColor[size + '||' + c.name] || 0;
-                        %>
-                          <td<%= qty > 0 ? '' : ' class="is-out"' %>><%= qty > 0 ? qty : 'Hết' %></td>
-                        <% }) %>
-                      </tr>
-                    <% }) %>
-                  </tbody>
-                </table>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="size-guide-how">
+              <h3 class="size-guide-how-title">Cách đo</h3>
+              <ul>
+                <li>Chiều cao: đứng thẳng, đo từ đỉnh đầu tới gót chân.</li>
+                <li>Cân nặng: cân vào buổi sáng, mặc đồ mỏng.</li>
+                <li>Vòng ngực / eo / mông: quấn băng ngang, vừa khít không siết.</li>
+                <li>Ngang vai / dài áo: đo từ đầu vai này tới vai kia và từ vai tới gấu.</li>
+              </ul>
+            </div>
+
+            <div class="size-finder">
+              <h3 class="size-finder-title">Tìm size cho tôi</h3>
+              <div class="size-finder-fields">
+                <label>Chiều cao (cm)
+                  <input type="number" id="find-height" class="input" inputmode="numeric" min="120" max="220" placeholder="Ví dụ: 170">
+                </label>
+                <label>Cân nặng (kg)
+                  <input type="number" id="find-weight" class="input" inputmode="numeric" min="30" max="150" placeholder="Ví dụ: 65">
+                </label>
+                <button type="button" class="btn btn-sm btn-dark" id="find-size-btn">Gợi ý size</button>
               </div>
-            <% } else { %>
-              <p class="pdp-desc">Sản phẩm chưa có thông tin kích cỡ.</p>
-            <% } %>
+              <div class="size-finder-result" id="size-finder-result" aria-live="polite" hidden>
+                <span id="size-finder-text"></span>
+                <button type="button" class="btn btn-sm btn-primary" id="choose-suggested-size">Chọn size này</button>
+              </div>
+            </div>
           </div>
+          <% } %>
+
 
           <div class="pdp-section">
             <h2 class="pdp-section-title">Đánh giá</h2>
@@ -231,6 +258,7 @@
   </main>
   <%- include('../partials/footer') %>
   <script type="application/json" id="variants-data" nonce="<%= cspNonce %>"><%- JSON.stringify(vs).replace(/</g, '\\u003c') %></script>
+  <script type="application/json" id="size-guide-data" nonce="<%= cspNonce %>"><%- JSON.stringify(guideData).replace(/</g, '\\u003c') %></script>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/product-detail.js"></script>

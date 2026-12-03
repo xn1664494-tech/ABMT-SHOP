@@ -13,6 +13,7 @@ const {
   countOrdersByStatus,
   buildOrderDetail,
   buildLoginRedirect,
+  isSafeNext,
 } = require('./_helpers');
 
 const router = express.Router();
@@ -119,6 +120,8 @@ router.get('/account', asyncHandler(async (req, res, next) => {
     tabLabels: { ...orderStatus.ORDER_STATUS_LABELS, delivered: 'Đã giao' },
     statusOrder: orderStatus.ORDER_STATUSES,
     autoCompleteDays: getAutoCompleteDays(),
+    phoneVerifyOpen: queryValue(req, 'verify') === '1',
+    phoneVerifyNext: isSafeNext(queryValue(req, 'next')) ? queryValue(req, 'next') : '',
   });
 }));
 
@@ -182,6 +185,8 @@ router.get('/profile', asyncHandler(async (req, res, next) => {
     title: 'Hồ sơ của tôi',
     user,
     tab: 'profile',
+    phoneVerifyOpen: queryValue(req, 'verify') === '1',
+    phoneVerifyNext: isSafeNext(queryValue(req, 'next')) ? queryValue(req, 'next') : '',
   });
 }));
 
