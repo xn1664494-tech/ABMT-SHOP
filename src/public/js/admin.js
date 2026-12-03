@@ -282,7 +282,10 @@
     var tpl = document.getElementById('variant-row-tpl');
     var addBtn = document.getElementById('addVariant');
     if (!form || !rowsEl) return;
-    if (window.FormDraft) window.FormDraft.attach(form, { key: 'admin-product' });
+    if (window.FormDraft) {
+      var editId = form.getAttribute('data-edit-id') || (document.getElementById('edit-product-id') && document.getElementById('edit-product-id').value) || '';
+      window.FormDraft.attach(form, { key: editId ? 'admin-product-' + editId : 'admin-product' });
+    }
 
     function getRows() {
       return Array.prototype.slice.call(rowsEl.querySelectorAll('.variant-row'));
@@ -471,6 +474,9 @@
       var categoryEl = form.querySelector('[name="category"]');
       var priceEl = form.querySelector('[name="basePrice"]');
       var descEl = form.querySelector('[name="description"]');
+      var slugEl = form.querySelector('[name="slug"]');
+      var imagesEl = form.querySelector('[name="images"]');
+      var isActiveEl = form.querySelector('[name="isActive"]');
 
       var variants = getRows().map(function (row) {
         function read(field) {
@@ -488,20 +494,25 @@
         };
       });
 
-      return {
+      var payload = {
         name: nameEl ? nameEl.value.trim() : '',
         category: categoryEl ? categoryEl.value : '',
         basePrice: priceEl ? Number(String(priceEl.value).trim()) : 0,
         description: descEl ? descEl.value.trim() : '',
-        images: [],
+        images: imagesEl ? imagesEl.value.split('\n').map(function(s){return s.trim();}).filter(Boolean) : [],
         variants: variants,
-        isActive: true,
       };
+      if (slugEl) payload.slug = slugEl.value.trim();
+      if (isActiveEl) payload.isActive = isActiveEl.value === 'true';
+      else if (!form.getAttribute('data-edit-id')) payload.isActive = true;
+      return payload;
     }
 
     function submitProduct(button) {
       var payload = collectProductPayload();
+      var editId = form.getAttribute('data-edit-id') || (document.getElementById('edit-product-id') && document.getElementById('edit-product-id').value) || '';
       var request = function () {
+        if (editId) return window.ABMT.api.put('/api/products/' + editId, payload);
         return window.ABMT.api.post('/api/products', payload);
       };
       var action = button && window.ABMT.loading
@@ -512,10 +523,10 @@
         .then(function () {
           if (window.FormDraft) window.FormDraft.clearForm(form);
           if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success('Đã tạo sản phẩm.');
+            window.ABMT.toast.success(editId ? 'Đã cập nhật sản phẩm.' : 'Đã tạo sản phẩm.');
           }
           window.setTimeout(function () {
-            window.location.href = '/admin';
+            window.location.href = '/admin/products';
           }, 450);
         })
         .catch(function (error) {

@@ -292,11 +292,10 @@ test('trang don hang loc theo trang thai va hien nut huy hop le', async () => {
   assert.match(res.text, /Chờ xác nhận/);
 });
 
-test('chip hoan tra co va don return_requested hien nut Xem yeu cau', async () => {
+test('chip hoan tra co va don return_requested hien nut Xu ly', async () => {
   const res = await request(app).get('/admin/orders').set('Cookie', adminCookie);
 
   assert.equal(res.status, 200);
-  // Chip lọc mới cho yêu cầu hoàn trả.
   assert.match(res.text, /status=return_requested"[\s\S]{0,80}?>Hoàn trả</);
   assert.match(res.text, /status=returned"[\s\S]{0,80}?>Đã hoàn trả</);
 
@@ -308,14 +307,14 @@ test('chip hoan tra co va don return_requested hien nut Xem yeu cau', async () =
   assert.match(filtered.text, /DH-003/);
   assert.doesNotMatch(filtered.text, /DH-001/);
   assert.match(filtered.text, /Chờ duyệt hoàn trả/);
-  assert.match(filtered.text, /Xem yêu cầu/);
+  assert.match(filtered.text, /Xử lý</);
   assert.match(
     filtered.text,
-    /href="\/admin\/orders\/DH-003"[^>]*>Xem yêu cầu</,
+    /href="\/admin\/returns\/DH-003"[^>]*>Xử lý</,
   );
 });
 
-test('chi tiet don return_requested hien khoi yeu cau va 2 nut duyet/tu choi', async () => {
+test('chi tiet don return_requested hien tom tat hoan tra va link xu ly', async () => {
   const res = await request(app)
     .get('/admin/orders/DH-003')
     .set('Cookie', adminCookie);
@@ -323,10 +322,8 @@ test('chi tiet don return_requested hien khoi yeu cau va 2 nut duyet/tu choi', a
   assert.equal(res.status, 200);
   assert.match(res.text, /Yêu cầu hoàn trả/);
   assert.match(res.text, /Sản phẩm bị lỗi/);
-  assert.match(res.text, /data-action="approve-return"/);
-  assert.match(res.text, /data-action="reject-return"/);
-  assert.match(res.text, /Duyệt hoàn trả/);
-  assert.match(res.text, /data-dialog-field="note"/);
+  assert.match(res.text, /Xử lý hoàn trả/);
+  assert.match(res.text, /href="\/admin\/returns\/DH-003"/);
 });
 
 test('trang tai khoan hien ket qua tim kiem va selector quyen', async () => {

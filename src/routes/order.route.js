@@ -302,11 +302,33 @@ router.post(
       return next(new ErrorResponse('Không có quyền yêu cầu hoàn trả đơn này', 403));
     }
 
-    const reason = String((req.body || {}).reason || '').trim().slice(0, 500);
+    const body = req.body || {};
+    const reason = String(body.reason || '').trim().slice(0, 500);
     if (!reason) {
       const err = new ErrorResponse('Vui lòng nhập lý do hoàn trả', 400);
       err.code = 'ORDER_RETURN_REASON_REQUIRED';
       return next(err);
+    }
+
+    // Payload mở rộng (reasonCode/images): đi qua ReturnService để có timeline + kiểm tra trùng.
+    if (body.reasonCode || Array.isArray(body.images)) {
+      const ReturnService = require('../services/ReturnService');
+      const updated = await ReturnService.requestReturn(req.params.code, {
+        userId,
+        reasonCode: body.reasonCode,
+        reason,
+        images: body.images,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Yêu cầu hoàn trả đã được gửi',
+        data: {
+          id: String(updated._id),
+          code: updated.code,
+          status: updated.status,
+          returnRequest: updated.returnRequest,
+        },
+      });
     }
 
     const updated = await transition(order._id, 'return_requested', {
@@ -338,6 +360,86 @@ router.post(
         returnRequest: updated.returnRequest,
       },
     });
+  })
+);
+
+/**
+ * POST /api/orders/:code/return/method - Chọn cách gửi hàng về sau khi shop duyệt.
+ * Body: { method: 'pickup'|'dropoff', pickup?: {date,note,address}, dropoff?: {carrier,trackingCode} }
+ */
+router.post(
+  '/:code/return/method',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const body = req.body || {};
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.setReturnMethod(req.params.code, {
+        userId,
+        method: body.method,
+        pickup: body.pickup,
+        dropoff: body.dropoff,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã lưu cách gửi hàng hoàn trả',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  })
+);
+
+/**
+ * POST /api/orders/:code/return/ship - Khách báo đã gửi hàng (dropoff/pickup).
+ * Body: { carrier, trackingCode }
+ */
+router.post(
+  '/:code/return/ship',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const body = req.body || {};
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.markShippingBack(req.params.code, {
+        userId,
+        carrier: body.carrier,
+        trackingCode: body.trackingCode,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã cập nhật thông tin gửi hàng',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  })
+);
+
+/** DELETE /api/orders/:code/return - Khách hủy yêu cầu khi pending/approved. */
+router.delete(
+  '/:code/return',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.cancelReturn(req.params.code, { userId });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã hủy yêu cầu hoàn trả',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
   })
 );
 

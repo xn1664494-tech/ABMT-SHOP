@@ -14,10 +14,16 @@ const PAYMENT_METHOD_LABELS = Object.freeze({
   bank_transfer: 'Chuyển khoản ngân hàng',
 });
 
+// Giữ nhãn cũ cho luồng legacy; các nhãn mới dùng chung từ orderStatus.RETURN_STATUS_LABELS.
 const RETURN_REQUEST_STATUS_LABELS = Object.freeze({
   pending: 'Đang chờ duyệt',
   approved: 'Đã duyệt',
+  shipping_back: 'Đang hoàn hàng',
+  received: 'Shop đang kiểm tra',
+  refunded: 'Đã hoàn trả',
   rejected: 'Bị từ chối',
+  cancelled: 'Đã hủy yêu cầu',
+  expired: 'Quá hạn gửi hàng',
 });
 
 const formatCurrency = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}₫`;

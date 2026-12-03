@@ -611,6 +611,10 @@
   .shop .adm-variant-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shop .adm-variant-actions { align-items: center; }
 }
+@media (min-width: 901px) {
+  .shop .adm-return-layout { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 360px); align-items: start; }
+  .shop .adm-pn--sticky { position: sticky; top: calc(var(--header-offset, 69px) + 16px); }
+}
 @media (max-width: 900px) {
   .shop .adm-sb { transform: translateX(-105%); }
   .shop .adm-sb.is-open { transform: none; }

@@ -1,10 +1,10 @@
 const adminMenu = require('../config/adminMenu');
 const { ROLE_LABELS, STAFF_ROLES, canAccessSection } = require('../config/permissions');
-const { pendingCount } = require('../services/adminOrderService');
+const { pendingCount, returnsPendingCount } = require('../services/adminOrderService');
 
 const PENDING_CACHE_MS = 30 * 1000;
 
-let cachedPending = { value: 0, expiresAt: 0 };
+let cachedPending = { value: 0, expiresAt: 0, returns: 0 };
 
 const resolveKey = (pathname) => {
   const normalized = String(pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
@@ -54,15 +54,6 @@ const pageSection = (pathname) => {
   return best;
 };
 
-const getPending = async () => {
-  const now = Date.now();
-  if (cachedPending.expiresAt > now) return cachedPending.value;
-
-  const value = await pendingCount();
-  cachedPending = { value, expiresAt: now + PENDING_CACHE_MS };
-  return value;
-};
-
 function adminLocals(req, res, next) {
   const currentUser = res.locals.currentUser || {};
   const role = currentUser.role || '';
@@ -77,9 +68,18 @@ function adminLocals(req, res, next) {
     : STAFF_ROLES.slice();
   res.locals.aswNext = req.originalUrl;
 
-  getPending()
-    .then((adminPending) => {
+  const now = Date.now();
+  const useCache = cachedPending.expiresAt > now;
+  const pendingPromise = useCache ? Promise.resolve(cachedPending.value) : pendingCount();
+  const returnsPromise = useCache ? Promise.resolve(cachedPending.returns) : returnsPendingCount();
+
+  Promise.all([pendingPromise, returnsPromise])
+    .then(([adminPending, adminReturnsPending]) => {
+      if (!useCache) {
+        cachedPending = { value: adminPending, returns: adminReturnsPending, expiresAt: now + PENDING_CACHE_MS };
+      }
       res.locals.adminPending = adminPending;
+      res.locals.adminReturnsPending = adminReturnsPending;
       res.locals.adminUser = {
         id: currentUser.id || '',
         name: currentUser.name || 'Quản trị viên',
@@ -91,6 +91,7 @@ function adminLocals(req, res, next) {
     })
     .catch(() => {
       res.locals.adminPending = 0;
+      res.locals.adminReturnsPending = 0;
       res.locals.adminUser = {
         id: currentUser.id || '',
         name: currentUser.name || 'Quản trị viên',

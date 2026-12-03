@@ -1,0 +1,71 @@
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Tồn kho'] }) %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var categories = Array.isArray(L.categories) ? L.categories : [];
+    var LOW_STOCK_THRESHOLD = L.LOW_STOCK_THRESHOLD || 5;
+  %>
+      <div class="adm-ph">
+        <div>
+          <h1>Quản lý tồn kho</h1>
+          <p class="adm-subtext">Điều chỉnh tồn kho theo từng biến thể (SKU)</p>
+        </div>
+        <a class="adm-btn adm-btn--outline" href="/admin/inventory/export.csv">Xuất CSV</a>
+      </div>
+
+      <section class="adm-pn" aria-label="Tổng quan tồn kho">
+        <div class="adm-bd" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="all" style="justify-content:space-between;text-align:left;">Tổng SKU <b id="inv-total">-</b></button>
+          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="in_stock" style="justify-content:space-between;text-align:left;">Còn hàng <b id="inv-in">-</b></button>
+          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="low" style="justify-content:space-between;text-align:left;">Sắp hết (≤<%= LOW_STOCK_THRESHOLD %>) <b id="inv-low">-</b></button>
+          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="out" style="justify-content:space-between;text-align:left;">Hết hàng <b id="inv-out">-</b></button>
+        </div>
+      </section>
+
+      <section class="adm-pn" style="margin-top:16px;">
+        <div class="adm-bd">
+          <form class="adm-filter" id="invFilterForm" onsubmit="return false;">
+            <label class="adm-field"><span class="adm-label">Tìm tên/SKU</span><input class="adm-input" type="search" id="invQ" placeholder="Từ khóa..."></label>
+            <label class="adm-field"><span class="adm-label">Danh mục</span><select class="adm-select" id="invCategory"><option value="">Tất cả</option><% categories.forEach(function(c){ %><option value="<%= String(c._id) %>"><%= c.name %></option><% }) %></select></label>
+            <label class="adm-field"><span class="adm-label">Trạng thái</span><select class="adm-select" id="invStatus"><option value="all">Tất cả</option><option value="low">Sắp hết</option><option value="out">Hết hàng</option></select></label>
+            <label class="adm-field"><span class="adm-label">Chỉ đang bán</span><select class="adm-select" id="invOnlyActive"><option value="false">Không</option><option value="true">Có</option></select></label>
+            <button class="adm-btn" type="button" id="invApplyBtn">Lọc</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="adm-pn" style="margin-top:16px;">
+        <div class="adm-tw" role="region" tabindex="0">
+          <table class="adm-table">
+            <thead><tr><th>Sản phẩm</th><th>SKU</th><th>Màu</th><th>Size</th><th class="adm-r">Tồn</th><th>Trạng thái</th><th class="adm-r">Giá</th><th class="adm-r">Thao tác</th></tr></thead>
+            <tbody id="invBody"><tr><td colspan="8" class="adm-empty-item">Đang tải...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="adm-pagination" id="invPagination"></div>
+      </section>
+
+      <dialog id="inv-dialog" class="adm-dialog">
+        <form method="dialog" id="inv-dialog-form">
+          <header><h3 id="inv-dialog-title">Điều chỉnh tồn kho</h3></header>
+          <div class="adm-dialog-body">
+            <p id="inv-dialog-info" class="adm-dialog-message"></p>
+            <label class="adm-field"><span class="adm-label">Số lượng</span><input class="adm-input" name="quantity" type="number" min="0" max="100000" value="1" required></label>
+            <label class="adm-field"><span class="adm-label">Lý do</span>
+              <select class="adm-select" name="reason" required>
+                <option value="Nhập hàng mới">Nhập hàng mới</option>
+                <option value="Kiểm kê">Kiểm kê</option>
+                <option value="Hàng lỗi/hỏng">Hàng lỗi/hỏng</option>
+                <option value="Thất thoát">Thất thoát</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </label>
+            <label class="adm-field"><span class="adm-label">Ghi chú</span><input class="adm-input" name="note" maxlength="500" placeholder="Tuỳ chọn"></label>
+            <p class="adm-dialog-error" id="inv-dialog-error" hidden></p>
+          </div>
+          <footer>
+            <button type="button" class="adm-btn adm-btn--ghost" id="inv-dialog-cancel">Hủy</button>
+            <button type="button" class="adm-btn" id="inv-dialog-confirm">Xác nhận</button>
+          </footer>
+        </form>
+      </dialog>
+
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-inventory.js'] }) %>

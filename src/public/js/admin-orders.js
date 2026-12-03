@@ -32,24 +32,7 @@
       message: 'Giả lập đơn vị vận chuyển báo đã giao thành công.',
       fields: [],
     },
-    'approve-return': {
-      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return'; },
-      method: 'PATCH',
-      extraBody: { action: 'approve' },
-      title: 'Duyệt yêu cầu hoàn trả',
-      message: 'Duyệt sẽ chuyển đơn sang "Đã hoàn trả", hoàn kho sản phẩm và đánh dấu hoàn tiền (nếu đã thu tiền).',
-      fields: [],
-      successMessage: 'Duyệt yêu cầu hoàn trả thành công',
-    },
-    'reject-return': {
-      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return'; },
-      method: 'PATCH',
-      extraBody: { action: 'reject' },
-      title: 'Từ chối yêu cầu hoàn trả',
-      message: 'Nhập lý do từ chối. Đơn sẽ quay lại trạng thái "Hoàn tất".',
-      fields: ['note'],
-      successMessage: 'Từ chối yêu cầu hoàn trả thành công',
-    },
+
   };
 
   var dialog = null;

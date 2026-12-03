@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const { authenticate, authorize } = require('../middleware/authenticate');
 const requireSection = require('../middleware/requireSection');
 const { csrfProtection } = require('../middleware/csrf');
@@ -14,6 +15,15 @@ const {
 const { dashboardQuerySchema } = require('../validators/dashboardValidator');
 const AdminUserController = require('../controllers/adminUserController');
 const AdminOrderController = require('../controllers/adminOrderController');
+const Product = require('../model/Products');
+const ErrorResponse = require('../utils/appError');
+const {
+  AUDIT_ACTIONS,
+  TARGET_TYPES,
+  buildAuditEvent,
+  publishAuditEvent,
+} = require('../services/auditEvent');
+const inventoryService = require('../services/inventoryService');
 const {
   listUsersQuerySchema,
   updateUserRoleSchema,
@@ -27,8 +37,8 @@ const {
   cancelOrderSchema,
   simulateDeliverySchema,
   returnOrderSchema,
+  adminReturnProcessSchema,
 } = require('../validators/adminOrderValidator');
-const ErrorResponse = require('../utils/appError');
 const AuditLogController = require('../controllers/auditLogController');
 const { auditLogsQuerySchema } = require('../validators/auditLogValidator');
 
@@ -259,6 +269,105 @@ router.patch(
 );
 
 /**
+ * PATCH /api/admin/orders/:code/return/process - Tiến trình hoàn trả mở rộng.
+ * action: approve|reject|confirm_pickup|mark_shipping|receive|refund|reject_after_inspection
+ */
+router.patch(
+  '/orders/:code/return/process',
+  authenticate,
+  requireSection('orders'),
+  csrfProtection,
+  validate(adminReturnProcessSchema),
+  asyncHandler(async (req, res, next) => {
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.adminAction(req.params.code, {
+        ...(req.body || {}),
+        actorId: req.user._id || req.user.id,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Cập nhật hoàn trả thành công',
+        data: {
+          id: String(updated._id),
+          code: updated.code,
+          status: updated.status,
+          returnRequest: updated.returnRequest,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }),
+);
+
+/**
+ * GET /api/admin/returns - Danh sách đơn có returnRequest kèm đếm theo trạng thái.
+ * Query: status, q, page, limit.
+ */
+router.get(
+  '/returns',
+  authenticate,
+  requireSection('orders'),
+  asyncHandler(async (req, res, next) => {
+    const Order = require('../model/Order');
+    const { normalizeReturnStatus, RETURN_STATUS_LABELS } = require('../utils/orderStatus');
+    const q = (name) => {
+      const value = req.query ? req.query[name] : undefined;
+      return Array.isArray(value) ? String(value[0] || '') : String(value || '');
+    };
+    const status = q('status');
+    const keyword = q('q').trim();
+    const page = Math.max(1, parseInt(q('page'), 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(q('limit'), 10) || 20));
+
+    const filter = { returnRequest: { $ne: null } };
+    if (status) filter['returnRequest.status'] = status;
+    if (keyword) {
+      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ code: regex }, { 'returnRequest.reason': regex }];
+    }
+
+    const [items, total, allWithReturn] = await Promise.all([
+      Order.find(filter)
+        .sort({ updatedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Order.countDocuments(filter),
+      Order.find({ returnRequest: { $ne: null } }).select('returnRequest').lean(),
+    ]);
+
+    const counts = {};
+    Object.keys(RETURN_STATUS_LABELS).forEach((key) => { counts[key] = 0; });
+    allWithReturn.forEach((order) => {
+      const key = normalizeReturnStatus(order);
+      if (key && Object.prototype.hasOwnProperty.call(counts, key)) counts[key] += 1;
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        items: items.map((order) => ({
+          id: String(order._id),
+          code: order.code,
+          status: order.status,
+          returnStatus: normalizeReturnStatus(order),
+          returnStatusLabel: RETURN_STATUS_LABELS[normalizeReturnStatus(order)] || '',
+          reasonCode: order.returnRequest && order.returnRequest.reasonCode,
+          reason: order.returnRequest && order.returnRequest.reason,
+          requestedAt: order.returnRequest && order.returnRequest.requestedAt,
+          shipDeadlineAt: order.returnRequest && order.returnRequest.shipDeadlineAt,
+        })),
+        counts,
+        pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      },
+    });
+  }),
+);
+
+/**
  * POST /api/admin/orders/:code/mark-paid - Xac nhan da nhan tien (bank_transfer).
  */
 router.post(
@@ -292,6 +401,194 @@ router.post(
     return next();
   },
   AdminOrderController.simulateDelivery,
+);
+
+/**
+ * PATCH /api/admin/products/:id/restore
+ */
+router.patch(
+  '/products/:id/restore',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const id = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new ErrorResponse('Id sản phẩm không hợp lệ', 400);
+    }
+    const product = await Product.findById(id);
+    if (!product || !product.isDeleted) {
+      throw new ErrorResponse('Sản phẩm không tồn tại hoặc chưa bị xóa', 404);
+    }
+    product.isDeleted = false;
+    product.deletedAt = null;
+    product.isActive = false;
+    await product.save();
+    const actorId = req.user._id || req.user.id;
+    await publishAuditEvent(buildAuditEvent({
+      actorId,
+      actorRole: req.user.role || 'admin',
+      action: AUDIT_ACTIONS.ADMIN_PRODUCT_RESTORED,
+      targetType: TARGET_TYPES.PRODUCT,
+      targetId: String(product._id),
+      before: { isDeleted: true },
+      after: { isDeleted: false, isActive: false },
+    }));
+    return res.status(200).json({ success: true, message: 'Đã khôi phục sản phẩm', data: product.toJSON ? product.toJSON() : product });
+  }),
+);
+
+/**
+ * POST /api/admin/products/:id/duplicate
+ */
+router.post(
+  '/products/:id/duplicate',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const id = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new ErrorResponse('Id sản phẩm không hợp lệ', 400);
+    }
+    const src = await Product.findById(id).lean();
+    if (!src || src.isDeleted) {
+      throw new ErrorResponse('Sản phẩm không tồn tại', 404);
+    }
+    const slugify = require('slugify');
+    const baseSlug = slugify(src.name + ' ban sao', { lower: true, strict: true, locale: 'vi' });
+    let newSlug = baseSlug;
+    let suffix = 1;
+    while (await Product.findOne({ slug: newSlug })) {
+      newSlug = baseSlug + '-' + suffix++;
+    }
+    const variants = (src.variants || []).map((v, idx) => ({
+      size: v.size,
+      color: v.color,
+      colorCode: v.colorCode,
+      sku: (v.sku || 'SKU') + '-COPY-' + Date.now().toString(36).slice(-4) + idx,
+      stock: 0,
+      price: v.price,
+    }));
+    const created = await Product.create({
+      name: (src.name || 'Sản phẩm') + ' (bản sao)',
+      slug: newSlug,
+      description: src.description || '',
+      category: src.category,
+      images: Array.isArray(src.images) ? src.images.slice() : [],
+      basePrice: src.basePrice || 0,
+      variants,
+      isActive: false,
+    });
+    const actorId = req.user._id || req.user.id;
+    await publishAuditEvent(buildAuditEvent({
+      actorId,
+      actorRole: req.user.role || 'admin',
+      action: AUDIT_ACTIONS.ADMIN_PRODUCT_DUPLICATED,
+      targetType: TARGET_TYPES.PRODUCT,
+      targetId: String(created._id),
+      before: { id: String(src._id) },
+      after: { id: String(created._id) },
+    }));
+    return res.status(201).json({ success: true, message: 'Đã nhân bản sản phẩm', data: { id: String(created._id) } });
+  }),
+);
+
+/**
+ * PATCH /api/admin/products/bulk
+ */
+router.patch(
+  '/products/bulk',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const body = req.body || {};
+    const ids = Array.isArray(body.ids) ? body.ids.slice(0, 100) : [];
+    const action = body.action;
+    if (!['hide', 'show', 'delete', 'restore'].includes(action)) {
+      throw new ErrorResponse('Hành động không hợp lệ', 400);
+    }
+    const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const succeeded = [];
+    const failed = [];
+    for (const id of validIds) {
+      try {
+        const product = await Product.findById(id);
+        if (!product) { failed.push({ id, reason: 'not_found' }); continue; }
+        if (action === 'hide') { product.isActive = false; await product.save(); }
+        else if (action === 'show') { if (product.isDeleted) { failed.push({ id, reason: 'deleted' }); continue; } product.isActive = true; await product.save(); }
+        else if (action === 'delete') { if (product.isDeleted) { failed.push({ id, reason: 'already_deleted' }); continue; } product.isDeleted = true; product.deletedAt = new Date(); product.slug = (product.slug || 'p') + '-deleted-' + Date.now(); await product.save(); }
+        else if (action === 'restore') { if (!product.isDeleted) { failed.push({ id, reason: 'not_deleted' }); continue; } product.isDeleted = false; product.deletedAt = null; product.isActive = false; await product.save(); }
+        succeeded.push(id);
+      } catch (e) {
+        failed.push({ id, reason: e.message || 'error' });
+      }
+    }
+    const actorId = req.user._id || req.user.id;
+    await publishAuditEvent(buildAuditEvent({
+      actorId,
+      actorRole: req.user.role || 'admin',
+      action: AUDIT_ACTIONS.ADMIN_PRODUCT_BULK,
+      targetType: TARGET_TYPES.PRODUCT,
+      targetId: 'bulk',
+      before: {},
+      after: { action, succeededCount: succeeded.length, failedCount: failed.length },
+    }));
+    return res.status(200).json({ success: true, data: { succeeded, failed } });
+  }),
+);
+
+/**
+ * GET /api/admin/inventory
+ */
+router.get(
+  '/inventory',
+  authenticate,
+  requireSection('products'),
+  asyncHandler(async (req, res) => {
+    const data = await inventoryService.listInventory(req.query || {});
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
+/**
+ * PATCH /api/admin/inventory/:productId/:sku
+ */
+router.patch(
+  '/inventory/:productId/:sku',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const { productId, sku } = req.params;
+    const body = req.body || {};
+    const result = await inventoryService.adjustStock({
+      productId,
+      sku,
+      mode: body.mode,
+      quantity: body.quantity,
+      reason: body.reason,
+      note: body.note,
+      actorId: req.user._id || req.user.id,
+      actorRole: req.user.role || 'admin',
+    });
+    return res.status(200).json({ success: true, data: result });
+  }),
+);
+
+/**
+ * GET /api/admin/inventory/:productId/:sku/history
+ */
+router.get(
+  '/inventory/:productId/:sku/history',
+  authenticate,
+  requireSection('products'),
+  asyncHandler(async (req, res) => {
+    const { productId, sku } = req.params;
+    const items = await inventoryService.getVariantHistory({ productId, sku: decodeURIComponent(sku) });
+    return res.status(200).json({ success: true, data: { items } });
+  }),
 );
 
 module.exports = router;

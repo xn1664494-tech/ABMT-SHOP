@@ -104,8 +104,8 @@
                         <% if (order.status === 'pending' || order.status === 'confirmed') { %>
                           <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-action="cancel-order" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>">Hủy</button>
                         <% } %>
-                        <% if (order.returnRequested) { %>
-                          <a class="adm-btn adm-btn--outline adm-btn--sm" href="/admin/orders/<%= encodeURIComponent(order.code) %>">Xem yêu cầu</a>
+                        <% if (order.hasReturnRequest) { %>
+                          <a class="adm-btn adm-btn--outline adm-btn--sm" href="/admin/returns/<%= encodeURIComponent(order.code) %>">Xử lý</a>
                         <% } %>
                       </div>
                     </td>

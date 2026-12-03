@@ -11,11 +11,18 @@ const AUDIT_ACTIONS = Object.freeze({
   ADMIN_ORDER_RETURN_REJECTED: 'admin.order.return.rejected',
   CUSTOMER_ORDER_RETURN_REQUESTED: 'customer.order.return.requested',
   SYSTEM_ORDER_EXPIRED: 'system.order.expired',
+  ADMIN_PRODUCT_CREATED: 'admin.product.created',
+  ADMIN_PRODUCT_UPDATED: 'admin.product.updated',
+  ADMIN_PRODUCT_DELETED: 'admin.product.deleted',
+  ADMIN_PRODUCT_RESTORED: 'admin.product.restored',
+  ADMIN_PRODUCT_DUPLICATED: 'admin.product.duplicated',
+  ADMIN_PRODUCT_BULK: 'admin.product.bulk',
 });
 
 const TARGET_TYPES = Object.freeze({
   USER: 'User',
   ORDER: 'Order',
+  PRODUCT: 'Product',
 });
 
 /**

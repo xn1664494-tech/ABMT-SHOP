@@ -47,6 +47,7 @@
 
       <div class="acc-detail-head">
         <div>
+          <a class="acc-back-link" href="/account?tab=orders">← Đơn hàng của tôi</a>
           <h1 class="acc-detail-code">Đơn hàng <%= order.code || '—' %></h1>
           <p class="acc-detail-date">Ngày đặt: <%= order.createdAtLabel || '—' %></p>
           <% if (order.status === 'completed' && order.completedAtLabel) { %>
@@ -55,6 +56,44 @@
         </div>
         <span class="badge <%= order.statusClass %>" data-order-badge data-status-label="<%= order.status %>"><%= order.statusLabel %></span>
       </div>
+
+      <%
+        var normalSteps = [
+          { key: 'placed', label: 'Đã đặt' },
+          { key: 'confirmed', label: 'Đã xác nhận' },
+          { key: 'shipping', label: 'Đang giao' },
+          { key: 'delivered', label: 'Đã giao' },
+          { key: 'completed', label: 'Hoàn tất' }
+        ];
+        var returnSteps = [
+          { key: 'pending', label: 'Gửi yêu cầu' },
+          { key: 'approved', label: 'Shop duyệt' },
+          { key: 'shipping_back', label: 'Gửi hàng về' },
+          { key: 'received', label: 'Shop nhận hàng' },
+          { key: 'refunded', label: 'Hoàn tiền' }
+        ];
+        var isReturn = order.status === 'return_requested' || order.status === 'returned';
+        var returnStatusRaw = order.returnRequest && order.returnRequest.status;
+        var returnStage = returnStatusRaw === 'approved' && order.status === 'returned' ? 'refunded' : returnStatusRaw;
+        var steps = order.status === 'cancelled'
+          ? [{ key: 'cancelled', label: 'Đã hủy' }]
+          : (isReturn ? returnSteps : normalSteps);
+        var currentStep = order.status === 'cancelled'
+          ? 'cancelled'
+          : (isReturn ? returnStage : order.status);
+        var stageIndex = 0;
+        steps.forEach(function (s, i) { if (s.key === currentStep) stageIndex = i; });
+        if (!isReturn && order.status === 'shipping') stageIndex = 2;
+        if (!isReturn && order.status === 'confirmed') stageIndex = 1;
+      %>
+      <ol class="acc-stepper" aria-label="Tiến trình đơn hàng">
+        <% steps.forEach(function (s, i) { %>
+          <li class="acc-stepper-step<%= i < stageIndex ? ' is-done' : '' %><%= i === stageIndex ? ' is-current' : '' %>">
+            <span class="acc-stepper-dot"><%= i < stageIndex ? '✓' : (i + 1) %></span>
+            <span class="acc-stepper-label"><%= s.label %></span>
+          </li>
+        <% }) %>
+      </ol>
 
       <div class="acc-detail-grid">
         <div class="acc-detail-col">
@@ -85,16 +124,15 @@
             </div>
             <div class="acc-detail-items">
               <% items.forEach(function (item) { %>
-                <div class="acc-detail-item">
+                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku %>">
                   <span class="acc-thumb">
-                    <% if (hasImage(item.image)) { %>
-                      <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async">
-                    <% } else { %>
-                      <span class="acc-thumb-fallback" aria-hidden="true"><%= String(item.name || '?').trim().charAt(0).toUpperCase() || '?' %></span>
-                    <% } %>
+                    <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
+                    <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
                   </span>
                   <div class="acc-detail-item-main">
-                    <p class="acc-detail-item-name"><%= item.name || 'Sản phẩm' %></p>
+                    <p class="acc-detail-item-name">
+                      <% if (item.productSlug) { %><a href="/products/<%= item.productSlug %>"><%= item.name || 'Sản phẩm' %></a><% } else { %><%= item.name || 'Sản phẩm' %><% } %>
+                    </p>
                     <p class="acc-detail-item-meta">
                       <% if (item.color) { %><span>Màu: <%= item.color %></span><% } %>
                       <% if (item.size) { %><span> · Size: <%= item.size %></span><% } %>
@@ -263,11 +301,50 @@
         <% } %>
         <% if (order.canReturn) { %>
           <button type="button" class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>">Yêu cầu hoàn trả</button>
+          <% if (order.returnWindowDaysLeft != null) { %>
+            <span class="acc-return-days" data-return-days>Còn <%= order.returnWindowDaysLeft %> ngày để yêu cầu hoàn trả</span>
+          <% } %>
         <% } else if (order.returnExpired && !order.returnPending) { %>
           <span class="acc-return-expired" data-return-expired-note>Đã quá thời hạn hoàn trả</span>
         <% } %>
+
+        <% if (isReturn && returnStage === 'approved') { %>
+          <div class="acc-return-method" data-return-method data-order-code="<%= order.code %>">
+            <h3>Chọn cách gửi hàng về</h3>
+            <p class="acc-return-deadline" data-return-deadline>Bạn có <%= (L.returnConfig && L.returnConfig.shipDeadlineDays) || 3 %> ngày để gửi hàng. Vui lòng chọn một cách bên dưới.</p>
+            <label><input type="radio" name="returnMethod" value="pickup" checked> Shipper đến lấy hàng</label>
+            <label><input type="radio" name="returnMethod" value="dropoff"> Tự gửi tới bưu cục gần nhất</label>
+            <div data-pickup-fields>
+              <label>Ngày lấy hàng <input type="date" class="input" data-pickup-date></label>
+              <label>Ghi chú cho shipper <input class="input" data-pickup-note maxlength="500"></label>
+            </div>
+            <div data-dropoff-fields hidden>
+              <label>Đơn vị vận chuyển
+                <select class="input" data-dropoff-carrier>
+                  <% ((L.returnConfig && L.returnConfig.carriers) || []).forEach(function (c) { %><option value="<%= c %>"><%= c %></option><% }) %>
+                </select>
+              </label>
+              <label>Mã vận đơn <input class="input" data-dropoff-tracking maxlength="120"></label>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-action="save-return-method" data-order-code="<%= order.code %>">Lưu cách gửi hàng</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-return" data-order-code="<%= order.code %>">Hủy yêu cầu</button>
+            <p class="acc-dialog-error" data-return-method-error hidden></p>
+          </div>
+        <% } %>
+        <% if (isReturn && ['shipping_back', 'received', 'refunded', 'rejected', 'cancelled', 'expired'].indexOf(returnStage) !== -1) { %>
+          <div class="acc-return-progress" data-return-progress>
+            <span class="badge badge-outline"><%= order.returnRequest.displayLabel || order.returnRequest.statusLabel %></span>
+            <% if (order.returnRequest.trackingCode) { %>
+              <span>Mã vận đơn: <strong data-return-tracking><%= order.returnRequest.trackingCode %></strong>
+                <button type="button" class="btn btn-sm btn-ghost" data-copy-tracking data-code="<%= order.returnRequest.trackingCode %>">Sao chép</button>
+              </span>
+            <% } %>
+            <% if (order.returnRequest.adminNote) { %><span>Ghi chú của shop: <%= order.returnRequest.adminNote %></span><% } %>
+          </div>
+        <% } %>
+        <button type="button" class="btn btn-primary" data-action="buy-again" data-order-code="<%= order.code %>">Mua lại</button>
         <a class="btn btn-ghost" href="/account?tab=orders">Quay lại danh sách</a>
-        <a class="btn btn-primary" href="/catalog">Tiếp tục mua sắm</a>
+        <a class="btn btn-ghost" href="/catalog">Tiếp tục mua sắm</a>
       </div>
     </div>
   </main>
@@ -294,7 +371,18 @@
       <h2 class="acc-dialog-title" id="returnOrderDialogTitle">Yêu cầu hoàn trả</h2>
       <p class="acc-dialog-message">Mô tả lý do hoàn trả. Yêu cầu sẽ được quản trị viên duyệt trước khi áp dụng.</p>
       <div class="acc-field">
-        <label for="detail-return-order-reason">Lý do hoàn trả</label>
+        <label for="detail-return-reason-code">Lý do</label>
+        <select class="input" id="detail-return-reason-code" name="reasonCode">
+          <option value="defective">Sản phẩm lỗi</option>
+          <option value="wrong_size">Sai kích cỡ</option>
+          <option value="wrong_item">Sai sản phẩm</option>
+          <option value="not_as_described">Không đúng mô tả</option>
+          <option value="missing_item">Thiếu sản phẩm/phụ kiện</option>
+          <option value="other">Lý do khác</option>
+        </select>
+      </div>
+      <div class="acc-field">
+        <label for="detail-return-order-reason">Mô tả chi tiết</label>
         <input class="input" type="text" id="detail-return-order-reason" name="reason" maxlength="500" placeholder="VD: Sản phẩm bị lỗi" required>
       </div>
       <p class="acc-dialog-error" data-return-error hidden></p>
@@ -307,6 +395,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/order-actions.js"></script>
 </body>
 </html>
