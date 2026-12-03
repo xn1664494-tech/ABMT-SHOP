@@ -105,6 +105,9 @@ const buildOrderSummary = (order, role, isOwner = true) => {
     totalLabel: orderPresentation.formatCurrency(order.total),
     status,
     statusLabel: orderStatus.getStatusLabel(status),
+    shortLabel: orderStatus.ORDER_STATUS_SHORT_LABELS[status] || orderStatus.getStatusLabel(status),
+    returnBadgeLabel: orderStatus.getReturnStatusLabel(order),
+    returnBadgeClass: order.returnRequest ? orderStatus.getReturnStatusClass(order) : '',
     statusClass: orderStatus.getStatusClass(status),
     paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
     canCancel: canCancelOrder({ actorRole: role, isOwner, from: status }),
@@ -163,6 +166,7 @@ const buildOrderDetail = (order, role, isOwner) => {
     paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
     paymentMethodLabel: orderPresentation.getPaymentMethodLabel(order.paymentMethod),
     items: (order.items || []).map((item) => ({
+      productId: String(item.product || ''),
       name: item.name || 'Sản phẩm',
       image: item.image || '',
       sku: item.sku || '-',
@@ -212,6 +216,14 @@ const buildOrderDetail = (order, role, isOwner) => {
           statusLabel: orderPresentation.getReturnRequestStatusLabel(
             order.returnRequest.status,
           ),
+          displayLabel: orderStatus.getReturnStatusLabel(order),
+          reasonCode: order.returnRequest.reasonCode || 'other',
+          reasonLabel: orderStatus.RETURN_REASON_LABELS[order.returnRequest.reasonCode] || 'Lý do khác',
+          trackingCode: (order.returnRequest.dropoff && order.returnRequest.dropoff.trackingCode)
+            || (order.returnRequest.pickup && order.returnRequest.pickup.trackingCode)
+            || '',
+          timeline: Array.isArray(order.returnRequest.timeline) ? order.returnRequest.timeline : [],
+          shipDeadlineAtLabel: orderPresentation.formatDate(order.returnRequest.shipDeadlineAt),
           requestedAtLabel: orderPresentation.formatDate(
             order.returnRequest.requestedAt,
           ),
@@ -225,6 +237,10 @@ const buildOrderDetail = (order, role, isOwner) => {
     returnExpired: returnEligibility.expired,
     returnPending: returnEligibility.pending,
     returnWindowDays: RETURN_WINDOW_DAYS,
+    returnWindowDaysLeft: returnEligibility.canRequest
+      ? Math.max(0, Math.ceil((new Date(orderStatus.getReturnWindowStart(order)).getTime()
+        + RETURN_WINDOW_DAYS * 86400000 - Date.now()) / 86400000))
+      : null,
   };
 };
 

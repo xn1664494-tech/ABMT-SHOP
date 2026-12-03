@@ -83,12 +83,34 @@ const returnOrderSchema = z
   })
   .strict('Chỉ được gửi action, note');
 
+/**
+ * PATCH /api/admin/orders/:code/return/process - payload theo từng action.
+ */
+const adminReturnProcessSchema = z
+  .object({
+    action: z.enum([
+      'approve', 'reject', 'confirm_pickup', 'mark_shipping',
+      'receive', 'refund', 'reject_after_inspection',
+    ], { error: 'Hành động không hợp lệ' }),
+    note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
+    date: z.string().max(40).optional(),
+    address: z.string().max(300).optional(),
+    carrier: z.string().max(120).optional(),
+    trackingCode: z.string().max(120).optional(),
+    result: z.enum(['ok', 'damaged', 'wrong_item']).optional(),
+    restock: z.boolean().optional(),
+    amount: z.number().min(0).optional(),
+    force: z.boolean().optional(),
+  })
+  .strict('Payload không hợp lệ cho hành động hoàn trả');
+
 module.exports = {
   ADMIN_ORDER_TARGET_STATUSES,
   updateOrderStatusSchema,
   confirmOrderSchema,
   shipOrderSchema,
   cancelOrderSchema,
-  simulateDeliverySchema,
   returnOrderSchema,
+  adminReturnProcessSchema,
+  simulateDeliverySchema,
 };

@@ -27,6 +27,7 @@ const {
   cancelOrderSchema,
   simulateDeliverySchema,
   returnOrderSchema,
+  adminReturnProcessSchema,
 } = require('../validators/adminOrderValidator');
 const ErrorResponse = require('../utils/appError');
 const AuditLogController = require('../controllers/auditLogController');
@@ -256,6 +257,105 @@ router.patch(
   csrfProtection,
   validate(returnOrderSchema),
   AdminOrderController.resolveReturn,
+);
+
+/**
+ * PATCH /api/admin/orders/:code/return/process - Tiến trình hoàn trả mở rộng.
+ * action: approve|reject|confirm_pickup|mark_shipping|receive|refund|reject_after_inspection
+ */
+router.patch(
+  '/orders/:code/return/process',
+  authenticate,
+  requireSection('orders'),
+  csrfProtection,
+  validate(adminReturnProcessSchema),
+  asyncHandler(async (req, res, next) => {
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.adminAction(req.params.code, {
+        ...(req.body || {}),
+        actorId: req.user._id || req.user.id,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Cập nhật hoàn trả thành công',
+        data: {
+          id: String(updated._id),
+          code: updated.code,
+          status: updated.status,
+          returnRequest: updated.returnRequest,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }),
+);
+
+/**
+ * GET /api/admin/returns - Danh sách đơn có returnRequest kèm đếm theo trạng thái.
+ * Query: status, q, page, limit.
+ */
+router.get(
+  '/returns',
+  authenticate,
+  requireSection('orders'),
+  asyncHandler(async (req, res, next) => {
+    const Order = require('../model/Order');
+    const { normalizeReturnStatus, RETURN_STATUS_LABELS } = require('../utils/orderStatus');
+    const q = (name) => {
+      const value = req.query ? req.query[name] : undefined;
+      return Array.isArray(value) ? String(value[0] || '') : String(value || '');
+    };
+    const status = q('status');
+    const keyword = q('q').trim();
+    const page = Math.max(1, parseInt(q('page'), 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(q('limit'), 10) || 20));
+
+    const filter = { returnRequest: { $ne: null } };
+    if (status) filter['returnRequest.status'] = status;
+    if (keyword) {
+      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ code: regex }, { 'returnRequest.reason': regex }];
+    }
+
+    const [items, total, allWithReturn] = await Promise.all([
+      Order.find(filter)
+        .sort({ updatedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Order.countDocuments(filter),
+      Order.find({ returnRequest: { $ne: null } }).select('returnRequest').lean(),
+    ]);
+
+    const counts = {};
+    Object.keys(RETURN_STATUS_LABELS).forEach((key) => { counts[key] = 0; });
+    allWithReturn.forEach((order) => {
+      const key = normalizeReturnStatus(order);
+      if (key && Object.prototype.hasOwnProperty.call(counts, key)) counts[key] += 1;
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        items: items.map((order) => ({
+          id: String(order._id),
+          code: order.code,
+          status: order.status,
+          returnStatus: normalizeReturnStatus(order),
+          returnStatusLabel: RETURN_STATUS_LABELS[normalizeReturnStatus(order)] || '',
+          reasonCode: order.returnRequest && order.returnRequest.reasonCode,
+          reason: order.returnRequest && order.returnRequest.reason,
+          requestedAt: order.returnRequest && order.returnRequest.requestedAt,
+          shipDeadlineAt: order.returnRequest && order.returnRequest.shipDeadlineAt,
+        })),
+        counts,
+        pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      },
+    });
+  }),
 );
 
 /**

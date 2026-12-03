@@ -2,12 +2,14 @@ const express = require('express');
 const asyncHandler = require('../../utils/asyncHandler');
 const User = require('../../model/User');
 const Order = require('../../model/Order');
+const Product = require('../../model/Products');
 const orderStatus = require('../../utils/orderStatus');
 const { maskPhone } = require('../../utils/maskPhone');
 const { getFlash } = require('../../utils/flash');
 const { getAutoCompleteDays } = require('../../jobs/autoCompleteOrders');
 const {
   ORDER_STATUS_KEYS,
+  buildOrderSummary,
   queryValue,
   escapeRegex,
   countOrdersByStatus,
@@ -80,6 +82,7 @@ router.get('/account', asyncHandler(async (req, res, next) => {
       const currentStatus = order.status || 'pending';
       return {
         ...order,
+        ...buildOrderSummary(order, user.role || 'customer', true),
         statusLabel: orderStatus.getStatusLabel(currentStatus),
         statusClass: orderStatus.getStatusClass(currentStatus),
         canConfirmReceived: currentStatus === 'delivered',
@@ -117,7 +120,13 @@ router.get('/account', asyncHandler(async (req, res, next) => {
     q: keyword,
     pagination,
     statusLabels: orderStatus.ORDER_STATUS_LABELS,
-    tabLabels: { ...orderStatus.ORDER_STATUS_LABELS, delivered: 'Đã giao' },
+    shortLabels: orderStatus.ORDER_STATUS_SHORT_LABELS,
+    tabLabels: {
+      ...orderStatus.ORDER_STATUS_SHORT_LABELS,
+      delivered: 'Đã giao',
+      return_requested: 'Hoàn trả',
+      returned: 'Hoàn trả',
+    },
     statusOrder: orderStatus.ORDER_STATUSES,
     autoCompleteDays: getAutoCompleteDays(),
     phoneVerifyOpen: queryValue(req, 'verify') === '1',
@@ -132,9 +141,18 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
   }
 
   const code = String(req.params.code || '').trim().toUpperCase();
-  const order = code
+  let order = code
     ? await Order.findOne({ code, user: res.locals.currentUser.id }).lean()
     : null;
+
+  if (order && order.returnRequest && order.returnRequest.status === 'approved') {
+    try {
+      const ReturnService = require('../services/ReturnService');
+      order = await ReturnService.applyLazyExpiry(order);
+    } catch (error) {
+      // Lazy expiry không được làm hỏng trang chi tiết đơn.
+    }
+  }
 
   if (!order) {
     return res.status(404).render('error', {
@@ -144,12 +162,31 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
     });
   }
 
+  const detail = buildOrderDetail(order, res.locals.currentUser.role, true);
+  const productIds = [...new Set((order.items || []).map((item) => String(item.product)))];
+  if (Product && typeof Product.find === 'function' && productIds.length) {
+    try {
+      const products = await Product.find({ _id: { $in: productIds } }).select('slug').lean();
+      const slugById = new Map(products.map((p) => [String(p._id), p.slug]));
+      detail.items.forEach((item, index) => {
+        const source = (order.items || [])[index];
+        item.productSlug = source ? (slugById.get(String(source.product)) || '') : '';
+      });
+    } catch (error) {
+      // Product model bị fake trong test: giữ link trống, không ảnh hưởng chi tiết đơn.
+    }
+  }
+
   res.set('Cache-Control', 'no-store');
   res.render('pages/order-detail', {
     title: 'Đơn hàng ' + order.code,
     flash: getFlash(req),
     locals: {
-      order: buildOrderDetail(order, res.locals.currentUser.role, true),
+      order: detail,
+      returnConfig: {
+        shipDeadlineDays: Order.RETURN_SHIP_DEADLINE_DAYS || 3,
+        carriers: Order.RETURN_CARRIERS || [],
+      },
       isOwner: true,
       isAdmin: res.locals.currentUser.role === 'admin',
       autoCompleteDays: getAutoCompleteDays(),

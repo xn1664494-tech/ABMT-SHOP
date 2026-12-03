@@ -185,6 +185,7 @@
                 <span class="acc-panel-link"><%= totalOrders %> đơn</span>
               </div>
 
+              <div class="acc-tabs-wrap">
               <nav class="acc-tabs" aria-label="Lọc đơn hàng theo trạng thái">
                 <a class="acc-tab<%= status === '' ? ' is-active' : '' %>" href="<%= tabHref('') %>" <%= status === '' ? 'aria-current="page"' : '' %>>
                   Tất cả <span class="acc-tab-count"><%= totalOrders %></span>
@@ -195,6 +196,7 @@
                   </a>
                 <% }) %>
               </nav>
+              </div>
 
               <form class="acc-search" method="GET" action="/account" role="search">
                 <input type="hidden" name="tab" value="orders">
@@ -241,18 +243,15 @@
                           <p class="acc-order-code"><%= order.code || '—' %></p>
                           <p class="acc-order-date"><%= fmtDate(order.createdAt) %></p>
                         </div>
-                        <span class="<%= statusClass(order.status) %>" data-order-status-label><%= order.statusLabel || statusLabel(order.status) %></span>
+                        <span class="<%= order.returnBadgeClass || statusClass(order.status) %>" data-order-status-label><%= order.returnBadgeLabel || order.statusLabel || statusLabel(order.status) %></span>
                       </header>
 
                       <div class="acc-order-items">
                         <% shown.forEach(function (item) { %>
                           <div class="acc-order-item">
                             <span class="acc-thumb">
-                              <% if (hasImage(item.image)) { %>
-                                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async">
-                              <% } else { %>
-                                <span class="acc-thumb-fallback" aria-hidden="true"><%= String(item.name || '?').trim().charAt(0).toUpperCase() || '?' %></span>
-                              <% } %>
+                              <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
+                              <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
                             </span>
                             <div class="acc-order-item-main">
                               <p class="acc-order-item-name"><%= item.name || 'Sản phẩm' %></p>

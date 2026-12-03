@@ -245,10 +245,11 @@
     }
   }
 
-  async function requestReturn(code, reason, root) {
+  async function requestReturn(code, reason, reasonCode, root) {
     if (!api()) return;
     var response = await api().post('/api/orders/' + encodeURIComponent(code) + '/return', {
       reason: reason,
+      reasonCode: reasonCode || 'other',
     });
 
     updateBadge(root, 'return_requested');
@@ -327,11 +328,20 @@
       }
       returnDialog.addEventListener('cancel', closeReturnDialog);
 
+      if (window.FormDraft && returnForm) {
+        window.FormDraft.attach(returnForm, { key: 'return-' + (pendingReturnCode || 'detail') });
+      }
+      if (window.FormDraft && form) {
+        window.FormDraft.attach(form, { key: 'cancel-' + (pendingCode || 'detail') });
+      }
+
       if (returnForm) {
         returnForm.addEventListener('submit', async function (event) {
           event.preventDefault();
           if (!pendingReturnCode || !returnReasonInput) return;
           var reason = String(returnReasonInput.value || '').trim();
+          var reasonCodeEl = returnDialog.querySelector('[name="reasonCode"]');
+          var reasonCode = reasonCodeEl ? reasonCodeEl.value : 'other';
           if (!reason) {
             if (returnErrorBox) {
               returnErrorBox.textContent = 'Vui lòng nhập lý do hoàn trả.';
@@ -345,13 +355,26 @@
           if (submitButton) submitButton.disabled = true;
 
           try {
-            await requestReturn(pendingReturnCode, reason, root);
+            await requestReturn(pendingReturnCode, reason, reasonCode, root);
+            if (window.FormDraft) window.FormDraft.clearForm(returnForm);
           } catch (error) {
             handleConflict(error);
             if (submitButton) submitButton.disabled = false;
           }
         });
       }
+    }
+
+    var methodHost = document.querySelector('[data-return-method]');
+    if (methodHost) {
+      methodHost.addEventListener('change', function (event) {
+        if (!event.target || event.target.name !== 'returnMethod') return;
+        var pickupFields = methodHost.querySelector('[data-pickup-fields]');
+        var dropoffFields = methodHost.querySelector('[data-dropoff-fields]');
+        var isPickup = event.target.value === 'pickup';
+        if (pickupFields) pickupFields.hidden = !isPickup;
+        if (dropoffFields) dropoffFields.hidden = isPickup;
+      });
     }
 
     document.addEventListener('click', async function (event) {
@@ -375,6 +398,91 @@
       if (action === 'request-return') {
         event.preventDefault();
         openReturnDialog(code);
+        return;
+      }
+
+      if (action === 'save-return-method') {
+        event.preventDefault();
+        var host = trigger.closest('[data-return-method]') || document;
+        var methodEl = host.querySelector('[name="returnMethod"]:checked');
+        var method = methodEl ? methodEl.value : 'pickup';
+        var body = { method: method };
+        var errBox = host.querySelector('[data-return-method-error]');
+        if (method === 'pickup') {
+          var dateEl = host.querySelector('[data-pickup-date]');
+          if (!dateEl || !dateEl.value) {
+            if (errBox) { errBox.textContent = 'Vui lòng chọn ngày lấy hàng.'; errBox.hidden = false; }
+            return;
+          }
+          body.pickup = {
+            date: dateEl.value,
+            note: (host.querySelector('[data-pickup-note]') || {}).value || '',
+          };
+        } else {
+          var carrier = (host.querySelector('[data-dropoff-carrier]') || {}).value || '';
+          var tracking = String((host.querySelector('[data-dropoff-tracking]') || {}).value || '').trim();
+          if (!tracking) {
+            if (errBox) { errBox.textContent = 'Vui lòng nhập mã vận đơn.'; errBox.hidden = false; }
+            return;
+          }
+          body.dropoff = { carrier: carrier, trackingCode: tracking };
+        }
+        trigger.disabled = true;
+        try {
+          await api().post('/api/orders/' + encodeURIComponent(code) + '/return/method', body);
+          notify('Đã lưu cách gửi hàng hoàn trả', 'success');
+          window.setTimeout(function () { window.location.reload(); }, 400);
+        } catch (error) {
+          if (errBox) { errBox.textContent = friendlyError(error); errBox.hidden = false; }
+          notify(friendlyError(error), 'error');
+          trigger.disabled = false;
+        }
+        return;
+      }
+
+      if (action === 'cancel-return') {
+        event.preventDefault();
+        if (!window.confirm('Bạn có chắc muốn hủy yêu cầu hoàn trả?')) return;
+        trigger.disabled = true;
+        try {
+          await api().delete('/api/orders/' + encodeURIComponent(code) + '/return');
+          notify('Đã hủy yêu cầu hoàn trả', 'success');
+          window.setTimeout(function () { window.location.reload(); }, 400);
+        } catch (error) {
+          notify(friendlyError(error), 'error');
+          trigger.disabled = false;
+        }
+        return;
+      }
+
+      if (trigger.hasAttribute('data-copy-tracking')) {
+        var codeText = trigger.getAttribute('data-code') || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeText).then(function () { notify('Đã sao chép mã vận đơn', 'success'); });
+        }
+        return;
+      }
+
+      if (action === 'buy-again') {
+        event.preventDefault();
+        if (!api()) return;
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.acc-detail-item[data-product-id]'));
+        var added = 0;
+        var skipped = 0;
+        trigger.disabled = true;
+        for (var i = 0; i < rows.length; i += 1) {
+          var productId = rows[i].getAttribute('data-product-id');
+          if (!productId) { skipped += 1; continue; }
+          try {
+            await api().post('/api/cart/items', { product: productId, qty: 1 });
+            added += 1;
+          } catch (error) {
+            skipped += 1;
+          }
+        }
+        notify('Đã thêm ' + added + ' sản phẩm vào giỏ' + (skipped ? '; ' + skipped + ' sản phẩm hết hàng hoặc không thêm được' : ''), skipped ? 'info' : 'success');
+        trigger.disabled = false;
+        window.location.href = '/cart';
         return;
       }
 
