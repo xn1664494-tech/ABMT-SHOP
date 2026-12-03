@@ -4,6 +4,7 @@ const User = require('../../model/User');
 const Cart = require('../../model/Cart');
 const CartService = require('../../services/CartService');
 const { getFlash } = require('../../utils/flash');
+const { maskPhone } = require('../../utils/maskPhone');
 const { isValidObjectId, buildLoginRedirect } = require('./_helpers');
 
 const router = express.Router();
@@ -80,6 +81,15 @@ router.get('/checkout', asyncHandler(async (req, res, next) => {
 
   const paymentMethods = ['cod', 'bank_transfer'];
 
+  const role = res.locals.currentUser.role || 'customer';
+  const requirePhoneVerified = String(process.env.REQUIRE_PHONE_VERIFIED || 'true') !== 'false';
+  const phoneVerified = Boolean(user && user.phoneVerified) || role === 'admin';
+  const phoneMasked = maskPhone((user && user.phone) || null);
+  // Giữ nguyên toàn bộ query của trang thanh toán (kể cả ?item=...) khi quay lại từ /profile.
+  const checkoutNext = typeof req.originalUrl === 'string' && req.originalUrl.startsWith('/')
+    ? req.originalUrl
+    : '/checkout';
+
   const flash = getFlash(req);
   if (cart && cart.mergeAdjusted) {
     flash.push({
@@ -103,7 +113,10 @@ router.get('/checkout', asyncHandler(async (req, res, next) => {
       itemId: selectedItemId || '',
       flash,
     },
-    phoneVerified: Boolean((user && user.phoneVerified) || false),
+    phoneVerified,
+    requirePhoneVerified,
+    phoneMasked,
+    phoneVerifyNext: encodeURIComponent(checkoutNext),
     cartCount: count,
   });
 }));

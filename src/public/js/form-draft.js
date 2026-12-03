@@ -52,6 +52,20 @@
     return data;
   }
 
+  // Thông báo khôi phục nháp dùng chung cho mọi form. Luôn chèn NGOÀI form/form grid
+  // (ngay trước form) để không chiếm một ô lưới và làm lệch bố cục trang.
+  function showRestoredNotice(form, message) {
+    if (!form || !global.document || !form.parentNode) return;
+    var existing = global.document.querySelector('[data-form-draft-restored-for="' + (form.id || '') + '"]');
+    if (existing) return;
+    var notice = global.document.createElement('div');
+    notice.className = 'form-draft-restored';
+    notice.setAttribute('role', 'status');
+    notice.setAttribute('data-form-draft-restored-for', form.id || '');
+    notice.textContent = message || 'Đã khôi phục bản nháp.';
+    form.parentNode.insertBefore(notice, form);
+  }
+
   function fire(element, type) {
     var EventConstructor = global.Event || (global.document && global.document.defaultView && global.document.defaultView.Event);
     if (!EventConstructor) return;
@@ -165,6 +179,7 @@
     var saved = read(store, fullKey);
     if (saved) {
       restore(form, saved);
+      showRestoredNotice(form, 'Đã khôi phục bản nháp.');
       // Thông báo cho các widget (autocomplete địa chỉ...) đồng bộ sau khôi phục.
       fire(form, 'formdraft:restored');
     }
@@ -240,6 +255,7 @@
   }
 
   global.FormDraft = {
+    showRestoredNotice: showRestoredNotice,
     attach: attach,
     clear: clear,
     clearForm: clearForm,
