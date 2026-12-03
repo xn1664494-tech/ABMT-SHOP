@@ -1,6 +1,10 @@
 const Order = require('../model/Order');
 const { cancelOrder } = require('../services/OrderCancellationService');
 const {
+  findCancelledOrdersNeedingRestock,
+  restoreCancelledOrderStock,
+} = require('../services/orderRestockService');
+const {
   AUDIT_ACTIONS,
   TARGET_TYPES,
   buildAuditEvent,
@@ -28,6 +32,31 @@ const overdueFilter = (now) => ({
 const findOverdueOrders = ({ now = new Date(), batchSize = 100 } = {}) =>
   Order.find(overdueFilter(now)).limit(batchSize);
 
+const reconcileCancelledOrders = async ({ batchSize = 50 } = {}) => {
+  const summary = { found: 0, restored: 0, skipped: 0, failed: 0, errors: [] };
+  const orders = await findCancelledOrdersNeedingRestock({ batchSize });
+  summary.found = Array.isArray(orders) ? orders.length : 0;
+
+  for (const order of orders || []) {
+    try {
+      const result = await restoreCancelledOrderStock(order);
+      if (result.skipped) summary.skipped += 1;
+      else summary.restored += 1;
+    } catch (error) {
+      const code = error && error.code ? String(error.code) : 'UNKNOWN';
+      summary.failed += 1;
+      summary.errors.push({
+        orderId: String(order._id),
+        code,
+        message: typeof error.message === 'string' ? error.message.slice(0, 200) : '',
+      });
+      console.error(safeLog(order._id, error));
+    }
+  }
+
+  return summary;
+};
+
 const safeLog = (orderId, error) => {
   const code = error && error.code ? String(error.code) : 'UNKNOWN';
   const message = typeof error.message === 'string' ? error.message.slice(0, 200) : '';
@@ -35,7 +64,14 @@ const safeLog = (orderId, error) => {
 };
 
 async function cancelOverdueOrders({ now = new Date(), batchSize = 100 } = {}) {
-  const summary = { found: 0, cancelled: 0, skipped: 0, failed: 0, errors: [] };
+  const summary = {
+    found: 0,
+    cancelled: 0,
+    skipped: 0,
+    failed: 0,
+    errors: [],
+    reconciled: null,
+  };
 
   const orders = await findOverdueOrders({ now, batchSize });
   summary.found = Array.isArray(orders) ? orders.length : 0;
@@ -83,7 +119,13 @@ async function cancelOverdueOrders({ now = new Date(), batchSize = 100 } = {}) {
     }
   }
 
+  summary.reconciled = await reconcileCancelledOrders();
   return summary;
 }
 
-module.exports = { cancelOverdueOrders, findOverdueOrders, overdueFilter };
+module.exports = {
+  cancelOverdueOrders,
+  findOverdueOrders,
+  overdueFilter,
+  reconcileCancelledOrders,
+};

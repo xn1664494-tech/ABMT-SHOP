@@ -1,7 +1,7 @@
 # T8-4-3 — Bảng đóng góp cuối cùng (commit, PR, test)
 
 **Đề tài:** Xây dựng hệ thống website thương mại điện tử thời trang ABMT Shop  
-**Mã / WBS:** `T8-4-3` / `4.8.12` — `docs/ABMT_Phan_chia_cong_viec.xlsx`, `02_WBS!A96:T96`  
+**Mã / WBS:** `T8-4-3` / `4.8.12` — `docs/ABMT_Phan_chia_cong_viec.xlsx`, `02_WBS!A97:T97`  
 **Công việc:** Lập bảng đóng góp cuối cùng (commit, PR, test) cho từng thành viên  
 **Sản phẩm:** Bảng đóng góp (tài liệu)  
 **Tiêu chí hoàn thành:** Khớp lịch sử Git  

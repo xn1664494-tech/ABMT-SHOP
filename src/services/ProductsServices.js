@@ -129,17 +129,58 @@ async function decrementStock(items) {
  * Caller phải chặn double-restore bằng Order.stockRestoredAt (xem T6-1-3).
  */
 async function restoreStock(items) {
+  const restored = [];
+  const skipped = [];
+
   for (const item of items || []) {
-    if (!Number.isInteger(item.qty) || item.qty <= 0) {
-      throw new ErrorResponse('Số lượng hoàn kho không hợp lệ', 400);
+    if (
+      !isValidObjectId(item.productId) ||
+      !item.variantSku ||
+      !Number.isInteger(item.qty) ||
+      item.qty <= 0
+    ) {
+      skipped.push({ reason: 'invalid_line' });
+      continue;
     }
 
-    await Product.updateOne(
-      { _id: item.productId, 'variants.sku': item.variantSku },
-      { $inc: { 'variants.$.stock': item.qty } }
-    );
+    const key = item.restoreKey ? String(item.restoreKey) : null;
+    const filter = {
+      _id: item.productId,
+      isDeleted: false,
+      'variants.sku': item.variantSku,
+    };
+    const update = { $inc: { 'variants.$.stock': item.qty } };
+
+    if (key) {
+      filter.restockMarkers = { $ne: key };
+      update.$addToSet = { restockMarkers: key };
+    }
+
+    const result = await Product.updateOne(filter, update);
+    if (result.modifiedCount !== 1) {
+      if (key) {
+        const alreadyRestored = await Product.exists({
+          _id: item.productId,
+          'variants.sku': item.variantSku,
+          restockMarkers: key,
+        });
+        if (alreadyRestored) {
+          skipped.push({ key, reason: 'already_restored' });
+          continue;
+        }
+      }
+      skipped.push({
+        productId: String(item.productId),
+        variantSku: String(item.variantSku),
+        reason: 'unavailable',
+      });
+      continue;
+    }
+
+    restored.push(key || `${String(item.productId)}:${String(item.variantSku)}`);
   }
-  return { ok: true };
+
+  return { ok: true, restored, skipped };
 }
 
 module.exports = {

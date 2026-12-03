@@ -9,7 +9,11 @@ process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
-const { installFakeModel } = require('./support/fakeCartModels');
+const {
+  createFakeCartModel,
+  createFakeProductModel,
+  installFakeModel,
+} = require('./support/fakeCartModels');
 
 const fakeUserModel = createFakeUserModel();
 installFakeUserModel(fakeUserModel);
@@ -78,6 +82,11 @@ const fakeOrderModel = {
 };
 
 installFakeModel('../../src/model/Order', fakeOrderModel);
+
+const fakeCartModel = createFakeCartModel();
+const fakeProductModel = createFakeProductModel([]);
+installFakeModel('../../src/model/Cart', fakeCartModel);
+installFakeModel('../../src/model/Products', fakeProductModel);
 
 const request = require('supertest');
 const app = require('../src/app');
@@ -148,6 +157,8 @@ const seedOrder = (overrides = {}) => {
 test.beforeEach(() => {
   fakeUserModel.users.length = 0;
   orders.length = 0;
+  fakeCartModel.carts.length = 0;
+  fakeProductModel.products.length = 0;
 });
 
 test('T6-4-1: guest bi chuyen ve login khi xem danh sach va chi tiet', async () => {

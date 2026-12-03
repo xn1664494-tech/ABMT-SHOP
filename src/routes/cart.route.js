@@ -5,6 +5,8 @@ const Product = require('../model/Products');
 const CartService = require('../services/CartService');
 const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
+const { isValidObjectId } = require('../utils/requestValidation');
+const { toCartItemsResponse } = require('../utils/cartItems');
 const { authenticate } = require('../middleware/authenticate');
 const { csrfProtection } = require('../middleware/csrf');
 
@@ -48,7 +50,7 @@ router.get(
       success: true,
       data: {
         empty: items.length === 0,
-        items,
+        items: toCartItemsResponse(items),
         ...summary,
       },
     });
@@ -67,6 +69,9 @@ router.post(
 
     if (!product || !size || !color) {
       return next(new ErrorResponse('Thiếu thông tin sản phẩm', 400));
+    }
+    if (!isValidObjectId(product)) {
+      return next(new ErrorResponse('Id sản phẩm không hợp lệ', 400));
     }
 
     const productObj = await Product.findById(product);
@@ -138,7 +143,7 @@ router.post(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -153,6 +158,10 @@ router.put(
   asyncHandler(async (req, res, next) => {
     const { qty } = req.body;
     const itemId = req.params.id;
+
+    if (!isValidObjectId(itemId)) {
+      return next(new ErrorResponse('Id dòng giỏ hàng không hợp lệ', 400));
+    }
 
     const qtyNum = parseQty(qty);
     if (!Number.isInteger(qtyNum)) {
@@ -201,7 +210,7 @@ router.put(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -214,6 +223,10 @@ router.delete(
   csrfProtection,
   asyncHandler(async (req, res, next) => {
     const itemId = req.params.id;
+
+    if (!isValidObjectId(itemId)) {
+      return next(new ErrorResponse('Id dòng giỏ hàng không hợp lệ', 400));
+    }
 
     const cart = await resolveCart(req, res, res.locals.currentUser);
     if (!cart) {
@@ -233,7 +246,7 @@ router.delete(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );
@@ -274,7 +287,7 @@ router.post(
 
     return res.status(200).json({
       success: true,
-      data: { items, ...summary },
+      data: { items: toCartItemsResponse(items), ...summary },
     });
   })
 );

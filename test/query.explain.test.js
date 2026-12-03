@@ -256,3 +256,35 @@ test('T7-2-2: product category list dung IXSCAN va khong COLLSCAN', async () => 
 
   assertUsesIndex(explain, 'category_1_isActive_1_isDeleted_1_createdAt_-1__id_-1');
 });
+
+test('T7-2-2: khong con index prefix (isActive, isDeleted)', () => {
+  const indexes = Product.schema.indexes();
+  const hasPrefix = indexes.some(
+    ([fields]) =>
+      Object.keys(fields).length === 2 &&
+      fields.isActive === 1 &&
+      fields.isDeleted === 1,
+  );
+
+  assert.equal(hasPrefix, false);
+  assert.ok(
+    indexes.some(
+      ([fields]) =>
+        fields.isActive === 1 &&
+        fields.isDeleted === 1 &&
+        fields.createdAt === -1 &&
+        fields._id === -1,
+    ),
+    'thieu index compound visibility + sort',
+  );
+});
+
+test('T7-2-2: loc visibility dung compound index va khong SORT', async () => {
+  const explain = await Product.find({ isActive: true, isDeleted: false })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(20)
+    .explain('executionStats');
+
+  assertUsesIndex(explain, 'isActive_1_isDeleted_1_createdAt_-1__id_-1');
+  assert.ok(!stageNames(explain).includes('SORT'));
+});

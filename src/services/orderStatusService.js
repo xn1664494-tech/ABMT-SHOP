@@ -67,7 +67,7 @@ const restoreStockForOrder = async (order, actionLabel = 'hủy đơn') => {
   }));
 
   try {
-    await restoreStock(items);
+    return await restoreCancelledOrderStock(payload);
   } catch (error) {
     console.error(
       `[order-status] hoan kho that bai cho don ${String(order._id)}: ${error.message}`,
@@ -160,7 +160,6 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       by: isValidObjectId(userId) ? userId : null,
       at,
     };
-    $set.stockRestoredAt = at;
 
     // Đơn đã thu tiền thì chỉ đổi trạng thái "đã hoàn tiền", không gọi cổng TT.
     if (order.paymentStatus === 'paid') {
@@ -365,7 +364,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   }
 
   if (targetStatus === 'cancelled') {
-    await restoreStockForOrder(order);
+    await restoreStockForOrder(order, updated);
   }
 
   if (targetStatus === 'returned' && shouldRestoreStock) {

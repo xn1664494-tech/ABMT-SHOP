@@ -13,6 +13,7 @@ async function createOrder({ userId, orderPayload, selectedItemId }) {
 
   let stockDeducted = false;
   let order = null;
+  let shouldCompensate = false;
 
   try {
     await decrementStock(deductions);
@@ -56,15 +57,27 @@ async function createOrder({ userId, orderPayload, selectedItemId }) {
 
     return order;
   } catch (error) {
-    if (order) {
-      await Order.deleteOne({ _id: order._id, status: 'pending' });
-    }
-
-    if (stockDeducted) {
-      await restoreStock(deductions);
-    }
-
+    shouldCompensate = true;
     throw error;
+  } finally {
+    if (shouldCompensate && stockDeducted) {
+      try {
+        if (!order) {
+          await restoreStock(deductions);
+        } else {
+          const deleted = await Order.deleteOne({ _id: order._id, status: 'pending' });
+          if (deleted.deletedCount === 1) {
+            await restoreStock(deductions);
+          } else {
+            console.error(`[checkout] don=${String(order._id)} khong xoa duoc nen khong hoan kho`);
+          }
+        }
+      } catch (cleanupError) {
+        console.error(
+          `[checkout] compensation that bai don=${order ? String(order._id) : 'none'}`,
+        );
+      }
+    }
   }
 }
 

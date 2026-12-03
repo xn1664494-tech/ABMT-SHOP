@@ -16,6 +16,11 @@ process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const app = require('../src/app');
 const { accessCookieOptions, refreshCookieOptions } = require('../src/services/tokenService');
+const {
+  assertSeedAllowed,
+  getDbName,
+  isProductionDbName,
+} = require('../src/utils/seedGuard');
 
 const ROOT = path.join(__dirname, '..');
 const OVERSIZE = 'x'.repeat(110 * 1024); // > 100kb
@@ -98,4 +103,60 @@ test('T7-1-3: cau hinh body limit va xu ly 413 duoc khai bao ro trong ma nguon',
   assert.match(handlerSource, /err\.type === 'entity\.too\.large'/);
   assert.match(handlerSource, /new ErrorResponse\('Payload too large', 413\)/);
   assert.match(limiterSource, /MemoryStore/); // limitation duoc ghi ro, khong nguynhien
+});
+
+test('B#5: seed guard doc dbName tu URI va tu choi database production', () => {
+  assert.equal(
+    getDbName('mongodb+srv://user:pass@cluster.mongodb.net/abmt_shop_dev?retryWrites=true'),
+    'abmt_shop_dev',
+  );
+  assert.equal(isProductionDbName('abmt_shop_prod'), true);
+  assert.equal(isProductionDbName('app-prod'), true);
+  assert.equal(isProductionDbName('abmt_shop_dev'), false);
+
+  assert.throws(
+    () => assertSeedAllowed({ uri: undefined, confirm: 'abmt_shop_dev' }),
+    /Thieu MONGODB_URI/,
+  );
+  assert.throws(
+    () => assertSeedAllowed({ uri: 'mongodb://127.0.0.1:27017/abmt_shop_dev', confirm: '1' }),
+    /SEED_CONFIRM="abmt_shop_dev"/,
+  );
+  assert.throws(
+    () => assertSeedAllowed({ uri: 'mongodb://127.0.0.1:27017/abmt_shop_prod', confirm: 'abmt_shop_prod' }),
+    /Tu choi seed vao database production/,
+  );
+  assert.equal(
+    assertSeedAllowed({ uri: 'mongodb://127.0.0.1:27017/abmt_shop_dev', confirm: 'abmt_shop_dev' }),
+    'abmt_shop_dev',
+  );
+});
+
+test('B#5: seed dev/staff khong hardcode password va dung seed guard', () => {
+  const seedSource = fs.readFileSync(path.join(ROOT, 'scripts', 'seed.js'), 'utf8');
+  const staffSource = fs.readFileSync(path.join(ROOT, 'src', 'scripts', 'seed-staff.js'), 'utf8');
+
+  assert.doesNotMatch(seedSource, /= '(?:admin|hr|pr)\d+'/);
+  assert.doesNotMatch(staffSource, /= '(?:admin|hr|pr)\d+'/);
+  assert.match(seedSource, /assertSeedAllowed/);
+  assert.match(seedSource, /SEED_ADMIN_PASSWORD/);
+  assert.match(staffSource, /assertSeedAllowed/);
+  assert.match(staffSource, /SEED_HR_PASSWORD/);
+  assert.match(staffSource, /SEED_PR_PASSWORD/);
+});
+
+test('B#5: seed categories dung guard va khong log URI', () => {
+  const categoriesSource = fs.readFileSync(path.join(ROOT, 'scripts', 'seedCategories.js'), 'utf8');
+
+  assert.match(categoriesSource, /assertSeedAllowed/);
+  assert.match(categoriesSource, /SEED_CONFIRM/);
+  assert.doesNotMatch(categoriesSource, /console\.(?:log|warn)\([^\n]*MONGODB_URI/);
+});
+
+test('B#5: seed dev dung bien uri va khong in URI', () => {
+  const seedSource = fs.readFileSync(path.join(ROOT, 'scripts', 'seed.js'), 'utf8');
+
+  assert.match(seedSource, /const uri = process\.env\.MONGODB_URI;/);
+  assert.doesNotMatch(seedSource, /maskUri/);
+  assert.doesNotMatch(seedSource, /console\.(?:log|warn)\([^\n]*URI/);
 });
