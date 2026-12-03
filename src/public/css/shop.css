@@ -413,6 +413,8 @@
 .shop .acc-badge--delivered { background: #E7F5EE; color: #2F7A5B; border-color: #BFE3D2; }
 .shop .acc-badge--completed { background: #E7F5EE; color: #2F7A5B; border-color: #BFE3D2; }
 .shop .acc-badge--cancelled { background: #FBECEA; color: #B23B32; border-color: #F0C9C4; }
+.shop .acc-badge--return_requested { background: #FDF3E1; color: #9A6715; border-color: #F0D7A6; }
+.shop .acc-badge--returned { background: #F1EEF8; color: #6B46C1; border-color: #D8CCF0; }
 .shop .acc-badge--default { background: var(--mint); color: var(--accent-deep); border-color: var(--line-strong); }
 .shop .acc-badge--unpaid { background: #FDF3E1; color: #9A6715; border-color: #F0D7A6; }
 .shop .acc-badge--paid { background: #E7F5EE; color: #2F7A5B; border-color: #BFE3D2; }
@@ -945,6 +947,7 @@
 .shop .acc-delivered-banner span { color: var(--ink-soft); font-size: 12.5px; }
 .shop .acc-dialog-message { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
 .shop .acc-dialog-error { margin: 0; font-size: 12.5px; color: var(--danger); }
+.shop .acc-return-expired { font-size: 13px; color: var(--muted); align-self: center; }
 .shop .acc-dialog-error[hidden] { display: none; }
 .shop [data-order-actions].is-hidden { display: none; }
 .shop [data-delivered-banner].is-hidden { display: none; }

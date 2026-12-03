@@ -7,6 +7,8 @@ const ORDER_STATUSES = Object.freeze([
   'shipping',
   'delivered',
   'completed',
+  'return_requested',
+  'returned',
   'cancelled',
 ]);
 
@@ -14,10 +16,20 @@ const ORDER_STATUS_FLOW = Object.freeze({
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['delivered'],
-  delivered: ['completed'],
-  completed: [],
+  // Khách xác nhận nhận hàng hoặc gửi yêu cầu hoàn trả trong thời hạn.
+  delivered: ['completed', 'return_requested'],
+  completed: ['return_requested'],
+  // Admin duyệt -> returned; admin từ chối -> quay lại completed.
+  return_requested: ['returned', 'completed'],
+  returned: [],
   cancelled: [],
 });
+
+/**
+ * Thời hạn yêu cầu hoàn trả (ngày) tính từ lúc giao hàng.
+ * Đặt tại model để service, validator và view dùng chung một nguồn.
+ */
+const RETURN_WINDOW_DAYS = 7;
 
 const PAYMENT_METHODS = Object.freeze(['cod', 'bank_transfer']);
 const PAYMENT_STATUSES = Object.freeze(['unpaid', 'paid', 'refunded']);
@@ -202,6 +214,43 @@ const stockRestoreLineSchema = new mongoose.Schema(
 );
 
 /**
+ * Yêu cầu hoàn trả của khách. Field mặc định null để không phá dữ liệu đơn cũ;
+ * chỉ được ghi khi chuyển sang return_requested.
+ */
+const returnRequestSchema = new mongoose.Schema(
+  {
+    reason: {
+      type: String,
+      required: [true, 'Lý do hoàn trả là bắt buộc'],
+      trim: true,
+      maxlength: [500, 'Lý do hoàn trả tối đa 500 ký tự'],
+    },
+    requestedAt: { type: Date, default: null },
+    requestedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    status: {
+      type: String,
+      enum: {
+        values: ['pending', 'approved', 'rejected'],
+        message: 'Trạng thái yêu cầu hoàn trả không hợp lệ',
+      },
+      default: 'pending',
+    },
+    adminNote: { type: String, trim: true, maxlength: 500, default: '' },
+    resolvedAt: { type: Date, default: null },
+    resolvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+  },
+  { _id: false },
+);
+
+/**
  * Schema đơn hàng theo data dictionary T2-2-1 (orders).
  * Không soft-delete: orders giữ lại để audit.
  */
@@ -307,6 +356,11 @@ const orderSchema = new mongoose.Schema(
       type: cancelSchema,
       default: undefined,
     },
+    returnRequest: {
+      type: returnRequestSchema,
+      default: null,
+      description: 'Yêu cầu hoàn trả gần nhất; null với đơn chưa yêu cầu',
+    },
     stockRestoredAt: {
       type: Date,
       default: null,
@@ -388,6 +442,10 @@ orderSchema.index({ status: 1, paymentStatus: 1, expiresAt: 1 });
 // Job tự hoàn tất đơn delivered + tìm đơn theo completedAt.
 orderSchema.index({ status: 1, completedAt: -1 });
 
+// Lọc yêu cầu hoàn trả theo trạng thái duyệt (đơn cũ returnRequest = null vẫn
+// nằm trong index để truy vấn $ne/$in hoạt động đồng nhất).
+orderSchema.index({ 'returnRequest.status': 1, updatedAt: -1 });
+
 orderSchema.statics.PENDING_TTL_MINUTES =
   Number(process.env.ORDER_PENDING_TTL_MINUTES) || 30;
 
@@ -395,6 +453,7 @@ orderSchema.statics.ORDER_STATUSES = ORDER_STATUSES;
 orderSchema.statics.ORDER_STATUS_FLOW = ORDER_STATUS_FLOW;
 orderSchema.statics.PAYMENT_METHODS = PAYMENT_METHODS;
 orderSchema.statics.PAYMENT_STATUSES = PAYMENT_STATUSES;
+orderSchema.statics.RETURN_WINDOW_DAYS = RETURN_WINDOW_DAYS;
 orderSchema.statics.SHIPPING_FEE = SHIPPING_FEE;
 orderSchema.statics.FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_THRESHOLD;
 orderSchema.statics.calculateShippingFee = calculateShippingFee;

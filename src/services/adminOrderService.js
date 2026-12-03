@@ -77,6 +77,9 @@ const listOrders = async (query = {}) => {
         (sum, item) => sum + (Number(item.qty) || 0),
         0,
       ),
+      returnRequested: Boolean(
+        order.returnRequest && order.returnRequest.status === 'pending',
+      ),
     };
   });
 
@@ -166,6 +169,22 @@ const getOrderByCode = async (code) => {
           atLabel: orderPresentation.formatDate(order.cancel.at),
         }
       : null,
+    returnRequest: order.returnRequest
+      ? {
+          reason: order.returnRequest.reason || '',
+          status: order.returnRequest.status || 'pending',
+          statusLabel: orderPresentation.getReturnRequestStatusLabel(
+            order.returnRequest.status,
+          ),
+          requestedAtLabel: orderPresentation.formatDate(
+            order.returnRequest.requestedAt,
+          ),
+          adminNote: order.returnRequest.adminNote || '',
+          resolvedAtLabel: orderPresentation.formatDate(
+            order.returnRequest.resolvedAt,
+          ),
+        }
+      : null,
     statusHistory: (order.statusHistory || []).map((entry) => ({
       status: entry.status || 'pending',
       statusLabel: orderStatus.getStatusLabel(entry.status),
@@ -186,6 +205,14 @@ const getOrderByCode = async (code) => {
         currentStatus === 'shipping' &&
         (process.env.NODE_ENV !== 'production' ||
           process.env.ALLOW_CARRIER_SIMULATION === 'true'),
+      approveReturn:
+        currentStatus === 'return_requested' &&
+        order.returnRequest &&
+        order.returnRequest.status === 'pending',
+      rejectReturn:
+        currentStatus === 'return_requested' &&
+        order.returnRequest &&
+        order.returnRequest.status === 'pending',
     },
   };
 };

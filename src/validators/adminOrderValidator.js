@@ -66,6 +66,23 @@ const simulateDeliverySchema = z
   })
   .strict('Chỉ được gửi trackingCode');
 
+/**
+ * PATCH /api/admin/orders/:orderId/return
+ * - action=approve: duyệt yêu cầu hoàn trả (note tùy chọn).
+ * - action=reject: từ chối, note là bắt buộc.
+ */
+const returnOrderSchema = z
+  .object({
+    action: z.enum(['approve', 'reject'], {
+      error: 'action phải là approve hoặc reject',
+    }),
+    note: z
+      .string({ error: 'note phải là chuỗi' })
+      .max(500, 'Ghi chú tối đa 500 ký tự')
+      .optional(),
+  })
+  .strict('Chỉ được gửi action, note');
+
 module.exports = {
   ADMIN_ORDER_TARGET_STATUSES,
   updateOrderStatusSchema,
@@ -73,4 +90,5 @@ module.exports = {
   shipOrderSchema,
   cancelOrderSchema,
   simulateDeliverySchema,
+  returnOrderSchema,
 };

@@ -14,6 +14,12 @@ const PAYMENT_METHOD_LABELS = Object.freeze({
   bank_transfer: 'Chuyển khoản ngân hàng',
 });
 
+const RETURN_REQUEST_STATUS_LABELS = Object.freeze({
+  pending: 'Đang chờ duyệt',
+  approved: 'Đã duyệt',
+  rejected: 'Bị từ chối',
+});
+
 const formatCurrency = (value) => `${(Number(value) || 0).toLocaleString('vi-VN')}₫`;
 
 const formatDate = (value) => {
@@ -32,15 +38,20 @@ const getPaymentStatusLabel = (status) =>
 const getPaymentMethodLabel = (method) =>
   PAYMENT_METHOD_LABELS[method] || method || 'Không xác định';
 
+const getReturnRequestStatusLabel = (status) =>
+  RETURN_REQUEST_STATUS_LABELS[status] || status || 'Không xác định';
+
 module.exports = {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_CLASSES,
   PAYMENT_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
+  RETURN_REQUEST_STATUS_LABELS,
   formatCurrency,
   formatDate,
   getStatusLabel,
   getStatusClass,
   getPaymentStatusLabel,
   getPaymentMethodLabel,
+  getReturnRequestStatusLabel,
 };

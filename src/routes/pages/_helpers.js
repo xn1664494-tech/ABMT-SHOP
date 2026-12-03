@@ -58,8 +58,46 @@ const buildLoginRedirect = (req, fallbackPath = '/') => {
   return '/login?next=' + encodeNextTarget(target);
 };
 
+// Fallback 7 nếu model bị fake trong test vẫn giữ đúng hợp đồng thời hạn.
+const RETURN_WINDOW_DAYS = Order.RETURN_WINDOW_DAYS || 7;
+
+/**
+ * Khách còn được gửi yêu cầu hoàn trả không:
+ * - chỉ chủ đơn, trạng thái delivered/completed;
+ * - còn trong RETURN_WINDOW_DAYS kể từ lúc giao (fallback ngày hoàn tất);
+ * - chưa có yêu cầu đang chờ duyệt.
+ */
+const getReturnEligibility = (order, isOwner = true) => {
+  const status = (order && order.status) || 'pending';
+  const base = { status, windowDays: RETURN_WINDOW_DAYS };
+
+  if (!isOwner || !['delivered', 'completed'].includes(status)) {
+    return { ...base, canRequest: false, expired: false, pending: false };
+  }
+
+  const returnRequest = order.returnRequest || null;
+  const pending = Boolean(returnRequest && returnRequest.status === 'pending');
+
+  if (pending) {
+    return { ...base, canRequest: false, expired: false, pending: true };
+  }
+
+  const within = orderStatus.isWithinReturnWindow(order, {
+    days: RETURN_WINDOW_DAYS,
+  });
+
+  return {
+    ...base,
+    canRequest: within,
+    expired: !within,
+    pending: false,
+  };
+};
+
 const buildOrderSummary = (order, role, isOwner = true) => {
   const status = order.status || 'pending';
+  const returnEligibility = getReturnEligibility(order, isOwner);
+
   return {
     id: String(order._id),
     code: order.code || '-',
@@ -68,12 +106,47 @@ const buildOrderSummary = (order, role, isOwner = true) => {
     status,
     statusLabel: orderStatus.getStatusLabel(status),
     statusClass: orderStatus.getStatusClass(status),
+    paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
     canCancel: canCancelOrder({ actorRole: role, isOwner, from: status }),
+    canReturn: returnEligibility.canRequest,
+    returnExpired: returnEligibility.expired,
+    returnPending: returnEligibility.pending,
+    returnWindowDays: RETURN_WINDOW_DAYS,
+    returnStatus:
+      (order.returnRequest && order.returnRequest.status) || null,
+    returnStatusLabel: order.returnRequest
+      ? orderPresentation.getReturnRequestStatusLabel(order.returnRequest.status)
+      : '',
+  };
+};
+
+/**
+ * Thông tin hủy đơn cho view: ai hủy (Khách hàng/Quản trị viên/Hệ thống), lúc
+ * nào, lý do.Ư tiên actorRole ghi trong statusHistory, fallback theo người hủy.
+ */
+const buildCancelInfo = (order) => {
+  if (!order || !order.cancel) return null;
+
+  const historyEntry = (order.statusHistory || [])
+    .slice()
+    .reverse()
+    .find((entry) => entry.status === 'cancelled');
+
+  const actor =
+    (historyEntry && (historyEntry.actorRole || historyEntry.actor)) ||
+    (order.cancel.by ? 'admin' : 'system');
+
+  return {
+    reason: order.cancel.reason || '',
+    atLabel: orderPresentation.formatDate(order.cancel.at),
+    by: actor,
+    byLabel: orderStatus.getActorLabel(actor),
   };
 };
 
 const buildOrderDetail = (order, role, isOwner) => {
   const status = order.status || 'pending';
+  const returnEligibility = getReturnEligibility(order, isOwner);
   const address = order.shippingAddress || {};
   const addressLines = [address.detail, address.ward, address.district, address.province]
     .filter(Boolean)
@@ -131,6 +204,27 @@ const buildOrderDetail = (order, role, isOwner) => {
       isOwner && ['pending', 'confirmed'].includes(status),
     ),
     canConfirmReceived: Boolean(isOwner && status === 'delivered'),
+    cancel: buildCancelInfo(order),
+    returnRequest: order.returnRequest
+      ? {
+          reason: order.returnRequest.reason || '',
+          status: order.returnRequest.status || 'pending',
+          statusLabel: orderPresentation.getReturnRequestStatusLabel(
+            order.returnRequest.status,
+          ),
+          requestedAtLabel: orderPresentation.formatDate(
+            order.returnRequest.requestedAt,
+          ),
+          adminNote: order.returnRequest.adminNote || '',
+          resolvedAtLabel: orderPresentation.formatDate(
+            order.returnRequest.resolvedAt,
+          ),
+        }
+      : null,
+    canReturn: returnEligibility.canRequest,
+    returnExpired: returnEligibility.expired,
+    returnPending: returnEligibility.pending,
+    returnWindowDays: RETURN_WINDOW_DAYS,
   };
 };
 
@@ -166,6 +260,7 @@ module.exports = {
   buildLoginRedirect,
   buildOrderSummary,
   buildOrderDetail,
+  getReturnEligibility,
   ORDER_STATUS_KEYS,
   queryValue,
   escapeRegex,

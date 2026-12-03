@@ -39,12 +39,49 @@
             <% if (actions.simulateDelivery) { %>
               <button type="button" class="adm-btn adm-btn--outline" data-action="simulate-delivery" data-order-code="<%= order.code %>">Giả lập: vận chuyển đã giao</button>
             <% } %>
-            <% if (!actions.confirm && !actions.ship && !actions.cancel && !actions.markPaid && !actions.simulateDelivery) { %>
+            <% if (actions.approveReturn) { %>
+              <button type="button" class="adm-btn" data-action="approve-return" data-order-code="<%= order.code %>">Duyệt hoàn trả</button>
+            <% } %>
+            <% if (actions.rejectReturn) { %>
+              <button type="button" class="adm-btn adm-btn--danger" data-action="reject-return" data-order-code="<%= order.code %>">Từ chối</button>
+            <% } %>
+            <% if (!actions.confirm && !actions.ship && !actions.cancel && !actions.markPaid && !actions.simulateDelivery && !actions.approveReturn && !actions.rejectReturn) { %>
               <p class="adm-empty-item">Không có thao tác nào cho trạng thái hiện tại.</p>
             <% } %>
           </div>
         </div>
       </section>
+
+      <% if (order.returnRequest) { %>
+        <section class="adm-pn" style="margin-top:16px;" aria-labelledby="h-return" data-return-request>
+          <header>
+            <h3 id="h-return">Yêu cầu hoàn trả</h3>
+            <span class="adm-hint" data-return-status="<%= order.returnRequest.status %>"><%= order.returnRequest.statusLabel %></span>
+          </header>
+          <div class="adm-bd">
+            <dl class="adm-dl">
+              <dt>Lý do</dt><dd data-return-reason><%= order.returnRequest.reason || '-' %></dd>
+              <dt>Thời gian gửi</dt><dd data-return-requested-at><%= order.returnRequest.requestedAtLabel || '-' %></dd>
+              <% if (order.returnRequest.status !== 'pending') { %>
+                <dt>Thời gian xử lý</dt><dd data-return-resolved-at><%= order.returnRequest.resolvedAtLabel || '-' %></dd>
+              <% } %>
+              <% if (order.returnRequest.adminNote) { %>
+                <dt>Ghi chú xử lý</dt><dd data-return-admin-note><%= order.returnRequest.adminNote %></dd>
+              <% } %>
+            </dl>
+            <% if (actions.approveReturn || actions.rejectReturn) { %>
+              <div class="adm-row-actions" style="margin-top:12px;">
+                <% if (actions.approveReturn) { %>
+                  <button type="button" class="adm-btn" data-action="approve-return" data-order-code="<%= order.code %>">Duyệt hoàn trả</button>
+                <% } %>
+                <% if (actions.rejectReturn) { %>
+                  <button type="button" class="adm-btn adm-btn--danger" data-action="reject-return" data-order-code="<%= order.code %>">Từ chối</button>
+                <% } %>
+              </div>
+            <% } %>
+          </div>
+        </section>
+      <% } %>
 
       <div class="adm-g3" style="margin-top:16px;">
         <section class="adm-pn" aria-labelledby="h-customer">
@@ -148,6 +185,10 @@
         <label class="adm-field" data-dialog-field="reason" hidden>
           <span class="adm-label">Lý do hủy</span>
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">
+        </label>
+        <label class="adm-field" data-dialog-field="note" hidden>
+          <span class="adm-label">Ghi chú</span>
+          <input class="adm-input" name="note" maxlength="500" placeholder="Nhập ghi chú (bắt buộc khi từ chối)">
         </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
           <span class="adm-label">Đơn vị vận chuyển</span>

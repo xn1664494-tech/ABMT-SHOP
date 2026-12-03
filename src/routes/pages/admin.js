@@ -128,7 +128,13 @@ router.get('/admin/orders', requirePageSection('orders'), asyncHandler(async (re
     },
     ...statusValues.map((status, index) => ({
       value: status,
-      label: orderStatus.getStatusLabel(status),
+      // Chip lọc dùng nhãn ngắn; nhãn đầy đủ vẫn hiển thị trên badge.
+      label:
+        status === 'return_requested'
+          ? 'Hoàn trả'
+          : status === 'returned'
+            ? 'Đã hoàn trả'
+            : orderStatus.getStatusLabel(status),
       count: Number(counts[index]) || 0,
       isActive: activeStatus === status,
     })),

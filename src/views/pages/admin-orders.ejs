@@ -104,6 +104,9 @@
                         <% if (order.status === 'pending' || order.status === 'confirmed') { %>
                           <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-action="cancel-order" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>">Hủy</button>
                         <% } %>
+                        <% if (order.returnRequested) { %>
+                          <a class="adm-btn adm-btn--outline adm-btn--sm" href="/admin/orders/<%= encodeURIComponent(order.code) %>">Xem yêu cầu</a>
+                        <% } %>
                       </div>
                     </td>
                   </tr>
@@ -133,6 +136,10 @@
         <label class="adm-field" data-dialog-field="reason" hidden>
           <span class="adm-label">Lý do hủy</span>
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">
+        </label>
+        <label class="adm-field" data-dialog-field="note" hidden>
+          <span class="adm-label">Ghi chú</span>
+          <input class="adm-input" name="note" maxlength="500" placeholder="Nhập ghi chú (bắt buộc khi từ chối)">
         </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
           <span class="adm-label">Đơn vị vận chuyển</span>

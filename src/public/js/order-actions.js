@@ -4,6 +4,28 @@
   var STATUS_LABELS = {
     cancelled: 'Đã hủy',
     completed: 'Hoàn tất',
+    return_requested: 'Chờ duyệt hoàn trả',
+    returned: 'Đã hoàn trả',
+  };
+
+  var RETURN_STATUS_LABELS = {
+    pending: 'Đang chờ duyệt',
+    approved: 'Đã duyệt',
+    rejected: 'Bị từ chối',
+  };
+
+  var STATUS_BADGE_CLASSES = {
+    cancelled: 'badge-danger',
+    completed: 'badge-soft',
+    return_requested: 'badge-outline',
+    returned: 'badge-soft',
+  };
+
+  var CARD_BADGE_CLASSES = {
+    cancelled: 'acc-badge--cancelled',
+    completed: 'acc-badge--completed',
+    return_requested: 'acc-badge--return_requested',
+    returned: 'acc-badge--returned',
   };
 
   var dialog = null;
@@ -11,6 +33,12 @@
   var reasonInput = null;
   var errorBox = null;
   var pendingCode = '';
+
+  var returnDialog = null;
+  var returnForm = null;
+  var returnReasonInput = null;
+  var returnErrorBox = null;
+  var pendingReturnCode = '';
 
   function api() {
     return window.ABMT && window.ABMT.api ? window.ABMT.api : null;
@@ -47,6 +75,15 @@
     if (dialog && typeof dialog.close === 'function') dialog.close();
   }
 
+  function closeReturnDialog() {
+    pendingReturnCode = '';
+    if (returnErrorBox) {
+      returnErrorBox.hidden = true;
+      returnErrorBox.textContent = '';
+    }
+    if (returnDialog && typeof returnDialog.close === 'function') returnDialog.close();
+  }
+
   function openCancelDialog(code) {
     if (!dialog || !code) return;
     pendingCode = code;
@@ -60,6 +97,19 @@
     if (reasonInput) reasonInput.focus();
   }
 
+  function openReturnDialog(code) {
+    if (!returnDialog || !code) return;
+    pendingReturnCode = code;
+    if (returnReasonInput) returnReasonInput.value = '';
+    if (returnErrorBox) {
+      returnErrorBox.hidden = true;
+      returnErrorBox.textContent = '';
+    }
+    if (typeof returnDialog.showModal === 'function') returnDialog.showModal();
+    else returnDialog.setAttribute('open', '');
+    if (returnReasonInput) returnReasonInput.focus();
+  }
+
   function updateBadge(root, status) {
     if (!root) return;
     var label = STATUS_LABELS[status] || status;
@@ -68,9 +118,9 @@
     badge.textContent = label;
     var isCard = badge.hasAttribute('data-order-status-label');
     if (isCard) {
-      badge.className = 'acc-badge acc-badge--' + (status === 'cancelled' ? 'cancelled' : 'completed');
+      badge.className = 'acc-badge ' + (CARD_BADGE_CLASSES[status] || 'acc-badge--completed');
     } else {
-      badge.className = 'badge ' + (status === 'cancelled' ? 'badge-danger' : 'badge-soft');
+      badge.className = 'badge ' + (STATUS_BADGE_CLASSES[status] || 'badge-soft');
     }
     badge.setAttribute('data-status-label', status);
   }
@@ -78,10 +128,17 @@
   function applySuccess(root, status, completedAtLabel) {
     updateBadge(root, status);
 
-    var buttons = (root || document).querySelectorAll('[data-action="cancel-order"], [data-action="confirm-received"]');
+    var buttons = (root || document).querySelectorAll(
+      '[data-action="cancel-order"], [data-action="confirm-received"], [data-action="request-return"]',
+    );
     Array.prototype.forEach.call(buttons, function (button) {
       button.remove();
     });
+
+    var expiredNote = document.querySelector('[data-return-expired-note]');
+    if (expiredNote && status !== 'delivered' && status !== 'completed') {
+      expiredNote.remove();
+    }
 
     var banner = document.querySelector('[data-delivered-banner]');
     if (banner) banner.classList.add('is-hidden');
@@ -142,6 +199,76 @@
     return response;
   }
 
+  /**
+   * Vẽ khối "Yêu cầu hoàn trả" sau khi gửi yêu cầu thành công (cập nhật UI
+   * ngay, không cần reload).
+   */
+  function renderReturnRequest(reason, requestedAt) {
+    var panels = document.querySelectorAll('[data-return-info]');
+    var existing = panels.length ? panels[0] : null;
+
+    if (!existing) {
+      var section = document.createElement('section');
+      section.className = 'acc-panel';
+      section.setAttribute('data-return-info', '');
+      section.innerHTML =
+        '<div class="acc-panel-head">'
+        + '<h2 class="acc-panel-title">Yêu cầu hoàn trả</h2>'
+        + '<span class="badge badge-outline" data-return-badge data-return-status="pending"></span>'
+        + '</div>'
+        + '<div class="acc-info-list">'
+        + '<div class="acc-info-row"><span class="acc-info-label">Lý do</span>'
+        + '<span class="acc-info-value" data-return-reason></span></div>'
+        + '<div class="acc-info-row"><span class="acc-info-label">Thời gian gửi</span>'
+        + '<span class="acc-info-value" data-return-requested-at></span></div>'
+        + '</div>';
+
+      var column = document.querySelector('.acc-detail-col:last-child');
+      if (column) column.appendChild(section);
+      else document.querySelector('.acc-detail-grid').appendChild(section);
+      existing = section;
+    }
+
+    var badge = existing.querySelector('[data-return-badge]');
+    if (badge) {
+      badge.textContent = RETURN_STATUS_LABELS.pending;
+      badge.setAttribute('data-return-status', 'pending');
+    }
+    var reasonNode = existing.querySelector('[data-return-reason]');
+    if (reasonNode) reasonNode.textContent = reason;
+    var atNode = existing.querySelector('[data-return-requested-at]');
+    if (atNode) {
+      var date = requestedAt ? new Date(requestedAt) : new Date();
+      atNode.textContent = isNaN(date.getTime())
+        ? '—'
+        : date.toLocaleString('vi-VN');
+    }
+  }
+
+  async function requestReturn(code, reason, root) {
+    if (!api()) return;
+    var response = await api().post('/api/orders/' + encodeURIComponent(code) + '/return', {
+      reason: reason,
+    });
+
+    updateBadge(root, 'return_requested');
+
+    var buttons = (root || document).querySelectorAll('[data-action="request-return"]');
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.remove();
+    });
+
+    var expiredNote = document.querySelector('[data-return-expired-note]');
+    if (expiredNote) expiredNote.remove();
+
+    var data = (response && response.data) || {};
+    renderReturnRequest(reason, (data.returnRequest && data.returnRequest.requestedAt) || null);
+
+    closeReturnDialog();
+    notify('Yêu cầu hoàn trả đã được gửi', 'success');
+    return response;
+  }
+
   function ready(fn) {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', fn);
@@ -188,6 +315,45 @@
       }
     }
 
+    returnDialog = document.getElementById('returnOrderDialog');
+    if (returnDialog) {
+      returnForm = document.getElementById('returnOrderForm') || returnDialog.querySelector('form');
+      returnReasonInput = returnDialog.querySelector('[name="reason"]');
+      returnErrorBox = returnDialog.querySelector('[data-return-error]');
+
+      var returnCloseButton = returnDialog.querySelector('[data-return-dialog-close]');
+      if (returnCloseButton) {
+        returnCloseButton.addEventListener('click', closeReturnDialog);
+      }
+      returnDialog.addEventListener('cancel', closeReturnDialog);
+
+      if (returnForm) {
+        returnForm.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          if (!pendingReturnCode || !returnReasonInput) return;
+          var reason = String(returnReasonInput.value || '').trim();
+          if (!reason) {
+            if (returnErrorBox) {
+              returnErrorBox.textContent = 'Vui lòng nhập lý do hoàn trả.';
+              returnErrorBox.hidden = false;
+            }
+            return;
+          }
+
+          var root = document;
+          var submitButton = returnForm.querySelector('button[type="submit"]');
+          if (submitButton) submitButton.disabled = true;
+
+          try {
+            await requestReturn(pendingReturnCode, reason, root);
+          } catch (error) {
+            handleConflict(error);
+            if (submitButton) submitButton.disabled = false;
+          }
+        });
+      }
+    }
+
     document.addEventListener('click', async function (event) {
       var trigger = event.target.closest('[data-action]');
       if (!trigger) return;
@@ -203,6 +369,12 @@
       if (action === 'cancel-order') {
         event.preventDefault();
         openCancelDialog(code);
+        return;
+      }
+
+      if (action === 'request-return') {
+        event.preventDefault();
+        openReturnDialog(code);
         return;
       }
 

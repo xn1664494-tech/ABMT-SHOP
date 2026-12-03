@@ -7,6 +7,9 @@ const AUDIT_ACTIONS = Object.freeze({
   ADMIN_USER_STATUS_CHANGED: 'admin.user.status.changed',
   ADMIN_STAFF_CREATED: 'admin.staff.created',
   ADMIN_ORDER_STATUS_CHANGED: 'admin.order.status.changed',
+  ADMIN_ORDER_RETURN_APPROVED: 'admin.order.return.approved',
+  ADMIN_ORDER_RETURN_REJECTED: 'admin.order.return.rejected',
+  CUSTOMER_ORDER_RETURN_REQUESTED: 'customer.order.return.requested',
   SYSTEM_ORDER_EXPIRED: 'system.order.expired',
 });
 
