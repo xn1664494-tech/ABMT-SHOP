@@ -4,6 +4,8 @@ const ORDER_STATUSES = Object.freeze([
   'shipping',
   'delivered',
   'completed',
+  'return_requested',
+  'returned',
   'cancelled',
 ]);
 
@@ -13,6 +15,8 @@ const ORDER_STATUS_LABELS = Object.freeze({
   shipping: 'Đang giao',
   delivered: 'Đã giao - chờ bạn xác nhận',
   completed: 'Hoàn tất',
+  return_requested: 'Chờ duyệt hoàn trả',
+  returned: 'Đã hoàn trả',
   cancelled: 'Đã hủy',
 });
 
@@ -22,6 +26,8 @@ const ORDER_STATUS_CLASSES = Object.freeze({
   shipping: 'badge-outline',
   delivered: 'badge-soft',
   completed: 'badge-soft',
+  return_requested: 'badge-outline',
+  returned: 'badge-soft',
   cancelled: 'badge-danger',
 });
 
@@ -42,6 +48,42 @@ const getStatusClass = (status) =>
 
 const getActorLabel = (actor) => ACTOR_LABELS[actor] || actor || '';
 
+/**
+ * Mốc bắt đầu tính thời hạn hoàn trả: ưu tiên lúc giao hàng, fallback ngày
+ * hoàn tất và thời điểm cập nhật cuối cho đơn legacy thiếu mốc giao.
+ */
+const getReturnWindowStart = (order) => {
+  if (!order) return null;
+
+  const candidates = [
+    order.shipment && order.shipment.deliveredAt,
+    order.completedAt,
+    order.updatedAt,
+  ];
+
+  for (const value of candidates) {
+    if (!value) continue;
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+
+  return null;
+};
+
+/**
+ * Còn trong thời hạn hoàn trả hay không.
+ * days bắt buộc truyền vào (Order.RETURN_WINDOW_DAYS) để không có hằng số trùng.
+ */
+const isWithinReturnWindow = (order, { now = new Date(), days } = {}) => {
+  const start = getReturnWindowStart(order);
+  const windowDays = Number(days);
+
+  if (!start || !Number.isFinite(windowDays) || windowDays <= 0) return false;
+
+  const deadline = start.getTime() + windowDays * 24 * 60 * 60 * 1000;
+  return now.getTime() <= deadline;
+};
+
 module.exports = {
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
@@ -52,4 +94,6 @@ module.exports = {
   getStatusLabel,
   getStatusClass,
   getActorLabel,
+  getReturnWindowStart,
+  isWithinReturnWindow,
 };

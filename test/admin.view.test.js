@@ -82,6 +82,20 @@ const orderRows = [
     status: 'shipping',
     createdAt: new Date('2026-02-02T00:00:00.000Z'),
   },
+  {
+    _id: new Types.ObjectId().toString(),
+    code: 'DH-003',
+    user: new Types.ObjectId().toString(),
+    total: 150000,
+    status: 'return_requested',
+    createdAt: new Date('2026-02-03T00:00:00.000Z'),
+    paymentStatus: 'paid',
+    returnRequest: {
+      reason: 'Sản phẩm bị lỗi',
+      requestedAt: new Date('2026-02-04T00:00:00.000Z'),
+      status: 'pending',
+    },
+  },
 ];
 
 const createOrderQuery = (input, single = false) => {
@@ -121,12 +135,24 @@ const STATUS_FLOW = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['delivered'],
-  delivered: [],
+  delivered: ['completed', 'return_requested'],
+  completed: ['return_requested'],
+  return_requested: ['returned', 'completed'],
+  returned: [],
   cancelled: [],
 };
 
 const fakeOrderModel = {
-  ORDER_STATUSES: ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'],
+  ORDER_STATUSES: [
+    'pending',
+    'confirmed',
+    'shipping',
+    'delivered',
+    'completed',
+    'return_requested',
+    'returned',
+    'cancelled',
+  ],
   ORDER_STATUS_FLOW: STATUS_FLOW,
   canTransition(from, to) {
     return (STATUS_FLOW[from] || []).includes(to);
@@ -264,6 +290,43 @@ test('trang don hang loc theo trang thai va hien nut huy hop le', async () => {
   assert.doesNotMatch(res.text, /DH-002/);
   assert.match(res.text, /data-action="cancel-order"/);
   assert.match(res.text, /Chờ xác nhận/);
+});
+
+test('chip hoan tra co va don return_requested hien nut Xem yeu cau', async () => {
+  const res = await request(app).get('/admin/orders').set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  // Chip lọc mới cho yêu cầu hoàn trả.
+  assert.match(res.text, /status=return_requested"[\s\S]{0,80}?>Hoàn trả</);
+  assert.match(res.text, /status=returned"[\s\S]{0,80}?>Đã hoàn trả</);
+
+  const filtered = await request(app)
+    .get('/admin/orders?status=return_requested')
+    .set('Cookie', adminCookie);
+
+  assert.equal(filtered.status, 200);
+  assert.match(filtered.text, /DH-003/);
+  assert.doesNotMatch(filtered.text, /DH-001/);
+  assert.match(filtered.text, /Chờ duyệt hoàn trả/);
+  assert.match(filtered.text, /Xem yêu cầu/);
+  assert.match(
+    filtered.text,
+    /href="\/admin\/orders\/DH-003"[^>]*>Xem yêu cầu</,
+  );
+});
+
+test('chi tiet don return_requested hien khoi yeu cau va 2 nut duyet/tu choi', async () => {
+  const res = await request(app)
+    .get('/admin/orders/DH-003')
+    .set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Yêu cầu hoàn trả/);
+  assert.match(res.text, /Sản phẩm bị lỗi/);
+  assert.match(res.text, /data-action="approve-return"/);
+  assert.match(res.text, /data-action="reject-return"/);
+  assert.match(res.text, /Duyệt hoàn trả/);
+  assert.match(res.text, /data-dialog-field="note"/);
 });
 
 test('trang tai khoan hien ket qua tim kiem va selector quyen', async () => {

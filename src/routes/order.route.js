@@ -14,6 +14,12 @@ const addressService = require('../services/addressService');
 const { createOrder } = require('../services/CheckoutService');
 const { ORDER_SUMMARY_FIELDS } = require('../utils/orderFields');
 const { transition } = require('../services/orderStatusService');
+const {
+  AUDIT_ACTIONS,
+  TARGET_TYPES,
+  buildAuditEvent,
+  publishAuditEvent,
+} = require('../services/auditEvent');
 
 const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted';
 
@@ -226,7 +232,7 @@ router.post(
 
 /**
  * POST /api/orders/:code/cancel - Khách chủ đơn hủy khi pending (yêu cầu đăng nhập + CSRF)
- * Body: { reason? }
+ * Body: { reason } - lý do là bắt buộc (bắt buộc cả hai phía)
  */
 router.post(
   '/:code/cancel',
@@ -244,9 +250,16 @@ router.post(
     }
 
     const body = req.body || {};
-    const reason = body.reason != null
-      ? String(body.reason).slice(0, 500)
-      : (body.note != null ? String(body.note).slice(0, 500) : '');
+    const reason = (body.reason != null
+      ? String(body.reason)
+      : (body.note != null ? String(body.note) : '')
+    ).trim().slice(0, 500);
+
+    if (!reason) {
+      const err = new ErrorResponse('Vui lòng nhập lý do hủy đơn', 400);
+      err.code = 'ORDER_CANCEL_REASON_REQUIRED';
+      return next(err);
+    }
 
     const cancelled = await transition(order._id, 'cancelled', {
       actor: 'customer',
@@ -264,6 +277,65 @@ router.post(
         status: cancelled.status,
         stockRestoredAt: cancelled.stockRestoredAt,
         cancel: cancelled.cancel,
+      },
+    });
+  })
+);
+
+/**
+ * POST /api/orders/:code/return - Khách chủ đơn gửi yêu cầu hoàn trả
+ * (delivered/completed trong thời hạn RETURN_WINDOW_DAYS, yêu cầu đăng nhập + CSRF)
+ * Body: { reason } - lý do bắt buộc, tối đa 500 ký tự
+ */
+router.post(
+  '/:code/return',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const order = await findOrderByIdOrCode(req.params.code);
+    if (!order) {
+      return next(new ErrorResponse('Đơn hàng không tồn tại', 404));
+    }
+
+    if (String(order.user) !== String(userId)) {
+      return next(new ErrorResponse('Không có quyền yêu cầu hoàn trả đơn này', 403));
+    }
+
+    const reason = String((req.body || {}).reason || '').trim().slice(0, 500);
+    if (!reason) {
+      const err = new ErrorResponse('Vui lòng nhập lý do hoàn trả', 400);
+      err.code = 'ORDER_RETURN_REASON_REQUIRED';
+      return next(err);
+    }
+
+    const updated = await transition(order._id, 'return_requested', {
+      actor: 'customer',
+      userId,
+      note: reason,
+      extra: { reason },
+    });
+
+    await publishAuditEvent(
+      buildAuditEvent({
+        actorId: userId,
+        actorRole: 'customer',
+        action: AUDIT_ACTIONS.CUSTOMER_ORDER_RETURN_REQUESTED,
+        targetType: TARGET_TYPES.ORDER,
+        targetId: String(order._id),
+        before: { status: order.status },
+        after: { status: updated.status },
+      }),
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Yêu cầu hoàn trả đã được gửi',
+      data: {
+        id: String(updated._id),
+        code: updated.code,
+        status: updated.status,
+        returnRequest: updated.returnRequest,
       },
     });
   })
@@ -338,6 +410,7 @@ router.get(
           total: o.total,
           status: o.status,
           paymentStatus: o.paymentStatus,
+          returnRequest: o.returnRequest || null,
         })),
         pagination: {
           page,
@@ -384,6 +457,8 @@ router.get(
         paymentStatus: order.paymentStatus,
         status: order.status,
         statusHistory: order.statusHistory,
+        cancel: order.cancel || null,
+        returnRequest: order.returnRequest || null,
         subtotal: order.subtotal,
         shippingFee: order.shippingFee,
         discount: order.discount,

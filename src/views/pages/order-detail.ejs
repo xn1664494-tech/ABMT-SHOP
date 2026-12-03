@@ -191,6 +191,59 @@
               </div>
             </dl>
           </section>
+
+          <% if (order.cancel) { %>
+            <section class="acc-panel" aria-labelledby="acc-cancel-title" data-cancel-info>
+              <div class="acc-panel-head">
+                <h2 class="acc-panel-title" id="acc-cancel-title">Đơn hàng đã hủy</h2>
+              </div>
+              <div class="acc-info-list">
+                <div class="acc-info-row">
+                  <span class="acc-info-label">Người hủy</span>
+                  <span class="acc-info-value" data-cancel-by><%= order.cancel.byLabel || 'Hệ thống' %></span>
+                </div>
+                <div class="acc-info-row">
+                  <span class="acc-info-label">Thời gian</span>
+                  <span class="acc-info-value" data-cancel-at><%= order.cancel.atLabel || '—' %></span>
+                </div>
+                <div class="acc-info-row">
+                  <span class="acc-info-label">Lý do</span>
+                  <span class="acc-info-value" data-cancel-reason><%= order.cancel.reason || 'Không có lý do' %></span>
+                </div>
+              </div>
+            </section>
+          <% } %>
+
+          <% if (order.returnRequest) { %>
+            <section class="acc-panel" aria-labelledby="acc-return-title" data-return-info>
+              <div class="acc-panel-head">
+                <h2 class="acc-panel-title" id="acc-return-title">Yêu cầu hoàn trả</h2>
+                <span class="badge badge-outline" data-return-badge data-return-status="<%= order.returnRequest.status %>"><%= order.returnRequest.statusLabel %></span>
+              </div>
+              <div class="acc-info-list">
+                <div class="acc-info-row">
+                  <span class="acc-info-label">Lý do</span>
+                  <span class="acc-info-value" data-return-reason><%= order.returnRequest.reason %></span>
+                </div>
+                <div class="acc-info-row">
+                  <span class="acc-info-label">Thời gian gửi</span>
+                  <span class="acc-info-value" data-return-requested-at><%= order.returnRequest.requestedAtLabel || '—' %></span>
+                </div>
+                <% if (order.returnRequest.status !== 'pending') { %>
+                  <div class="acc-info-row">
+                    <span class="acc-info-label">Thời gian xử lý</span>
+                    <span class="acc-info-value" data-return-resolved-at><%= order.returnRequest.resolvedAtLabel || '—' %></span>
+                  </div>
+                <% } %>
+                <% if (order.returnRequest.adminNote) { %>
+                  <div class="acc-info-row">
+                    <span class="acc-info-label">Ghi chú quản trị</span>
+                    <span class="acc-info-value" data-return-admin-note><%= order.returnRequest.adminNote %></span>
+                  </div>
+                <% } %>
+              </div>
+            </section>
+          <% } %>
         </div>
       </div>
 
@@ -207,6 +260,11 @@
       <div class="acc-detail-actions" data-order-actions>
         <% if (order.canCancel || order.canCancelCustomer) { %>
           <button type="button" class="btn btn-danger" data-action="cancel-order" data-order-code="<%= order.code %>">Hủy đơn hàng</button>
+        <% } %>
+        <% if (order.canReturn) { %>
+          <button type="button" class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>">Yêu cầu hoàn trả</button>
+        <% } else if (order.returnExpired && !order.returnPending) { %>
+          <span class="acc-return-expired" data-return-expired-note>Đã quá thời hạn hoàn trả</span>
         <% } %>
         <a class="btn btn-ghost" href="/account?tab=orders">Quay lại danh sách</a>
         <a class="btn btn-primary" href="/catalog">Tiếp tục mua sắm</a>
@@ -227,6 +285,22 @@
       <div class="acc-dialog-actions">
         <button type="button" class="btn btn-ghost" data-cancel-dialog-close>Hủy bỏ</button>
         <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="returnOrderDialog" class="acc-dialog" aria-labelledby="returnOrderDialogTitle">
+    <form id="returnOrderForm" class="acc-dialog-form" novalidate>
+      <h2 class="acc-dialog-title" id="returnOrderDialogTitle">Yêu cầu hoàn trả</h2>
+      <p class="acc-dialog-message">Mô tả lý do hoàn trả. Yêu cầu sẽ được quản trị viên duyệt trước khi áp dụng.</p>
+      <div class="acc-field">
+        <label for="detail-return-order-reason">Lý do hoàn trả</label>
+        <input class="input" type="text" id="detail-return-order-reason" name="reason" maxlength="500" placeholder="VD: Sản phẩm bị lỗi" required>
+      </div>
+      <p class="acc-dialog-error" data-return-error hidden></p>
+      <div class="acc-dialog-actions">
+        <button type="button" class="btn btn-ghost" data-return-dialog-close>Hủy bỏ</button>
+        <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
       </div>
     </form>
   </dialog>

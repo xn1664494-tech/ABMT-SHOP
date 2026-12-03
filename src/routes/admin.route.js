@@ -26,6 +26,7 @@ const {
   shipOrderSchema,
   cancelOrderSchema,
   simulateDeliverySchema,
+  returnOrderSchema,
 } = require('../validators/adminOrderValidator');
 const ErrorResponse = require('../utils/appError');
 const AuditLogController = require('../controllers/auditLogController');
@@ -242,6 +243,19 @@ router.post(
     message: 'Hủy đơn hàng thành công',
   }),
   AdminOrderController.transitionAction,
+);
+
+/**
+ * PATCH /api/admin/orders/:code/return - Duyet/tu choi yeu cau hoan tra.
+ * Body: { action: 'approve'|'reject', note? } - reject bat buoc co note.
+ */
+router.patch(
+  '/orders/:code/return',
+  authenticate,
+  requireSection('orders'),
+  csrfProtection,
+  validate(returnOrderSchema),
+  AdminOrderController.resolveReturn,
 );
 
 /**

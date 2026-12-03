@@ -32,6 +32,24 @@
       message: 'Giả lập đơn vị vận chuyển báo đã giao thành công.',
       fields: [],
     },
+    'approve-return': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return'; },
+      method: 'PATCH',
+      extraBody: { action: 'approve' },
+      title: 'Duyệt yêu cầu hoàn trả',
+      message: 'Duyệt sẽ chuyển đơn sang "Đã hoàn trả", hoàn kho sản phẩm và đánh dấu hoàn tiền (nếu đã thu tiền).',
+      fields: [],
+      successMessage: 'Duyệt yêu cầu hoàn trả thành công',
+    },
+    'reject-return': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return'; },
+      method: 'PATCH',
+      extraBody: { action: 'reject' },
+      title: 'Từ chối yêu cầu hoàn trả',
+      message: 'Nhập lý do từ chối. Đơn sẽ quay lại trạng thái "Hoàn tất".',
+      fields: ['note'],
+      successMessage: 'Từ chối yêu cầu hoàn trả thành công',
+    },
   };
 
   var dialog = null;
@@ -109,13 +127,20 @@
       return;
     }
 
+    body = Object.assign({}, config.extraBody || {}, body);
+
     if (confirmButton.disabled) return;
     confirmButton.disabled = true;
 
     try {
-      await window.ABMT.api.post(config.endpoint(code), body);
+      var method = config.method || 'POST';
+      if (method === 'PATCH') {
+        await window.ABMT.api.patch(config.endpoint(code), body);
+      } else {
+        await window.ABMT.api.post(config.endpoint(code), body);
+      }
       var t = toast();
-      if (t) t.success('Cập nhật đơn hàng thành công');
+      if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
       closeDialog();
       window.location.reload();
     } catch (error) {

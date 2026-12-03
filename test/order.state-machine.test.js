@@ -283,3 +283,81 @@ test('T5-1-2: history co by/note/at, role marker va actorRole trong payload', as
   assert.equal(systemEntry.note, '[role:system]');
   assert.equal(systemEntry.actorRole, 'system');
 });
+
+test('T7-1: customer gui yeu cau hoan tra tu delivered/completed', async () => {
+  for (const from of ['delivered', 'completed']) {
+    const order = setup([makeOrder(from)]);
+    const result = await transition({
+      to: 'return_requested',
+      actorRole: 'customer',
+      actorId: new mongoose.Types.ObjectId(),
+      note: 'Sản phẩm bị lỗi',
+    });
+
+    assert.equal(result.from, from);
+    assert.equal(result.order.status, 'return_requested');
+    assert.equal(ctx.casCalls[0].update.$set.status, 'return_requested');
+    assert.equal(String(order._id), String(result.order._id));
+  }
+});
+
+test('T7-1: admin duoc phep tren state machine, customer/system thi khong', async () => {
+  // transitionOrderStatus chi quyen; chi admin duoc duyet/tu choi yeu cau.
+  const adminOk = setup([makeOrder('return_requested')]);
+  const approved = await transition({
+    to: 'returned',
+    actorRole: 'admin',
+    actorId: new mongoose.Types.ObjectId(),
+  });
+  assert.equal(approved.from, 'return_requested');
+  assert.equal(approved.order.status, 'returned');
+  assert.equal(String(adminOk._id), String(approved.order._id));
+
+  setup([makeOrder('return_requested')]);
+  const rejected = await transition({
+    to: 'completed',
+    actorRole: 'admin',
+    actorId: new mongoose.Types.ObjectId(),
+  });
+  assert.equal(rejected.order.status, 'completed');
+
+  for (const actorRole of ['customer', 'system']) {
+    setup([makeOrder('return_requested')]);
+    await expectError(
+      transition({ to: 'returned', actorRole }),
+      403,
+      'ORDER_FORBIDDEN_ROLE',
+    );
+    assert.equal(ctx.casCalls.length, 0);
+  }
+});
+
+test('T7-1: khong phai owner khong duoc yeu cau hoan tra', async () => {
+  // Flow sai (khong trong ORDER_STATUS_FLOW) -> 409 truoc khi kiem quyen.
+  const invalidFlow = [
+    ['customer', 'pending', 'return_requested'],
+    ['customer', 'shipping', 'return_requested'],
+    ['customer', 'delivered', 'returned'],
+  ];
+
+  for (const [actorRole, from, to] of invalidFlow) {
+    setup([makeOrder(from)]);
+    await expectError(transition({ to, actorRole }), 409, 'ORDER_INVALID_TRANSITION');
+    assert.equal(ctx.casCalls.length, 0, `khong duoc CAS cho ${actorRole} ${from}->${to}`);
+  }
+
+  // Dung flow nhung vai tro khong duoc phep -> 403, khong CAS.
+  const forbidden = [
+    ['system', 'delivered', 'return_requested'],
+    ['admin', 'delivered', 'return_requested'],
+    ['customer', 'return_requested', 'completed'],
+    ['customer', 'return_requested', 'returned'],
+    ['manager', 'delivered', 'return_requested'],
+  ];
+
+  for (const [actorRole, from, to] of forbidden) {
+    setup([makeOrder(from)]);
+    await expectError(transition({ to, actorRole }), 403, 'ORDER_FORBIDDEN_ROLE');
+    assert.equal(ctx.casCalls.length, 0, `khong duoc CAS cho ${actorRole} ${from}->${to}`);
+  }
+});
