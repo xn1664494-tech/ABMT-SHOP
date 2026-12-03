@@ -67,7 +67,7 @@ const restoreStockForOrder = async (order, actionLabel = 'hủy đơn') => {
   }));
 
   try {
-    return await restoreCancelledOrderStock(payload);
+    return await restoreStock(items);
   } catch (error) {
     console.error(
       `[order-status] hoan kho that bai cho don ${String(order._id)}: ${error.message}`,
@@ -364,14 +364,12 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   }
 
   if (targetStatus === 'cancelled') {
-    await restoreStockForOrder(order, updated);
+    await restoreStockForOrder(order);
   }
 
   if (targetStatus === 'returned' && shouldRestoreStock) {
     await restoreStockForOrder(order, 'hoàn trả');
-  }
 
-  if (targetStatus === 'returned' && shouldRestoreStock) {
     // Đơn đã ghi doanh số (completed trước đó) thì ghi ngược lại để doanh thu
     // không còn tính đơn đã hoàn trả; gắn với marker hoàn kho để chỉ trừ một lần.
     const salesStats = require('./salesStatsService');
@@ -388,7 +386,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   }
 
   if (targetStatus === 'completed') {
-    // Đơn đã complete rồi rồi mới bị từ chối hoàn trả thì doanh số đã ghi.
+    // Đơn đã complete rồi mới bị từ chối hoàn trả thì doanh số đã ghi.
     const alreadyRecorded =
       from === 'return_requested' && Boolean(order.completedAt);
 

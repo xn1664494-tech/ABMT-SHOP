@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Order = require('../model/Order');
 const Cart = require('../model/Cart');
@@ -21,6 +22,8 @@ const {
 } = require('../services/auditEvent');
 
 const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted isActive';
+
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 const findOrderByIdOrCode = async (value) => {
   const key = String(value || '').trim();

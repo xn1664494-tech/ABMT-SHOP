@@ -122,7 +122,7 @@ const buildOrderSummary = (order, role, isOwner = true) => {
 
 /**
  * Thông tin hủy đơn cho view: ai hủy (Khách hàng/Quản trị viên/Hệ thống), lúc
- * nào, lý do.Ư tiên actorRole ghi trong statusHistory, fallback theo người hủy.
+ * nào, lý do. Ưu tiên actorRole ghi trong statusHistory, fallback theo người hủy.
  */
 const buildCancelInfo = (order) => {
   if (!order || !order.cancel) return null;
