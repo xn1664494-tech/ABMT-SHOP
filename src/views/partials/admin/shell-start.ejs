@@ -2,6 +2,7 @@
   var adminMenuData = (typeof adminMenu === 'undefined' || !Array.isArray(adminMenu)) ? [] : adminMenu;
   var adminActiveKey = (typeof adminActive === 'undefined' || !adminActive) ? '' : adminActive;
   var adminPendingValue = Number(typeof adminPending !== 'undefined' ? adminPending : 0) || 0;
+  var adminReturnsPendingValue = Number(typeof adminReturnsPending !== 'undefined' ? adminReturnsPending : 0) || 0;
   var shellUser = (typeof adminUser !== 'undefined' && adminUser) ? adminUser : {};
   var shellName = shellUser.name || 'Quản trị viên';
   var shellInitial = String(shellName).trim().charAt(0).toUpperCase() || 'A';
@@ -50,7 +51,7 @@
       <% adminMenuData.forEach(function (group) { %>
         <h2 class="adm-nav-h"><%= group.section %></h2>
         <% group.items.forEach(function (item) { %>
-          <a href="<%= item.href %>"<%= item.key === adminActiveKey ? ' aria-current="page"' : '' %>><svg class="ico"><use href="#<%= item.icon %>"/></svg><%= item.label %><% if (item.badge === 'pending' && adminPendingValue > 0) { %><span class="adm-cnt"><%= adminPendingValue %></span><% } %></a>
+          <a href="<%= item.href %>"<%= item.key === adminActiveKey ? ' aria-current="page"' : '' %>><svg class="ico"><use href="#<%= item.icon %>"/></svg><%= item.label %><% if (item.badge === 'pending' && adminPendingValue > 0) { %><span class="adm-cnt"><%= adminPendingValue %></span><% } %><% if (item.badge === 'returnsPending' && adminReturnsPendingValue > 0) { %><span class="adm-cnt"><%= adminReturnsPendingValue %></span><% } %></a>
         <% }) %>
       <% }) %>
     </nav>

@@ -60,6 +60,7 @@ const listOrders = async (query = {}) => {
       'Khách hàng';
     const phone = (order.shippingAddress && order.shippingAddress.phone) || '';
     const currentStatus = order.status || 'pending';
+    const hasReturn = Boolean(order.returnRequest && order.returnRequest.status);
 
     return {
       id: String(order._id),
@@ -77,9 +78,8 @@ const listOrders = async (query = {}) => {
         (sum, item) => sum + (Number(item.qty) || 0),
         0,
       ),
-      returnRequested: Boolean(
-        order.returnRequest && order.returnRequest.status === 'pending',
-      ),
+      returnRequested: Boolean(order.returnRequest && order.returnRequest.status === 'pending'),
+      hasReturnRequest: hasReturn,
     };
   });
 
@@ -225,4 +225,15 @@ const pendingCount = async () => {
   }
 };
 
-module.exports = { listOrders, getOrderByCode, pendingCount };
+const returnsPendingCount = async () => {
+  try {
+    return await Order.countDocuments({
+      returnRequest: { $ne: null },
+      'returnRequest.status': 'pending',
+    });
+  } catch (error) {
+    return 0;
+  }
+};
+
+module.exports = { listOrders, getOrderByCode, pendingCount, returnsPendingCount };

@@ -6,11 +6,19 @@ const adminMenu = [
     ],
   },
   {
+    section: 'SẢN PHẨM',
+    items: [
+      { key: 'products-list', label: 'Danh sách sản phẩm', href: '/admin/products', icon: 'i-box', section: 'products' },
+      { key: 'products-new', label: 'Thêm sản phẩm', href: '/admin/products/new', icon: 'i-plus', section: 'products' },
+      { key: 'inventory', label: 'Tồn kho', href: '/admin/inventory', icon: 'i-order', section: 'products' },
+      { key: 'categories', label: 'Danh mục', href: '/admin/categories', icon: 'i-box', section: 'categories' },
+    ],
+  },
+  {
     section: 'CỬA HÀNG',
     items: [
-      { key: 'products', label: 'Thêm sản phẩm', href: '/admin/products/new', icon: 'i-plus', section: 'products' },
-      { key: 'categories', label: 'Danh mục', href: '/admin/categories', icon: 'i-box', section: 'categories' },
       { key: 'orders', label: 'Đơn hàng', href: '/admin/orders', icon: 'i-order', section: 'orders', badge: 'pending' },
+      { key: 'returns', label: 'Hoàn trả', href: '/admin/returns', icon: 'i-order', section: 'orders', badge: 'returnsPending' },
       { key: 'store', label: 'Xem cửa hàng', href: '/catalog', icon: 'i-store', section: null },
     ],
   },

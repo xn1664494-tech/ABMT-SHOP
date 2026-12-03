@@ -1,0 +1,171 @@
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Sản phẩm', 'Danh sách'], stylesFile: 'styles-orders' }) %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var rows = Array.isArray(L.rows) ? L.rows : [];
+    var categories = Array.isArray(L.categories) ? L.categories : [];
+    var counts = L.counts || { selling: 0, hidden: 0, deleted: 0 };
+    var tab = L.tab || 'selling';
+    var q = L.q || '';
+    var categoryFilter = L.categoryFilter || '';
+    var stockFilter = L.stockFilter || 'all';
+    var sortBy = L.sortBy || 'newest';
+    var pagination = L.pagination || { page: 1, total: 0, totalPages: 1 };
+    function pageHref(pageNum) {
+      var parts = [];
+      parts.push('tab=' + encodeURIComponent(tab));
+      if (q) parts.push('q=' + encodeURIComponent(q));
+      if (categoryFilter) parts.push('category=' + encodeURIComponent(categoryFilter));
+      if (stockFilter && stockFilter !== 'all') parts.push('stock=' + encodeURIComponent(stockFilter));
+      if (sortBy && sortBy !== 'newest') parts.push('sort=' + encodeURIComponent(sortBy));
+      parts.push('page=' + pageNum);
+      return '/admin/products?' + parts.join('&');
+    }
+  %>
+
+      <div class="adm-ph">
+        <div>
+          <h1>Danh sách sản phẩm</h1>
+          <p class="adm-subtext">Quản lý sản phẩm, ẩn/hiện, xóa mềm và nhân bản</p>
+        </div>
+        <a class="adm-btn" href="/admin/products/new"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg>Thêm sản phẩm</a>
+      </div>
+
+      <section class="adm-pn" aria-label="Bộ lọc sản phẩm">
+        <div class="adm-bd">
+          <form class="adm-filter" method="get" action="/admin/products" id="productFilterForm">
+            <input type="hidden" name="tab" value="<%= tab %>">
+            <label class="adm-field">
+              <span class="adm-label">Tìm tên, slug hoặc SKU</span>
+              <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="Từ khóa..." maxlength="100">
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Danh mục</span>
+              <select class="adm-select" name="category">
+                <option value="">Tất cả</option>
+                <% categories.forEach(function (c) { %>
+                  <option value="<%= String(c._id) %>" <%= String(c._id) === categoryFilter ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Tồn kho</span>
+              <select class="adm-select" name="stock">
+                <option value="all" <%= stockFilter === 'all' ? 'selected' : '' %>>Tất cả</option>
+                <option value="low" <%= stockFilter === 'low' ? 'selected' : '' %>>Sắp hết (≤5)</option>
+                <option value="out" <%= stockFilter === 'out' ? 'selected' : '' %>>Hết hàng</option>
+              </select>
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Sắp xếp</span>
+              <select class="adm-select" name="sort">
+                <option value="newest" <%= sortBy === 'newest' ? 'selected' : '' %>>Mới nhất</option>
+                <option value="name" <%= sortBy === 'name' ? 'selected' : '' %>>Tên A–Z</option>
+                <option value="price_asc" <%= sortBy === 'price_asc' ? 'selected' : '' %>>Giá tăng</option>
+                <option value="price_desc" <%= sortBy === 'price_desc' ? 'selected' : '' %>>Giá giảm</option>
+              </select>
+            </label>
+            <button class="adm-btn" type="submit">Lọc</button>
+            <% if (q || categoryFilter || (stockFilter && stockFilter !== 'all') || (sortBy && sortBy !== 'newest')) { %>
+              <a class="adm-btn adm-btn--ghost" href="/admin/products?tab=<%= tab %>">Xóa lọc</a>
+            <% } %>
+          </form>
+          <nav class="adm-tabs" aria-label="Trạng thái sản phẩm">
+            <a class="adm-tab<%= tab === 'selling' ? ' is-active' : '' %>" href="/admin/products?tab=selling" <%= tab === 'selling' ? 'aria-current="page"' : '' %>>Đang bán <span class="adm-tab-cnt"><%= counts.selling %></span></a>
+            <a class="adm-tab<%= tab === 'hidden' ? ' is-active' : '' %>" href="/admin/products?tab=hidden" <%= tab === 'hidden' ? 'aria-current="page"' : '' %>>Đang ẩn <span class="adm-tab-cnt"><%= counts.hidden %></span></a>
+            <a class="adm-tab<%= tab === 'deleted' ? ' is-active' : '' %>" href="/admin/products?tab=deleted" <%= tab === 'deleted' ? 'aria-current="page"' : '' %>>Đã xóa <span class="adm-tab-cnt"><%= counts.deleted %></span></a>
+          </nav>
+        </div>
+      </section>
+
+      <div class="adm-bulk-bar" id="productBulkBar" hidden>
+        <span id="productBulkCount">0 sản phẩm đã chọn</span>
+        <% if (tab !== 'deleted') { %>
+          <button type="button" class="adm-btn adm-btn--sm" data-bulk-action="show">Hiện</button>
+          <button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-bulk-action="hide">Ẩn</button>
+          <button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-bulk-action="delete">Xóa mềm</button>
+        <% } %>
+        <% if (tab === 'deleted') { %>
+          <button type="button" class="adm-btn adm-btn--sm" data-bulk-action="restore">Khôi phục</button>
+        <% } %>
+      </div>
+
+      <% if (rows.length === 0) { %>
+        <section class="adm-pn" style="margin-top:16px;">
+          <p class="adm-empty-item">Không có sản phẩm nào.</p>
+        </section>
+      <% } else { %>
+        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách sản phẩm">
+          <div class="adm-tw" role="region" tabindex="0">
+            <table class="adm-table adm-table--products">
+              <thead>
+                <tr>
+                  <th style="width:40px;"><input type="checkbox" id="productSelectAll" aria-label="Chọn tất cả"></th>
+                  <th>Ảnh</th>
+                  <th>Tên / Slug</th>
+                  <th>Danh mục</th>
+                  <th class="adm-r">Giá</th>
+                  <th class="adm-r">Tồn kho</th>
+                  <th class="adm-c">Biến thể</th>
+                  <th>Trạng thái</th>
+                  <th class="adm-r">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% rows.forEach(function (p) { %>
+                  <tr data-product-id="<%= p.id %>">
+                    <td><input type="checkbox" class="product-row-check" value="<%= p.id %>" aria-label="Chọn sản phẩm"></td>
+                    <td>
+                      <% if (p.image) { %>
+                        <img src="<%= p.image %>" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);">
+                      <% } else { %>
+                        <span class="adm-s2">Không có ảnh</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <span class="adm-cell-main"><%= p.name %></span>
+                      <span class="adm-s2"><%= p.slug %></span>
+                    </td>
+                    <td><%= p.categoryName %></td>
+                    <td class="adm-r"><%= Number(p.basePrice).toLocaleString('vi-VN') %>₫</td>
+                    <td class="adm-r">
+                      <%= p.totalStock %>
+                      <% if (p.outOfStock) { %><span class="badge badge-danger" style="margin-left:4px;">Hết hàng</span><% } %>
+                      <% if (p.lowStock) { %><span class="badge badge-soft" style="margin-left:4px;">Sắp hết</span><% } %>
+                    </td>
+                    <td class="adm-c"><%= p.variantsCount %></td>
+                    <td>
+                      <% if (p.isDeleted) { %><span class="badge badge-danger">Đã xóa</span><% } else if (p.isActive) { %><span class="badge badge-soft">Đang bán</span><% } else { %><span class="badge">Đang ẩn</span><% } %>
+                    </td>
+                    <td class="adm-r">
+                      <div class="adm-row-actions adm-row-actions--nowrap">
+                        <% if (!p.isDeleted) { %>
+                          <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/products/<%= p.id %>/edit">Sửa</a>
+                          <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-product-action="toggle-active" data-product-id="<%= p.id %>" data-active="<%= p.isActive ? '1' : '0' %>"><%= p.isActive ? 'Ẩn' : 'Hiện' %></button>
+                          <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-product-action="duplicate" data-product-id="<%= p.id %>">Nhân bản</button>
+                          <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-product-action="delete" data-product-id="<%= p.id %>">Xóa</button>
+                        <% } else { %>
+                          <button type="button" class="adm-btn adm-btn--sm" data-product-action="restore" data-product-id="<%= p.id %>">Khôi phục</button>
+                        <% } %>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <% if (pagination.totalPages > 1) { %>
+          <nav class="adm-pagination" aria-label="Phân trang sản phẩm">
+            <% if (pagination.page > 1) { %>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>">‹ Trước</a>
+            <% } %>
+            <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %> (<%= pagination.total %> sản phẩm)</span>
+            <% if (pagination.page < pagination.totalPages) { %>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau ›</a>
+            <% } %>
+          </nav>
+        <% } %>
+      <% } %>
+
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-products.js'] }) %>
