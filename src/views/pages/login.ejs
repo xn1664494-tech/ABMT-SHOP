@@ -38,7 +38,7 @@
           <div id="loginError" class="form-alert" role="alert"<% if (!locals || !locals.error) { %> hidden<% } %>>
             <% if (locals && locals.error) { %><%= locals.error %><% } %>
           </div>
-          <input type="hidden" name="next" value="<%= locals && locals.next ? locals.next : '' %>">
+          <input type="hidden" name="next" value="<%= locals && locals.next ? locals.next : '' %>" data-no-draft>
           <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
         </form>
         <p class="auth-switch">Chưa có tài khoản? <a href="/register">Tạo tài khoản mới</a></p>
@@ -48,6 +48,7 @@
   <%- include('../partials/footer') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/password-toggle.js"></script>
   <script src="/js/login.js"></script>
   <script src="/js/account-switcher.js"></script>

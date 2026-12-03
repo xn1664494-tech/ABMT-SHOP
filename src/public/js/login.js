@@ -25,6 +25,9 @@
     const passwordInput = form.elements.password;
     const loginError = document.getElementById('loginError');
 
+    // Chỉ email được lưu nháp; password và next đã bị FormDraft bỏ qua.
+    if (window.FormDraft) window.FormDraft.attach(form, { key: 'login' });
+
     function getFieldError(input) {
       return input.closest('.field').querySelector('.field-error');
     }
@@ -136,6 +139,7 @@
         password: passwordInput.value,
       })
         .then(function (response) {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           // Đăng nhập thành công (200): không có redirectUrl từ API.
           // Lấy next từ query string, kiểm tra an toàn; hợp lệ → đến next,
           // ngược lại (khách mở /login trực tiếp) → về trang chủ.

@@ -30,3 +30,9 @@ Thumbs.db
 # build output
 dist/
 build/
+
+# user-uploaded product images (keep directory markers)
+src/public/uploads/*
+!src/public/uploads/.gitkeep
+!src/public/uploads/products/
+!src/public/uploads/products/.gitkeep

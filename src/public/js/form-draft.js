@@ -19,13 +19,28 @@
 
   function isUnsafe(element) {
     if (!element || !element.name) return true;
+    if (element.closest && element.closest('[data-no-draft]')) return true;
+    if (element.dataset && 'noDraft' in element.dataset) return true;
+
+    // Cho phép widget chủ động opt-in các trường nhạy cảm nhưng cần khôi phục
+    // (ví dụ số điện thoại đang chờ xác minh). Mặc định vẫn là không lưu.
+    var allowDraft = element.getAttribute && element.getAttribute('data-draft-allow') !== null;
+    if (allowDraft) return false;
+
     var name = String(element.name).toLowerCase();
     if (name === '_csrf' || name === 'csrf' || name.indexOf('csrf') !== -1) return true;
-    if (element.dataset && 'noDraft' in element.dataset) return true;
     var type = String(element.type || '').toLowerCase();
-    if (type === 'password' || type === 'file' || type === 'hidden' && name === 'item') return true;
+    // tel mặc định bị coi là nhạy cảm (OTP hay dùng type=tel); trường SĐT
+    // hợp lệ phải khai báo data-draft-allow.
+    if (type === 'password' || type === 'file' || type === 'tel') return true;
+    if (type === 'hidden' && name === 'item') return true;
     if (element.getAttribute && element.getAttribute('autocomplete') === 'one-time-code') return true;
-    if (element.closest && element.closest('[data-no-draft]')) return true;
+
+    // OTP/token/mã xác minh không bao giờ lưu vào sessionStorage.
+    if (/(^|[-_])(otp|token|secret|password|passcode)([-_]|$)/.test(name)) return true;
+    if (/^otp|otp$/.test(name)) return true;
+    if (/^(code|verification_?code|reset_?code|auth_?code|confirm_?code)$/.test(name)) return true;
+
     return false;
   }
 
@@ -125,7 +140,7 @@
             if (boxes[j].value === value) boxes[j].checked = true;
           }
         });
-        fire(target || boxes[0] || field, 'change');
+        fire(boxes[0] || field, 'change');
         return;
       }
 
@@ -133,6 +148,45 @@
       fire(field, 'input');
       fire(field, 'change');
     });
+  }
+
+  function resetForm(form) {
+    if (!form || typeof form.reset !== 'function') return;
+    form.reset();
+  }
+
+  /**
+   * Hiển thị thông báo khôi phục bản nháp dùng chung cho mọi form.
+   * Nút "Xóa bản nháp" gọi onClear (do attach cung cấp) rồi tự gỡ thông báo.
+   */
+  function showRestoredNotice(form, onClear) {
+    if (!form || !global.document) return null;
+
+    var existing = form.querySelector('[data-formdraft-notice]');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var notice = global.document.createElement('div');
+    notice.className = 'form-draft-notice';
+    notice.setAttribute('data-formdraft-notice', '');
+    notice.setAttribute('role', 'status');
+
+    var text = global.document.createElement('span');
+    text.className = 'form-draft-notice__text';
+    text.textContent = 'Đã khôi phục bản nháp';
+
+    var button = global.document.createElement('button');
+    button.type = 'button';
+    button.className = 'form-draft-notice__clear';
+    button.textContent = 'Xóa bản nháp';
+    button.addEventListener('click', function () {
+      if (typeof onClear === 'function') onClear();
+      if (notice.parentNode) notice.parentNode.removeChild(notice);
+    });
+
+    notice.appendChild(text);
+    notice.appendChild(button);
+    form.insertBefore(notice, form.firstChild);
+    return notice;
   }
 
   function read(store, key) {
@@ -167,6 +221,11 @@
       restore(form, saved);
       // Thông báo cho các widget (autocomplete địa chỉ...) đồng bộ sau khôi phục.
       fire(form, 'formdraft:restored');
+      showRestoredNotice(form, function () {
+        if (store) store.removeItem(fullKey);
+        resetForm(form);
+        fire(form, 'formdraft:cleared');
+      });
     }
 
     function persist() {
@@ -201,6 +260,9 @@
       clear: function () {
         if (store) store.removeItem(fullKey);
       },
+      // Dữ liệu đã khôi phục (null nếu form trống) để widget quyết định
+      // không ghi đè giá trị người dùng vừa khôi phục.
+      restored: saved,
     };
   }
 
@@ -215,6 +277,9 @@
 
   function clearForm(form) {
     if (!form || !global.document) return;
+    // Gỡ thông báo khôi phục (nếu còn) sau khi submit/clear thành công.
+    var notice = form.querySelector('[data-formdraft-notice]');
+    if (notice && notice.parentNode) notice.parentNode.removeChild(notice);
     var event;
     var EventConstructor = global.Event || (global.document.defaultView && global.document.defaultView.Event);
     try {
@@ -239,10 +304,22 @@
     });
   }
 
+  // Đăng xuất bằng link điều hướng (footer): xóa mọi bản nháp trước khi rời trang
+  // để không lưu dữ liệu của tài khoản cũ trong sessionStorage.
+  if (global.document) {
+    global.document.addEventListener('click', function (event) {
+      var link = event.target && event.target.closest
+        ? event.target.closest('a[href="/logout"]')
+        : null;
+      if (link) clearAll();
+    });
+  }
+
   global.FormDraft = {
     attach: attach,
     clear: clear,
     clearForm: clearForm,
     clearAll: clearAll,
+    showRestoredNotice: showRestoredNotice,
   };
 })(window);

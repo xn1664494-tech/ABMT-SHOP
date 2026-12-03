@@ -39,12 +39,14 @@
 
       window.ABMT.api.post('/api/auth/logout')
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearAll();
           // Đăng xuất thành công: quay về trang login, không cho Back về account
           window.location.replace('/login');
         })
         .catch(function (error) {
           // Lỗi 401 (đã hết phiên) vẫn chuyển về /login, giữ next để quay lại.
           if (error && (error.status === 401 || error.code === 401)) {
+            if (window.FormDraft) window.FormDraft.clearAll();
             var next = encodeURIComponent(window.location.pathname + window.location.search);
             window.location.replace('/login?next=' + next);
             return;

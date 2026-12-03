@@ -39,6 +39,8 @@
   var returnReasonInput = null;
   var returnErrorBox = null;
   var pendingReturnCode = '';
+  var cancelDraft = null;
+  var returnDraft = null;
 
   function api() {
     return window.ABMT && window.ABMT.api ? window.ABMT.api : null;
@@ -87,7 +89,7 @@
   function openCancelDialog(code) {
     if (!dialog || !code) return;
     pendingCode = code;
-    if (reasonInput) reasonInput.value = '';
+    if (reasonInput && !(cancelDraft && cancelDraft.restored)) reasonInput.value = '';
     if (errorBox) {
       errorBox.hidden = true;
       errorBox.textContent = '';
@@ -100,7 +102,7 @@
   function openReturnDialog(code) {
     if (!returnDialog || !code) return;
     pendingReturnCode = code;
-    if (returnReasonInput) returnReasonInput.value = '';
+    if (returnReasonInput && !(returnDraft && returnDraft.restored)) returnReasonInput.value = '';
     if (returnErrorBox) {
       returnErrorBox.hidden = true;
       returnErrorBox.textContent = '';
@@ -173,6 +175,7 @@
       reason: reason,
     });
     applySuccess(root, 'cancelled');
+    if (form && window.FormDraft) window.FormDraft.clearForm(form);
     closeDialog();
     notify('Hủy đơn hàng thành công', 'success');
     return response;
@@ -264,6 +267,7 @@
     var data = (response && response.data) || {};
     renderReturnRequest(reason, (data.returnRequest && data.returnRequest.requestedAt) || null);
 
+    if (returnForm && window.FormDraft) window.FormDraft.clearForm(returnForm);
     closeReturnDialog();
     notify('Yêu cầu hoàn trả đã được gửi', 'success');
     return response;
@@ -283,6 +287,9 @@
       form = document.getElementById('cancelOrderForm') || dialog.querySelector('form');
       reasonInput = dialog.querySelector('[name="reason"]');
       errorBox = dialog.querySelector('[data-cancel-error]');
+      if (form && window.FormDraft) {
+        cancelDraft = window.FormDraft.attach(form, { key: 'order-cancel-reason' });
+      }
 
       var closeButton = dialog.querySelector('[data-cancel-dialog-close]');
       if (closeButton) closeButton.addEventListener('click', closeDialog);
@@ -320,6 +327,9 @@
       returnForm = document.getElementById('returnOrderForm') || returnDialog.querySelector('form');
       returnReasonInput = returnDialog.querySelector('[name="reason"]');
       returnErrorBox = returnDialog.querySelector('[data-return-error]');
+      if (returnForm && window.FormDraft) {
+        returnDraft = window.FormDraft.attach(returnForm, { key: 'order-return-reason' });
+      }
 
       var returnCloseButton = returnDialog.querySelector('[data-return-dialog-close]');
       if (returnCloseButton) {

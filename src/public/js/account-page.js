@@ -12,6 +12,11 @@
   ready(function () {
     var dialog = document.getElementById('accAddressDialog');
     var form = document.getElementById('accAddressForm');
+    var draftState = null;
+
+    if (form && window.FormDraft) {
+      draftState = window.FormDraft.attach(form, { key: 'account-address-edit' });
+    }
 
     function getToast() {
       return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -38,13 +43,27 @@
     function openEditor(card) {
       if (!card || !dialog || !form) return;
       var data = card.dataset || {};
+      var restoredId = draftState && draftState.restored && draftState.restored.id
+        ? String(draftState.restored.id.value || '')
+        : '';
+      var sameAddress = Boolean(restoredId) && restoredId === String(data.id || '');
+
+      // Bản nháp chỉ được áp dụng cho đúng địa chỉ đã lưu; mở địa chỉ khác
+      // thì xóa bản nháp cũ để tránh ghi nhầm dữ liệu.
+      if (draftState && draftState.restored && !sameAddress) {
+        if (window.FormDraft) window.FormDraft.clearForm(form);
+        draftState.restored = null;
+      }
+
       form.elements.id.value = data.id || '';
-      form.elements.fullName.value = data.recipient || '';
-      form.elements.phone.value = data.phone || '';
-      form.elements.province.value = data.city || '';
-      form.elements.district.value = data.district || '';
-      form.elements.ward.value = data.ward || '';
-      form.elements.detail.value = data.street || '';
+      if (!sameAddress) {
+        form.elements.fullName.value = data.recipient || '';
+        form.elements.phone.value = data.phone || '';
+        form.elements.province.value = data.city || '';
+        form.elements.district.value = data.district || '';
+        form.elements.ward.value = data.ward || '';
+        form.elements.detail.value = data.street || '';
+      }
 
       if (typeof dialog.showModal === 'function') {
         if (!dialog.open) dialog.showModal();
@@ -123,6 +142,7 @@
 
         Promise.resolve(task)
           .then(function () {
+            if (window.FormDraft) window.FormDraft.clearForm(form);
             if (toast) toast.success('Cập nhật địa chỉ thành công.');
             window.setTimeout(function () {
               window.location.reload();

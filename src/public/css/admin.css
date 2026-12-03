@@ -659,3 +659,87 @@
 
 .shop .adm-user.asw-trigger { cursor: pointer; }
 .shop .asw-menu .adm-role { margin-left: auto; }
+
+/* Product image manager */
+.pimg { display: block; }
+.pimg-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--line, #d8dde6);
+  border-radius: 12px;
+  background: #fafbfc;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.pimg-drop:hover,
+.pimg-drop:focus-visible,
+.pimg-drop.is-drag {
+  border-color: var(--accent-deep, #a97a24);
+  background: #fffaf0;
+  outline: none;
+}
+.pimg-drop.is-full { opacity: .62; cursor: not-allowed; }
+.pimg-drop-icon { color: var(--ink-soft, #5f6773); }
+.pimg-drop-text { margin: 0; font-size: 14px; color: var(--ink, #2a2f36); }
+.pimg-link { color: var(--accent-deep, #a97a24); font-weight: 600; text-decoration: underline; }
+.pimg-help { margin: 0; font-size: 12px; color: var(--muted, #7a828d); }
+.pimg-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.pimg-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line, #e3e6ea);
+  border-radius: 12px;
+  background: #fff;
+}
+.pimg-item img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f2f4f7;
+}
+.pimg-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  border-radius: 8px;
+  background: #f2f4f7;
+  color: var(--muted, #7a828d);
+  font-size: 13px;
+}
+.pimg-item--error .pimg-placeholder { background: #fdeeee; color: #a12b25; }
+.pimg-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-deep, #a97a24);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pimg-meta { display: flex; flex-direction: column; gap: 6px; }
+.pimg-item-error { margin: 0; color: #a12b25; font-size: 12px; }
+.pimg-item-note { margin: 0; color: var(--muted, #7a828d); font-size: 12px; }
+.pimg-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pimg-url-row { margin-top: 16px; }
+.pimg-url-input { display: flex; gap: 8px; align-items: center; }
+.pimg-url-input .adm-input { flex: 1 1 auto; }
+.pimg-error { margin: 8px 0 0; color: #a12b25; font-size: 12px; }

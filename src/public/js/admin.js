@@ -275,6 +275,352 @@
     }
   }
 
+  /* === Product images === */
+  var PRODUCT_IMAGE_LIMIT = 5;
+  var PRODUCT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+  var PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  var PRODUCT_IMAGE_URL = /^(https?:\/\/\S{1,2048}|\/uploads\/products\/[A-Za-z0-9._-]+)$/i;
+
+  function readCsrfToken() {
+    var match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
+    if (match) return Promise.resolve(decodeURIComponent(match[1]));
+    return fetch('/api/auth/csrf', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (body) {
+        return body && body.data && body.data.csrfToken ? body.data.csrfToken : '';
+      })
+      .catch(function () { return ''; });
+  }
+
+  function initProductImages(form) {
+    var root = form ? form.querySelector('[data-pimg]') : null;
+    var drop = document.getElementById('pimgDrop');
+    var fileInput = document.getElementById('pimgFile');
+    var list = document.getElementById('pimgList');
+    var urlInput = document.getElementById('pimgUrl');
+    var addUrlBtn = document.getElementById('pimgAddUrl');
+    var hidden = document.getElementById('pimgHidden');
+    var errorBox = root ? root.querySelector('[data-pimg-error]') : null;
+
+    var items = [];
+    var seq = 0;
+
+    function showError(message) {
+      if (!errorBox) return;
+      errorBox.textContent = message || '';
+      errorBox.hidden = !message;
+    }
+
+    function countActive() {
+      return items.filter(function (item) {
+        return item.status === 'ready' || item.status === 'uploading';
+      }).length;
+    }
+
+    function parseHidden() {
+      if (!hidden) return [];
+      try {
+        var parsed = JSON.parse(hidden.value || '[]');
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(function (url) {
+          return typeof url === 'string' && PRODUCT_IMAGE_URL.test(url.trim());
+        }).map(function (url) { return url.trim(); });
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function syncHidden() {
+      if (!hidden) return;
+      var urls = items.filter(function (item) {
+        return item.status === 'ready' && item.url;
+      }).map(function (item) { return item.url; }).slice(0, PRODUCT_IMAGE_LIMIT);
+      var next = JSON.stringify(urls);
+      if (hidden.value === next) return;
+      hidden.value = next;
+      // FormDraft lắng nghe input/change để lưu danh sách URL.
+      ['input', 'change'].forEach(function (type) {
+        hidden.dispatchEvent(new Event(type, { bubbles: true }));
+      });
+    }
+
+    function actionButton(label, action) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'adm-btn adm-btn--sm adm-btn--outline';
+      button.setAttribute('data-pimg-action', action);
+      button.textContent = label;
+      return button;
+    }
+
+    function render() {
+      if (!list) return;
+      list.innerHTML = '';
+
+      items.forEach(function (item, index) {
+        var row = document.createElement('li');
+        row.className = 'pimg-item pimg-item--' + item.status;
+        row.setAttribute('data-pimg-id', String(item.id));
+
+        if (item.status === 'ready') {
+          var image = document.createElement('img');
+          image.src = item.url;
+          image.alt = item.name ? 'Ảnh ' + item.name : 'Ảnh sản phẩm';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.width = 96;
+          image.height = 96;
+          row.appendChild(image);
+          if (index === 0) {
+            var badge = document.createElement('span');
+            badge.className = 'pimg-badge';
+            badge.textContent = 'Ảnh chính';
+            row.appendChild(badge);
+          }
+        } else {
+          var placeholder = document.createElement('div');
+          placeholder.className = 'pimg-placeholder';
+          placeholder.textContent = item.status === 'uploading' ? 'Đang tải...' : 'Lỗi';
+          row.appendChild(placeholder);
+        }
+
+        var meta = document.createElement('div');
+        meta.className = 'pimg-meta';
+
+        if (item.status === 'error') {
+          var errorText = document.createElement('p');
+          errorText.className = 'pimg-item-error';
+          errorText.textContent = item.error || 'Tải ảnh thất bại';
+          meta.appendChild(errorText);
+        } else if (item.status === 'uploading') {
+          var note = document.createElement('p');
+          note.className = 'pimg-item-note';
+          note.textContent = item.name || 'Đang tải ảnh...';
+          meta.appendChild(note);
+        }
+
+        var actions = document.createElement('div');
+        actions.className = 'pimg-actions';
+        if (item.status === 'ready') {
+          if (index > 0) actions.appendChild(actionButton('Ảnh chính', 'primary'));
+          if (index > 0) actions.appendChild(actionButton('↑', 'up'));
+          if (index < items.length - 1) actions.appendChild(actionButton('↓', 'down'));
+        }
+        var remove = actionButton('Xóa', 'remove');
+        actions.appendChild(remove);
+        meta.appendChild(actions);
+        row.appendChild(meta);
+        list.appendChild(row);
+      });
+
+      syncHidden();
+      var isFull = countActive() >= PRODUCT_IMAGE_LIMIT;
+      if (fileInput) fileInput.disabled = isFull;
+      if (drop) drop.classList.toggle('is-full', isFull);
+    }
+
+    function hydrateFromHidden() {
+      items = parseHidden().slice(0, PRODUCT_IMAGE_LIMIT).map(function (url) {
+        seq += 1;
+        return { id: seq, url: url, status: 'ready', name: url.split('/').pop() };
+      });
+      render();
+    }
+
+    function uploadFile(item, file) {
+      readCsrfToken()
+        .then(function (token) {
+          var body = new FormData();
+          body.append('image', file);
+          var headers = {};
+          if (token) headers['X-CSRF-Token'] = token;
+          return fetch('/api/admin/uploads/product-image', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: headers,
+            body: body,
+          });
+        })
+        .then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (payload) {
+            if (!response.ok) {
+              throw new Error((payload && (payload.error || payload.message)) || 'Không tải được ảnh.');
+            }
+            return (payload && payload.data && payload.data.url) || (payload && payload.url) || '';
+          });
+        })
+        .then(function (url) {
+          if (!url) throw new Error('Máy chủ không trả về URL ảnh.');
+          item.status = 'ready';
+          item.url = url;
+          item.name = url.split('/').pop();
+          render();
+        })
+        .catch(function (error) {
+          item.status = 'error';
+          item.error = (error && error.message) || 'Tải ảnh thất bại.';
+          render();
+        });
+    }
+
+    function addFiles(fileList) {
+      var files = Array.prototype.slice.call(fileList || []);
+      if (files.length === 0) return;
+      showError('');
+
+      files.forEach(function (file) {
+        if (countActive() >= PRODUCT_IMAGE_LIMIT) {
+          showError('Chỉ được tải lên tối đa ' + PRODUCT_IMAGE_LIMIT + ' ảnh.');
+          return;
+        }
+
+        seq += 1;
+        var item = { id: seq, name: file.name, status: 'uploading', error: '' };
+        if (PRODUCT_IMAGE_TYPES.indexOf(file.type) === -1) {
+          item.status = 'error';
+          item.error = 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.';
+          items.push(item);
+          render();
+          return;
+        }
+        if (file.size > PRODUCT_IMAGE_MAX_BYTES) {
+          item.status = 'error';
+          item.error = 'Ảnh tối đa 2MB.';
+          items.push(item);
+          render();
+          return;
+        }
+
+        items.push(item);
+        render();
+        uploadFile(item, file);
+      });
+    }
+
+    function addUrl() {
+      if (!urlInput) return;
+      var value = String(urlInput.value || '').trim();
+      if (!value) return;
+      if (!PRODUCT_IMAGE_URL.test(value)) {
+        showError('URL ảnh phải bắt đầu bằng http/https hoặc /uploads/products/.');
+        return;
+      }
+      if (countActive() >= PRODUCT_IMAGE_LIMIT) {
+        showError('Chỉ được thêm tối đa ' + PRODUCT_IMAGE_LIMIT + ' ảnh.');
+        return;
+      }
+      var duplicated = items.some(function (item) {
+        return item.status === 'ready' && item.url === value;
+      });
+      if (duplicated) {
+        showError('Ảnh này đã có trong danh sách.');
+        return;
+      }
+      showError('');
+      seq += 1;
+      items.push({ id: seq, url: value, status: 'ready', name: value.split('/').pop() });
+      urlInput.value = '';
+      render();
+    }
+
+    if (drop && fileInput) {
+      drop.addEventListener('click', function (event) {
+        if (event.target !== fileInput) fileInput.click();
+      });
+      drop.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener('change', function () {
+        addFiles(fileInput.files);
+        fileInput.value = '';
+      });
+      ['dragenter', 'dragover'].forEach(function (type) {
+        drop.addEventListener(type, function (event) {
+          event.preventDefault();
+          drop.classList.add('is-drag');
+        });
+      });
+      ['dragleave', 'dragend'].forEach(function (type) {
+        drop.addEventListener(type, function () {
+          drop.classList.remove('is-drag');
+        });
+      });
+      drop.addEventListener('drop', function (event) {
+        event.preventDefault();
+        drop.classList.remove('is-drag');
+        addFiles(event.dataTransfer ? event.dataTransfer.files : null);
+      });
+    }
+
+    if (addUrlBtn) addUrlBtn.addEventListener('click', addUrl);
+    if (urlInput) {
+      urlInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          addUrl();
+        }
+      });
+    }
+
+    if (list) {
+      list.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-pimg-action]');
+        if (!button) return;
+        var holder = button.closest('[data-pimg-id]');
+        if (!holder) return;
+        var id = holder.getAttribute('data-pimg-id');
+        var index = -1;
+        for (var i = 0; i < items.length; i += 1) {
+          if (String(items[i].id) === id) { index = i; break; }
+        }
+        if (index === -1) return;
+
+        var action = button.getAttribute('data-pimg-action');
+        if (action === 'remove') {
+          items.splice(index, 1);
+        } else if (action === 'primary' && index > 0) {
+          var primary = items.splice(index, 1)[0];
+          items.unshift(primary);
+        } else if (action === 'up' && index > 0) {
+          var prev = items[index - 1];
+          items[index - 1] = items[index];
+          items[index] = prev;
+        } else if (action === 'down' && index < items.length - 1) {
+          var next = items[index + 1];
+          items[index + 1] = items[index];
+          items[index] = next;
+        }
+        showError('');
+        render();
+      });
+    }
+
+    if (form) {
+      form.addEventListener('formdraft:restored', hydrateFromHidden);
+      form.addEventListener('formdraft:cleared', function () {
+        items = [];
+        showError('');
+        render();
+      });
+    }
+
+    hydrateFromHidden();
+
+    return {
+      getImages: function () {
+        return parseHidden().slice(0, PRODUCT_IMAGE_LIMIT);
+      },
+    };
+  }
+
   /* === Variants === */
   function initVariants() {
     var form = document.getElementById('pForm');
@@ -282,7 +628,20 @@
     var tpl = document.getElementById('variant-row-tpl');
     var addBtn = document.getElementById('addVariant');
     if (!form || !rowsEl) return;
+
+    var images = initProductImages(form);
+    var initialRowCount = getRows().length;
     if (window.FormDraft) window.FormDraft.attach(form, { key: 'admin-product' });
+
+    form.addEventListener('formdraft:cleared', function () {
+      var rows = getRows();
+      // Chỉ bỏ các dòng được thêm từ bản nháp; giữ các biến thể gốc của sản phẩm.
+      for (var i = rows.length - 1; i >= initialRowCount; i -= 1) {
+        rows[i].parentNode.removeChild(rows[i]);
+      }
+      reindex();
+      syncRemoveButtons();
+    });
 
     function getRows() {
       return Array.prototype.slice.call(rowsEl.querySelectorAll('.variant-row'));
@@ -479,29 +838,43 @@
         }
         var priceRaw = read('price');
         var stockRaw = read('stock');
-        return {
+        var colorCode = read('colorCode');
+        var variant = {
           color: read('color'),
           size: read('size').toUpperCase(),
           sku: read('sku').toUpperCase(),
           price: priceRaw === '' ? null : Number(priceRaw),
           stock: stockRaw === '' ? 0 : Number(stockRaw),
         };
+        if (colorCode) variant.colorCode = colorCode;
+        return variant;
       });
+
+      var isActive = form.getAttribute('data-is-active') !== 'false';
 
       return {
         name: nameEl ? nameEl.value.trim() : '',
         category: categoryEl ? categoryEl.value : '',
         basePrice: priceEl ? Number(String(priceEl.value).trim()) : 0,
         description: descEl ? descEl.value.trim() : '',
-        images: [],
+        images: images ? images.getImages() : [],
         variants: variants,
-        isActive: true,
+        isActive: isActive,
       };
     }
 
     function submitProduct(button) {
       var payload = collectProductPayload();
+      var mode = form.getAttribute('data-mode');
+      var productId = form.getAttribute('data-product-id');
+      var editing = mode === 'edit' && Boolean(productId);
       var request = function () {
+        if (editing) {
+          return window.ABMT.api.put(
+            '/api/products/' + encodeURIComponent(productId),
+            payload,
+          );
+        }
         return window.ABMT.api.post('/api/products', payload);
       };
       var action = button && window.ABMT.loading
@@ -512,7 +885,7 @@
         .then(function () {
           if (window.FormDraft) window.FormDraft.clearForm(form);
           if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success('Đã tạo sản phẩm.');
+            window.ABMT.toast.success(editing ? 'Đã cập nhật sản phẩm.' : 'Đã tạo sản phẩm.');
           }
           window.setTimeout(function () {
             window.location.href = '/admin';
@@ -770,6 +1143,9 @@
 
     var errorBox = dialog.querySelector('[data-staff-error]');
     var cancelButton = dialog.querySelector('[data-staff-cancel]');
+    var staffDraft = window.FormDraft
+      ? window.FormDraft.attach(form, { key: 'admin-staff' })
+      : null;
 
     function showError(message) {
       if (!errorBox) return;
@@ -785,7 +1161,8 @@
 
     openButton.addEventListener('click', function () {
       clearError();
-      form.reset();
+      // Giữ dữ liệu vừa khôi phục từ bản nháp; chỉ reset khi form trống.
+      if (!(staffDraft && staffDraft.restored)) form.reset();
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
     });
@@ -818,6 +1195,8 @@
       window.ABMT.api
         .post('/api/admin/users/staff', payload)
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
+          if (staffDraft) staffDraft.restored = null;
           window.location.reload();
         })
         .catch(function (error) {

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -247,7 +247,7 @@
                           <div class="acc-order-item">
                             <span class="acc-thumb">
                               <% if (hasImage(item.image)) { %>
-                                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async">
+                                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async" width="72" height="90">
                               <% } else { %>
                                 <span class="acc-thumb-fallback" aria-hidden="true"><%= String(item.name || '?').trim().charAt(0).toUpperCase() || '?' %></span>
                               <% } %>
@@ -363,7 +363,7 @@
                     </div>
                     <div class="acc-field">
                       <label for="acc-edit-phone">Số điện thoại</label>
-                      <input class="input" type="tel" id="acc-edit-phone" name="phone" maxlength="12" required>
+                      <input class="input" type="tel" id="acc-edit-phone" name="phone" maxlength="12" data-draft-allow required>
                     </div>
                     <div class="acc-field">
                       <label for="acc-edit-province">Tỉnh/Thành phố</label>
@@ -428,6 +428,7 @@
   <%- include('../partials/phone-verify-modal') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/account-page.js"></script>
   <script src="/js/order-actions.js"></script>

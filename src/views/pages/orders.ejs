@@ -19,7 +19,7 @@
     @media (max-width: 575.98px) { .orders-actions { flex-direction: column; align-items: stretch; } }
   </style>
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>
   <%
@@ -133,6 +133,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/orders.js"></script>
 </body>
 </html>

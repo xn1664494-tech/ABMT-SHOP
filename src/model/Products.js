@@ -4,6 +4,12 @@ const { SKU_REGEX } = require('../utils/sku');
 const softDeletePlugin = require('../plugins/softDelete');
 
 const URL_REGEX = /^https?:\/\/\S+$/i;
+// Ảnh admin tải lên được phục vụ nội bộ; chỉ chấp nhận đúng thư mục uploads.
+const UPLOAD_IMAGE_REGEX = /^\/uploads\/products\/[A-Za-z0-9._-]+$/;
+const isProductImageUrl = (url) =>
+  typeof url === 'string' &&
+  url.length <= 2048 &&
+  (URL_REGEX.test(url) || UPLOAD_IMAGE_REGEX.test(url));
 
 /**
  * Biến thể được nhúng trong Product (Embedded Data) theo data dictionary:
@@ -99,8 +105,8 @@ const productSchema = new mongoose.Schema(
       default: [],
       validate: {
         validator: (urls) =>
-          Array.isArray(urls) && urls.every((url) => URL_REGEX.test(url)),
-        message: 'Ảnh phải là URL hợp lệ (http/https)',
+          Array.isArray(urls) && urls.every((url) => isProductImageUrl(url)),
+        message: 'Ảnh phải là URL hợp lệ (http/https hoặc /uploads/products/)',
       },
     },
     basePrice: {

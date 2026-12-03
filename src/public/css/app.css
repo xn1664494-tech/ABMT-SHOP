@@ -2075,3 +2075,30 @@ main:focus, form:focus, [tabindex="-1"]:focus { outline: none; }
   color: var(--muted);
 }
 
+
+/* FormDraft restore notice (dùng chung cho mọi form) */
+.form-draft-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #c8d7ef;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #244268;
+  font-size: 13px;
+}
+.form-draft-notice__clear {
+  border: 0;
+  background: transparent;
+  color: #1b4fa0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+.form-draft-notice__clear:hover { color: #123672; }

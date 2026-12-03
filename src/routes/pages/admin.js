@@ -88,6 +88,43 @@ router.get('/admin/products/new', requirePageSection('products'), asyncHandler(a
   });
 }));
 
+// Trang sửa sản phẩm admin: dùng lại form thêm sản phẩm với dữ liệu hiện có.
+router.get('/admin/products/:id/edit', requirePageSection('products'), asyncHandler(async (req, res) => {
+  const mongoose = require('mongoose');
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).render('error', {
+      title: 'Lỗi 400',
+      statusCode: 400,
+      message: 'Id sản phẩm không hợp lệ',
+    });
+  }
+
+  const Category = require('../../model/Category');
+  const Product = require('../../model/Products');
+  const [categories, product] = await Promise.all([
+    Category.find({ isDeleted: false }).sort({ name: 1 }).lean(),
+    Product.findOne({ _id: req.params.id, isDeleted: false }).lean(),
+  ]);
+
+  if (!product) {
+    return res.status(404).render('error', {
+      title: 'Lỗi 404',
+      statusCode: 404,
+      message: 'Sản phẩm không tồn tại',
+    });
+  }
+
+  res.set('Cache-Control', 'no-store');
+  return res.render('pages/admin-product-form', {
+    title: 'Sửa sản phẩm',
+    locals: {
+      categories,
+      colors: ['Đen', 'Trắng', 'Xanh', 'Đỏ', 'Xanh dương', 'Hồng', 'Tím', 'Nâu'],
+      product,
+    },
+  });
+}));
+
 router.get('/admin/categories', requirePageSection('categories'), asyncHandler(async (req, res, next) => {
 
   const categories = await require('../../services/categoryService').list();

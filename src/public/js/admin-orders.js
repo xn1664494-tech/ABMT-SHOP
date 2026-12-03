@@ -60,6 +60,7 @@
   var confirmButton = null;
   var cancelButton = null;
   var pending = null;
+  var draftState = null;
 
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -93,7 +94,9 @@
       var name = field.getAttribute('data-dialog-field');
       var input = field.querySelector('input');
       field.hidden = config.fields.indexOf(name) === -1;
-      if (input) input.value = '';
+      var restored = draftState && draftState.restored
+        && Object.prototype.hasOwnProperty.call(draftState.restored, name);
+      if (input && !restored) input.value = '';
     });
 
     if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -141,6 +144,8 @@
       }
       var t = toast();
       if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
+      if (window.FormDraft) window.FormDraft.clearForm(dialogForm);
+      if (draftState) draftState.restored = null;
       closeDialog();
       window.location.reload();
     } catch (error) {
@@ -175,6 +180,10 @@
     dialogError = dialog.querySelector('[data-dialog-error]');
     confirmButton = dialog.querySelector('[data-dialog-confirm]');
     cancelButton = dialog.querySelector('[data-dialog-cancel]');
+
+    if (dialogForm && window.FormDraft) {
+      draftState = window.FormDraft.attach(dialogForm, { key: 'admin-order-dialog' });
+    }
 
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest('[data-action]');

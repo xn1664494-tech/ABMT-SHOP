@@ -2,9 +2,13 @@ const ErrorResponse = require('../utils/appError');
 const { SKU_REGEX } = require('../utils/sku');
 
 const URL_REGEX = /^https?:\/\/\S+$/i;
+// Ảnh do admin tải lên được phục vụ nội bộ dưới /uploads/products/.
+// Chỉ chấp nhận đúng thư mục này; không nhận data:, javascript: hay đường dẫn khác.
+const UPLOAD_IMAGE_REGEX = /^\/uploads\/products\/[A-Za-z0-9._-]+$/;
 const COLOR_CODE_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 const MAX_IMAGES = 20;
+const MAX_IMAGE_URL_LENGTH = 2048;
 const MAX_NAME_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 2000;
 
@@ -36,12 +40,17 @@ const validateImages = (images, errors, data) => {
     return;
   }
 
-  const invalid = images.some(
-    (url) => typeof url !== 'string' || !URL_REGEX.test(url.trim()),
-  );
+  const invalid = images.some((url) => {
+    if (typeof url !== 'string') return true;
+    const value = url.trim();
+    if (!value || value.length > MAX_IMAGE_URL_LENGTH) return true;
+    if (value.startsWith('//')) return true;
+    return !URL_REGEX.test(value) && !UPLOAD_IMAGE_REGEX.test(value);
+  });
 
   if (invalid) {
-    errors.images = 'Ảnh phải là URL hợp lệ (http/https)';
+    errors.images =
+      'Ảnh phải là URL http/https hoặc đường dẫn /uploads/products/... hợp lệ';
     return;
   }
 

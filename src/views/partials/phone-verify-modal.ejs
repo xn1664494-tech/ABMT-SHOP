@@ -1,11 +1,11 @@
 <div class="phone-verify-overlay" id="phone-verify-overlay" hidden>
-  <div class="phone-verify-modal" role="dialog" aria-modal="true" aria-labelledby="phone-verify-title">
+  <form class="phone-verify-modal" id="phoneVerifyForm" role="dialog" aria-modal="true" aria-labelledby="phone-verify-title" novalidate>
     <button type="button" class="phone-verify-close" data-phone-modal-close aria-label="Đóng">x</button>
     <h3 id="phone-verify-title">Xác minh số điện thoại</h3>
     <div data-phone-step="1">
       <p class="phone-verify-text">Nhập số điện thoại để nhận mã xác minh.</p>
       <label class="phone-verify-label" for="phone-verify-phone">Số điện thoại</label>
-      <input id="phone-verify-phone" class="phone-verify-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912345678" />
+      <input id="phone-verify-phone" class="phone-verify-input" type="tel" inputmode="numeric" name="phone" autocomplete="tel" data-draft-allow placeholder="0912345678" />
       <p class="phone-verify-error" data-phone-error hidden></p>
       <button type="button" class="btn btn-primary btn-block" data-phone-send>Gửi mã</button>
     </div>
@@ -19,7 +19,7 @@
       <button type="button" class="btn btn-ghost btn-block" data-phone-resend disabled>Gửi lại mã</button>
       <p class="phone-verify-hint">Gửi lại mã sau <span data-phone-countdown>60</span> giây.</p>
     </div>
-  </div>
+  </form>
 </div>
 <style nonce="<%= cspNonce %>">
   [hidden] { display: none !important; }

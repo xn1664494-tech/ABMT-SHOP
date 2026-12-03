@@ -120,7 +120,14 @@
               <% lowStockProducts.forEach(function (product) { %>
                 <% var stock = Number(product.stock) || 0; %>
                 <li>
-                  <div class="adm-ls-t"><b><%= product.name %></b><span>Còn lại trong kho</span></div>
+                  <div class="adm-ls-t">
+                    <b>
+                      <% if (product.productId) { %>
+                        <a href="/admin/products/<%= product.productId %>/edit"><%= product.name %></a>
+                      <% } else { %><%= product.name %><% } %>
+                    </b>
+                    <span>Còn lại trong kho</span>
+                  </div>
                   <span class="adm-qty<%= stock <= 0 ? ' is-zero' : '' %>"><%= stock <= 0 ? 'Hết' : stock %></span>
                 </li>
               <% }) %>

@@ -30,6 +30,7 @@ const {
 } = require('../validators/adminOrderValidator');
 const ErrorResponse = require('../utils/appError');
 const AuditLogController = require('../controllers/auditLogController');
+const UploadController = require('../controllers/UploadController');
 const { auditLogsQuerySchema } = require('../validators/auditLogValidator');
 
 const router = express.Router();
@@ -112,6 +113,19 @@ router.get(
     const data = await getLowStockVariants(req.validatedQuery);
     return res.status(200).json({ success: true, data });
   }),
+);
+
+/**
+ * POST /api/admin/uploads/product-image - Tai anh san pham len.
+ * Admin/pr co section products, bat buoc CSRF; multer field "image".
+ */
+router.post(
+  '/uploads/product-image',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  UploadController.parseSingleImage,
+  UploadController.uploadProductImage,
 );
 
 /**

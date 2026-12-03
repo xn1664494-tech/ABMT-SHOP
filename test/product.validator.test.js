@@ -99,6 +99,31 @@ test('T3-2-2: images phai la URL http/https hop le', () => {
   );
 });
 
+test('T3-2-2: images cho phep URL noi bo /uploads/products/...', () => {
+  const data = validateCreateProduct(
+    base({ images: ['/uploads/products/abc-123.png'] }),
+  );
+  assert.deepEqual(data.images, ['/uploads/products/abc-123.png']);
+});
+
+test('T3-2-2: images tu choi javascript:, data: va duong dan ngoai uploads', () => {
+  for (const image of [
+    'javascript:alert(1)',
+    'data:image/png;base64,AAAA',
+    '/images/placeholder/product.svg',
+    '/uploads/products/../secret.png',
+    '//evil.example.com/a.png',
+  ]) {
+    assert.ok(
+      hasField(
+        expectValidationError(() => validateCreateProduct(base({ images: [image] }))),
+        'images',
+      ),
+      `phai tu choi ${image}`,
+    );
+  }
+});
+
 test('T3-2-2: san pham phai co it nhat mot bien the', () => {
   assert.ok(
     hasField(expectValidationError(() => validateCreateProduct(base({ variants: [] }))), 'variants'),

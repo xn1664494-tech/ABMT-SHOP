@@ -24,6 +24,7 @@
   };
 
   var pendingAction = null; // { type: 'cancel'|'return', id, code, trigger }
+  var drafts = Object.create(null);
 
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -103,7 +104,8 @@
     if (!dialog || !form || !pendingAction) return;
 
     var input = form.querySelector('[name="reason"]');
-    if (input) input.value = '';
+    var draft = drafts[type === 'cancel' ? 'cancelOrderForm' : 'returnOrderForm'];
+    if (input && !(draft && draft.restored)) input.value = '';
     setError(form.querySelector('[data-cancel-error], [data-return-error]'), '');
 
     openDialog(dialog);
@@ -134,6 +136,10 @@
     var form = document.getElementById(formId);
     var dialog = document.getElementById(dialogId);
     if (!form || !dialog) return;
+
+    if (window.FormDraft) {
+      drafts[formId] = window.FormDraft.attach(form, { key: formId });
+    }
 
     var closeButton = dialog.querySelector(closeSelector);
     if (closeButton) {
@@ -185,6 +191,7 @@
           updateRowStatus(rowOf(current.id), 'return_requested', 'pending');
           notify('Yêu cầu hoàn trả đã được gửi', 'success');
         }
+        if (window.FormDraft) window.FormDraft.clearForm(form);
         pendingAction = null;
         closeDialog(dialog);
       } catch (error) {

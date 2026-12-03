@@ -2,6 +2,7 @@
   'use strict';
 
   var state = { step: 1, phone: '', devOtp: null, resendAt: 0 };
+  var phoneDraft = null;
 
   function q(sel) { return document.querySelector(sel); }
   function errorNode() { return document.querySelector('[data-phone-error]'); }
@@ -119,6 +120,9 @@
         if (overlay) { overlay.hidden = true; }
         setDisplay(data.phoneMasked);
         applyPhoneState(data.phoneMasked, data.phoneVerified);
+        var form = document.getElementById('phoneVerifyForm');
+        if (form && window.FormDraft) window.FormDraft.clearForm(form);
+        if (phoneDraft) phoneDraft.restored = null;
       })
       .catch(function (err) {
         showError((err && err.message) || 'Ma khong dung.');
@@ -170,6 +174,18 @@
   }
 
   function init() {
+    var form = document.getElementById('phoneVerifyForm');
+    if (form && window.FormDraft) {
+      phoneDraft = window.FormDraft.attach(form, { key: 'phone-verify' });
+    }
+    if (form) {
+      // Modal là <form> để FormDraft hoạt động; Enter không được reload trang.
+      form.addEventListener('submit', function (e) { e.preventDefault(); });
+      form.addEventListener('formdraft:cleared', function () {
+        if (phoneDraft) phoneDraft.restored = null;
+        state.phone = '';
+      });
+    }
     bind();
     var ctaButtons = document.querySelectorAll('[data-phone-cta]');
     for (var i = 0; i < ctaButtons.length; i++) {
@@ -186,7 +202,8 @@
         showError('');
         overlay.hidden = false;
         var input = document.getElementById('phone-verify-phone');
-        if (input) { input.value = ''; }
+        // Giữ số điện thoại vừa khôi phục từ bản nháp; mã OTP luôn xóa.
+        if (input && !(phoneDraft && phoneDraft.restored)) { input.value = ''; }
         var code = document.getElementById('phone-verify-code');
         if (code) { code.value = ''; }
       });
