@@ -17,6 +17,13 @@
     .orders-return-note { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
     .orders-return-note.is-pending { color: #9A6715; }
     @media (max-width: 575.98px) { .orders-actions { flex-direction: column; align-items: stretch; } }
+    .cancel-reasons { display: grid; gap: 8px; margin: 2px 0 4px; }
+    .cancel-radio { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.45; }
+    .cancel-radio:hover { border-color: var(--accent); }
+    .cancel-radio:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .cancel-radio input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); flex: 0 0 auto; }
+    .cancel-other[hidden] { display: none; }
+    .cancel-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -87,7 +94,7 @@
                           <button type="button" class="btn btn-danger btn-sm" data-action="cancel-order" data-order-id="<%= order.id %>">Hủy</button>
                         <% } %>
                         <% if (order.canReturn) { %>
-                          <button type="button" class="btn btn-ghost btn-sm" data-action="request-return" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>">Yêu cầu hoàn trả</button>
+                          <a class="btn btn-ghost btn-sm" data-action="request-return" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
                         <% } %>
                       </div>
                     </td>
@@ -103,17 +110,26 @@
   <%- include('../partials/footer') %>
 
   <dialog id="cancelOrderDialog" class="acc-dialog" aria-labelledby="cancelOrderDialogTitle">
-    <form id="cancelOrderForm" class="acc-dialog-form" novalidate>
+    <form id="cancelOrderForm" class="acc-dialog-form" data-cancel-form novalidate>
       <h2 class="acc-dialog-title" id="cancelOrderDialogTitle">Hủy đơn hàng</h2>
-      <p class="acc-dialog-message">Vui lòng cho biết lý do hủy đơn. Hành động này không thể hoàn tác.</p>
-      <div class="acc-field">
-        <label for="list-cancel-order-reason">Lý do hủy</label>
-        <input class="input" type="text" id="list-cancel-order-reason" name="reason" maxlength="500" placeholder="VD: Không còn nhu cầu" required>
+      <p class="acc-dialog-message">Vui lòng chọn lý do hủy đơn. Hành động này không thể hoàn tác.</p>
+      <div class="cancel-reasons" role="radiogroup" aria-label="Lý do hủy đơn">
+        <% cancelReasons.getCancelReasons('customer').forEach(function (reason) { %>
+          <label class="cancel-radio">
+            <input type="radio" name="reasonCode" value="<%= reason.code %>">
+            <span><%= reason.label %></span>
+          </label>
+        <% }) %>
+      </div>
+      <div class="acc-field cancel-other" data-cancel-other hidden>
+        <label for="list-cancel-other-note">Chi tiết lý do khác</label>
+        <textarea class="input" id="list-cancel-other-note" name="note" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
+        <div class="cancel-meta"><span>Tối thiểu 10 ký tự</span><span data-cancel-note-counter>0/300</span></div>
       </div>
       <p class="acc-dialog-error" data-cancel-error hidden></p>
       <div class="acc-dialog-actions">
         <button type="button" class="btn btn-ghost" data-cancel-dialog-close>Hủy bỏ</button>
-        <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+        <button type="submit" class="btn btn-danger" data-cancel-submit disabled>Xác nhận hủy</button>
       </div>
     </form>
   </dialog>

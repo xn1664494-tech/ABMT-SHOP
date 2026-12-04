@@ -1,10 +1,12 @@
 const adminMenu = require('../config/adminMenu');
 const { ROLE_LABELS, STAFF_ROLES, canAccessSection } = require('../config/permissions');
 const { pendingCount, returnsPendingCount } = require('../services/adminOrderService');
+let chatService;
+try { chatService = require('../services/chatService'); } catch (e) { chatService = null; }
 
 const PENDING_CACHE_MS = 30 * 1000;
 
-let cachedPending = { value: 0, expiresAt: 0, returns: 0 };
+let cachedPending = { value: 0, expiresAt: 0, returns: 0, chat: 0 };
 
 const resolveKey = (pathname) => {
   const normalized = String(pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';

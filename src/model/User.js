@@ -106,6 +106,10 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
     // Reset mật khẩu: chỉ lưu hash của token, không lưu token thô.
     resetPasswordTokenHash: {
       type: String,

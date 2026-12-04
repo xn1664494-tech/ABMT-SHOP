@@ -26,8 +26,12 @@ const {
 const inventoryService = require('../services/inventoryService');
 const {
   listUsersQuerySchema,
+  userDetailQuerySchema,
   updateUserRoleSchema,
   createStaffSchema,
+  createUserSchema,
+  updateUserSchema,
+  updatePermissionsMatrixSchema,
 } = require('../validators/adminUserValidator');
 const { updateUserStatusSchema } = require('../validators/adminUserStatusValidator');
 const {
@@ -39,6 +43,12 @@ const {
   returnOrderSchema,
   adminReturnProcessSchema,
 } = require('../validators/adminOrderValidator');
+const {
+  SHIPPING_CARRIERS,
+  isKnownCarrier,
+  normalizeCarrierName,
+  generateUniqueTrackingCode,
+} = require('../config/shippingCarriers');
 const AuditLogController = require('../controllers/auditLogController');
 const { auditLogsQuerySchema } = require('../validators/auditLogValidator');
 
@@ -124,20 +134,79 @@ router.get(
   }),
 );
 
+router.get(
+  '/dashboard/recent-orders',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getRecentOrdersPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getRecentOrdersPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
+router.get(
+  '/dashboard/low-stock-list',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getLowStockPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getLowStockPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+router.get(
+  '/dashboard/low-stock-page',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getLowStockPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getLowStockPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
 /**
  * GET /api/admin/users - Danh sach nguoi dung (phan trang + tim kiem)
- * Chi admin. Khong tra password/token/field noi bo.
  */
 router.get(
   '/users',
   authenticate,
-  requireSection('accounts.customers'),
+  requireSection('accounts'),
   validate(listUsersQuerySchema, 'query'),
   AdminUserController.list,
 );
 
 /**
- * POST /api/admin/users/staff - Theo nhan su moi (chi admin + CSRF).
+ * GET /api/admin/users/counts - So dem theo tab tai khoan.
+ */
+router.get(
+  '/users/counts',
+  authenticate,
+  requireSection('accounts'),
+  AdminUserController.counts,
+);
+
+/**
+ * POST /api/admin/users - Tao tai khoan (khach hoac nhan su).
+ */
+router.post(
+  '/users',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  validate(createUserSchema),
+  AdminUserController.create,
+);
+
+/**
+ * POST /api/admin/users/staff - Tao nhan su moi (giữ tương thích).
  */
 router.post(
   '/users/staff',
@@ -149,8 +218,73 @@ router.post(
 );
 
 /**
+ * GET /api/admin/users/:userId/summary - Thong ke don hang.
+ */
+router.get(
+  '/users/:userId/summary',
+  authenticate,
+  requireSection('accounts'),
+  AdminUserController.summary,
+);
+
+/**
+ * GET /api/admin/users/:userId - Chi tiet tai khoan (masked/reveal).
+ */
+router.get(
+  '/users/:userId',
+  authenticate,
+  requireSection('accounts'),
+  validate(userDetailQuerySchema, 'query'),
+  AdminUserController.detail,
+);
+
+/**
+ * PUT /api/admin/users/:userId - Cap nhat tai khoan.
+ */
+router.put(
+  '/users/:userId',
+  authenticate,
+  requireSection('accounts'),
+  csrfProtection,
+  validate(updateUserSchema),
+  AdminUserController.update,
+);
+
+/**
+ * DELETE /api/admin/users/:userId - Xoa mem tai khoan.
+ */
+router.delete(
+  '/users/:userId',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  AdminUserController.softDelete,
+);
+
+/**
+ * PATCH /api/admin/users/:userId/restore - Khoi phuc tai khoan.
+ */
+router.patch(
+  '/users/:userId/restore',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  AdminUserController.restore,
+);
+
+/**
+ * POST /api/admin/users/:userId/reset-password - Sinh mat khau tam.
+ */
+router.post(
+  '/users/:userId/reset-password',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  AdminUserController.resetPassword,
+);
+
+/**
  * PATCH /api/admin/users/:userId/role - Doi vai tro nguoi dung
- * Chi admin + CSRF. Chan admin tu ha quyen chinh minh.
  */
 router.patch(
   '/users/:userId/role',
@@ -162,16 +296,45 @@ router.patch(
 );
 
 /**
- * PATCH /api/admin/users/:userId/status - Khoa/mo khoa nhan su (khong phai admin).
- * HR co quyen accounts.staff.toggleStatus; admin co toan quyen.
+ * PATCH /api/admin/users/:userId/status - Khoa/mo khoa.
  */
 router.patch(
   '/users/:userId/status',
   authenticate,
-  requireSection('accounts.staff'),
+  requireSection('accounts'),
   csrfProtection,
   validate(updateUserStatusSchema),
   AdminUserController.updateStatus,
+);
+
+/**
+ * GET /api/admin/permissions/matrix - Ma trận phân quyền.
+ */
+router.get(
+  '/permissions/matrix',
+  authenticate,
+  authorize('admin'),
+  asyncHandler(async (req, res) => {
+    const permissionService = require('../services/permissionService');
+    const data = await permissionService.getMatrix();
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
+/**
+ * PUT /api/admin/permissions/matrix - Cập nhật ma trận phân quyền.
+ */
+router.put(
+  '/permissions/matrix',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  validate(updatePermissionsMatrixSchema),
+  asyncHandler(async (req, res) => {
+    const permissionService = require('../services/permissionService');
+    const data = await permissionService.updateMatrix({ matrix: req.body.matrix, actor: req.user });
+    return res.status(200).json({ success: true, message: 'Cap nhat phan quyen thanh cong', data });
+  }),
 );
 
 /**
@@ -588,6 +751,52 @@ router.get(
     const { productId, sku } = req.params;
     const items = await inventoryService.getVariantHistory({ productId, sku: decodeURIComponent(sku) });
     return res.status(200).json({ success: true, data: { items } });
+  }),
+);
+
+/**
+ * GET /api/admin/shipping/generate-tracking?carrier=AHAMOVE
+ * Tạo mã vận đơn ngẫu nhiên theo hãng, đảm bảo không trùng trong DB.
+ */
+router.get(
+  '/shipping/generate-tracking',
+  authenticate,
+  requireSection('orders'),
+  asyncHandler(async (req, res) => {
+    const carrier = typeof req.query.carrier === 'string' ? req.query.carrier.trim() : '';
+    if (!carrier) {
+      throw new ErrorResponse('Vui lòng chọn đơn vị vận chuyển', 400);
+    }
+    if (!isKnownCarrier(carrier)) {
+      throw new ErrorResponse('Đơn vị vận chuyển không hợp lệ', 400);
+    }
+    const trackingCode = await generateUniqueTrackingCode(carrier);
+    return res.status(200).json({
+      success: true,
+      data: {
+        carrier: normalizeCarrierName(carrier),
+        trackingCode,
+        carriers: SHIPPING_CARRIERS.map((c) => ({ code: c.code, name: c.name, prefix: c.prefix })),
+      },
+    });
+  }),
+);
+
+/**
+ * GET /api/admin/shipping/carriers
+ * Danh sách hãng vận chuyển dùng chung cho ship và hoàn trả.
+ */
+router.get(
+  '/shipping/carriers',
+  authenticate,
+  requireSection('orders'),
+  asyncHandler(async (req, res) => {
+    return res.status(200).json({
+      success: true,
+      data: {
+        carriers: SHIPPING_CARRIERS.map((c) => ({ code: c.code, name: c.name, prefix: c.prefix })),
+      },
+    });
   }),
 );
 

@@ -12,6 +12,24 @@ const toText = (value) => {
   return String(value).trim().slice(0, 100);
 };
 
+const RETURN_SUB_STATUS_GROUPS = Object.freeze({
+  pending: ['pending'],
+  approved: ['approved'],
+  shipping_back: ['shipping_back'],
+  received: ['received'],
+  refunded: ['refunded'],
+  closed: ['rejected', 'cancelled', 'expired'],
+});
+
+const formatDateParts = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return { date: '-', time: '' };
+  return {
+    date: date.toLocaleDateString('vi-VN'),
+    time: date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+  };
+};
+
 const listOrders = async (query = {}) => {
   const { page, limit, skip } = buildPagination({
     page: query.page,
@@ -19,8 +37,15 @@ const listOrders = async (query = {}) => {
   });
 
   const status = toText(query.status);
+  const returnStatus = toText(query.returnStatus);
   const filter = {};
-  if (status && status !== 'all' && orderStatus.ORDER_STATUSES.includes(status)) {
+
+  if (status === 'returns') {
+    filter.status = { $in: ['return_requested', 'returned'] };
+    if (returnStatus && RETURN_SUB_STATUS_GROUPS[returnStatus]) {
+      filter['returnRequest.status'] = { $in: RETURN_SUB_STATUS_GROUPS[returnStatus] };
+    }
+  } else if (status && status !== 'all' && orderStatus.ORDER_STATUSES.includes(status)) {
     filter.status = status;
   }
 
@@ -60,26 +85,34 @@ const listOrders = async (query = {}) => {
       'Khách hàng';
     const phone = (order.shippingAddress && order.shippingAddress.phone) || '';
     const currentStatus = order.status || 'pending';
-    const hasReturn = Boolean(order.returnRequest && order.returnRequest.status);
+    const rr = order.returnRequest || null;
+    const normalizedReturnStatus = orderStatus.normalizeReturnStatus(order) || (rr && rr.status) || '';
+    const createdParts = formatDateParts(order.createdAt);
 
     return {
       id: String(order._id),
       code: order.code || '-',
       createdAtLabel: orderPresentation.formatDate(order.createdAt),
+      createdAtDate: createdParts.date,
+      createdAtTime: createdParts.time,
       totalLabel: orderPresentation.formatCurrency(order.total),
       status: currentStatus,
       statusLabel: orderStatus.getStatusLabel(currentStatus),
       statusClass: orderStatus.getStatusClass(currentStatus),
       recipient,
       phone,
+      paymentMethod: order.paymentMethod || 'cod',
       paymentMethodLabel: orderPresentation.getPaymentMethodLabel(order.paymentMethod),
+      paymentStatus: order.paymentStatus || 'unpaid',
       paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
       itemsCount: (order.items || []).reduce(
         (sum, item) => sum + (Number(item.qty) || 0),
         0,
       ),
-      returnRequested: Boolean(order.returnRequest && order.returnRequest.status === 'pending'),
-      hasReturnRequest: hasReturn,
+      returnRequested: Boolean(rr && rr.status === 'pending'),
+      hasReturnRequest: Boolean(rr && rr.status),
+      returnStatus: normalizedReturnStatus,
+      returnStatusLabel: normalizedReturnStatus ? (orderStatus.RETURN_STATUS_LABELS[normalizedReturnStatus] || normalizedReturnStatus) : '',
     };
   });
 
@@ -185,6 +218,51 @@ const getOrderByCode = async (code) => {
           ),
         }
       : null,
+    returnData: order.returnRequest ? (() => {
+      const rr = order.returnRequest || {};
+      const returnStatus = orderStatus.normalizeReturnStatus(order) || rr.status || 'pending';
+      return {
+        code: order.code || '-',
+        orderId: String(order._id),
+        status: returnStatus,
+        statusLabel: orderStatus.RETURN_STATUS_LABELS[returnStatus] || returnStatus,
+        reasonCode: rr.reasonCode || '',
+        reasonLabel: orderStatus.RETURN_REASON_LABELS[rr.reasonCode] || 'Lý do khác',
+        reason: rr.reason || '',
+        images: Array.isArray(rr.images) ? rr.images : [],
+        method: rr.method || '',
+        pickup: rr.pickup || null,
+        dropoff: rr.dropoff || null,
+        shipDeadlineAt: rr.shipDeadlineAt || null,
+        shipDeadlineLabel: orderPresentation.formatDate(rr.shipDeadlineAt),
+        requestedAtLabel: orderPresentation.formatDate(rr.requestedAt),
+        receivedAtLabel: orderPresentation.formatDate(rr.receivedAt),
+        resolvedAtLabel: orderPresentation.formatDate(rr.resolvedAt),
+        inspection: rr.inspection || null,
+        refund: rr.refund || null,
+        timeline: Array.isArray(rr.timeline) ? rr.timeline.map((t) => ({
+          status: t.status,
+          label: orderStatus.RETURN_STATUS_LABELS[t.status] || t.status,
+          atLabel: orderPresentation.formatDate(t.at),
+          note: t.note || '',
+        })) : [],
+        totalLabel: orderPresentation.formatCurrency(order.total),
+        customer: {
+          name: (order.user && order.user.name) || address.fullName || 'Khách hàng',
+          email: (order.user && order.user.email) || '',
+          phone: address.phone || '',
+        },
+        shippingAddress: addressLines.join(', ') || '-',
+        items: (order.items || []).map((item) => ({
+          name: item.name || 'Sản phẩm',
+          image: item.image || '',
+          sku: item.sku || '',
+          qty: Number(item.qty) || 0,
+          unitPriceLabel: orderPresentation.formatCurrency(item.unitPrice),
+          lineTotalLabel: orderPresentation.formatCurrency(item.lineTotal),
+        })),
+      };
+    })() : null,
     statusHistory: (order.statusHistory || []).map((entry) => ({
       status: entry.status || 'pending',
       statusLabel: orderStatus.getStatusLabel(entry.status),

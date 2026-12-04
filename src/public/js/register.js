@@ -16,7 +16,7 @@
   function initRegister() {
     var form = document.getElementById('registerForm');
     if (!form) return;
-    if (window.FormDraft) window.FormDraft.attach(form, { key: 'register' });
+    // FormDraft auto-attached by form-draft.js (skips forms with password fields; manual not needed)
 
     var nameInput = form.elements.name;
     var emailInput = form.elements.email;

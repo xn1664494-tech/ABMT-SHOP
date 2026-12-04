@@ -1,0 +1,246 @@
+(function () {
+  'use strict';
+  var fab = document.getElementById('chat-fab');
+  var fabMenu = document.getElementById('chat-fab-menu');
+  var openBtn = document.getElementById('chat-open-btn');
+  var panel = document.getElementById('chat-panel');
+  var closeBtn = document.getElementById('chat-panel-close');
+  var messagesEl = document.getElementById('chat-messages');
+  var form = document.getElementById('chat-form');
+  var input = document.getElementById('chat-input');
+  var sendBtn = document.getElementById('chat-send');
+  var typingEl = document.getElementById('chat-typing');
+  var quickWrap = document.getElementById('chat-quick-replies');
+  var badge = document.getElementById('chat-fab-badge');
+  var titleEl = document.getElementById('chat-panel-title');
+  var subEl = document.getElementById('chat-panel-sub');
+  if (!fab || !panel) return;
+
+  var es = null;
+  var loaded = false;
+  var unread = 0;
+
+  function api() { return window.ABMT && window.ABMT.api ? window.ABMT.api : null; }
+  function csrf() { var m = document.cookie.match(/(?:^|; )csrfToken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  async function req(method, url, body) {
+    var client = api();
+    if (client && method === 'GET') return client.get(url);
+    if (client && method === 'POST') return client.post(url, body || {});
+    var opts = { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf() } };
+    if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    var r = await fetch(url, opts);
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw d;
+    return d;
+  }
+
+  function setBadge(n) {
+    unread = Math.max(0, n || 0);
+    if (!badge) return;
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+    badge.hidden = unread <= 0;
+  }
+
+  function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function fmtTime(v) { if (!v) return ''; var d = new Date(v); if (isNaN(d.getTime())) return ''; return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); }
+
+  function appendTextWithLinks(container, text) {
+    var s = String(text || '');
+    var re = /(https?:\/\/[^\s]+|\/[a-zA-Z0-9][a-zA-Z0-9\-\/_?=&#%]*)/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(s))) {
+      if (m.index > last) container.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var val = m[0];
+      var isInternal = val.charAt(0) === '/';
+      var ok = isInternal && !val.startsWith('//');
+      if (ok) {
+        var a = document.createElement('a');
+        a.href = val;
+        a.textContent = val;
+        a.className = 'chat-link';
+        container.appendChild(a);
+      } else if (/^https?:\/\//i.test(val)) {
+        container.appendChild(document.createTextNode(val));
+      } else {
+        container.appendChild(document.createTextNode(val));
+      }
+      last = m.index + val.length;
+    }
+    if (last < s.length) container.appendChild(document.createTextNode(s.slice(last)));
+  }
+
+  function renderProducts(container, products) {
+    if (!Array.isArray(products) || !products.length) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'chat-products';
+    products.forEach(function (p) {
+      var a = document.createElement('a');
+      a.className = 'chat-product-card';
+      a.href = p.link || '/products';
+      var name = document.createElement('div'); name.className = 'chat-product-name'; name.textContent = p.name || 'Sản phẩm';
+      var price = document.createElement('div'); price.className = 'chat-product-price'; price.textContent = (Number(p.price) || 0).toLocaleString('vi-VN') + 'đ';
+      var stock = document.createElement('div'); stock.className = 'chat-product-stock'; stock.textContent = p.inStock ? 'Còn hàng' : 'Hết hàng';
+      a.appendChild(name); a.appendChild(price); a.appendChild(stock);
+      wrap.appendChild(a);
+    });
+    container.appendChild(wrap);
+  }
+
+  function renderMessage(msg) {
+    var row = document.createElement('div');
+    row.className = 'chat-msg is-' + (msg.senderType || 'system');
+    var bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    appendTextWithLinks(bubble, msg.text || '');
+    renderProducts(bubble, msg.meta && msg.meta.products);
+    row.appendChild(bubble);
+    var time = document.createElement('div');
+    time.className = 'chat-msg-time';
+    time.textContent = fmtTime(msg.createdAt);
+    row.appendChild(time);
+    messagesEl.appendChild(row);
+    if (msg.meta && Array.isArray(msg.meta.quickReplies) && msg.meta.quickReplies.length) {
+      renderQuickReplies(msg.meta.quickReplies);
+    }
+  }
+
+  function renderQuickReplies(items) {
+    if (!quickWrap) return;
+    quickWrap.innerHTML = '';
+    (items || []).forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chat-chip';
+      btn.setAttribute('data-chat-quick', item.text || item.label || '');
+      btn.textContent = item.label || item.text || '';
+      quickWrap.appendChild(btn);
+    });
+  }
+
+  function setStatus(status) {
+    if (!titleEl || !subEl) return;
+    if (status === 'waiting_human') { titleEl.textContent = 'Đang chờ nhân viên'; subEl.textContent = 'Nhân viên sẽ phản hồi sớm nhất có thể.'; }
+    else if (status === 'human') { titleEl.textContent = 'Nhân viên ABMT'; subEl.textContent = 'Bạn đang trò chuyện với nhân viên.'; }
+    else { titleEl.textContent = 'Trợ lý ABMT'; subEl.textContent = 'Thường phản hồi trong vài phút.'; }
+  }
+
+  async function loadConversation() {
+    try {
+      var res = await req('GET', '/api/chat/conversation');
+      var data = res && res.data ? res.data : {};
+      messagesEl.innerHTML = '';
+      var msgs = Array.isArray(data.messages) ? data.messages : [];
+      if (!msgs.length) {
+        var welcome = { senderType: 'bot', text: 'Xin chào bạn! Mình là trợ lý ABMT SHOP. Mình có thể giúp bạn tra cứu đơn hàng, tìm sản phẩm, hoặc tư vấn phí vận chuyển/đổi trả.', meta: { quickReplies: [{ label: 'Tra cứu đơn hàng', text: 'Tra cứu đơn hàng' }, { label: 'Phí vận chuyển', text: 'Phí vận chuyển' }, { label: 'Đổi trả', text: 'Chính sách đổi trả' }, { label: 'Gặp nhân viên', text: 'Gặp nhân viên' }] }, createdAt: new Date().toISOString() };
+        renderMessage(welcome);
+      } else {
+        msgs.forEach(renderMessage);
+      }
+      if (data.conversation) setStatus(data.conversation.status);
+      scrollBottom();
+      loaded = true;
+      setBadge(0);
+    } catch (e) {
+      messagesEl.innerHTML = '';
+      var err = document.createElement('div'); err.className = 'chat-empty'; err.textContent = 'Không thể tải hội thoại. Vui lòng thử lại.'; messagesEl.appendChild(err);
+    }
+  }
+
+  async function sendMessage(text) {
+    var clean = String(text || '').trim();
+    if (!clean) return;
+    input.value = '';
+    saveDraft();
+    renderMessage({ senderType: 'customer', text: clean, createdAt: new Date().toISOString() });
+    scrollBottom();
+    typingEl.hidden = false;
+    sendBtn.disabled = true;
+    try {
+      var res = await req('POST', '/api/chat/messages', { text: clean });
+      var data = res && res.data ? res.data : {};
+      var msgs = Array.isArray(data.messages) ? data.messages : [];
+      // we already rendered customer message locally; render others
+      msgs.forEach(function (m) { if (m.senderType !== 'customer') renderMessage(m); });
+      if (data.conversation) setStatus(data.conversation.status);
+      scrollBottom();
+    } catch (e) {
+      renderMessage({ senderType: 'system', text: (e && e.error) || 'Không gửi được tin nhắn. Vui lòng thử lại.', createdAt: new Date().toISOString() });
+    } finally {
+      typingEl.hidden = true;
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  function saveDraft() { try { localStorage.setItem('abmt-chat-draft', input.value || ''); } catch (e) {} }
+  function loadDraft() { try { var v = localStorage.getItem('abmt-chat-draft'); if (v && input && !input.value) input.value = v; } catch (e) {} }
+
+  function openPanel() {
+    panel.hidden = false;
+    fabMenu.hidden = true;
+    fab.setAttribute('aria-expanded', 'true');
+    if (!loaded) loadConversation();
+    loadDraft();
+    setTimeout(function () { input.focus(); }, 50);
+    setBadge(0);
+  }
+  function closePanel() {
+    panel.hidden = true;
+    fab.setAttribute('aria-expanded', 'false');
+  }
+
+  fab.addEventListener('click', function () {
+    if (!panel.hidden) { closePanel(); return; }
+    if (fabMenu.hidden) { fabMenu.hidden = false; fab.setAttribute('aria-expanded', 'true'); }
+    else { fabMenu.hidden = true; fab.setAttribute('aria-expanded', 'false'); }
+  });
+  if (openBtn) openBtn.addEventListener('click', function () { openPanel(); });
+  if (closeBtn) closeBtn.addEventListener('click', closePanel);
+  document.addEventListener('click', function (e) {
+    var wrap = document.getElementById('chat-fab-wrap');
+    if (wrap && !wrap.contains(e.target) && panel.hidden) { fabMenu.hidden = true; fab.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && !panel.hidden) { closePanel(); fab.focus(); }
+  });
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); sendMessage(input.value); });
+  input.addEventListener('input', saveDraft);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input.value); }
+  });
+
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-chat-quick]');
+    if (!chip) return;
+    var text = chip.getAttribute('data-chat-quick') || chip.textContent;
+    if (panel.hidden) openPanel();
+    sendMessage(text);
+  });
+
+  // realtime
+  function connect() {
+    if (!window.EventSource) return;
+    try {
+      es = new EventSource('/api/chat/stream');
+      es.addEventListener('chat_message', function (e) {
+        try {
+          var data = JSON.parse(e.data || '{}');
+          var msg = data.message;
+          if (!msg) return;
+          if (msg.senderType === 'customer') return; // already rendered
+          if (panel.hidden) { setBadge(unread + 1); loaded = false; return; }
+          renderMessage(msg);
+          scrollBottom();
+        } catch (err) {}
+      });
+      es.addEventListener('chat_status', function (e) {
+        try { var d = JSON.parse(e.data || '{}'); if (d.status) setStatus(d.status); } catch (err) {}
+      });
+    } catch (e) {}
+  }
+
+  connect();
+})();

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
+const { normalizeCancelPayload } = require('../config/cancelReasons');
 const { restoreCancelledOrderStock } = require('./orderRestockService');
 
 const orderError = (code, message, statusCode) => {
@@ -46,6 +47,7 @@ async function cancelOrder({
   actorId,
   isOwner,
   note,
+  reasonCode,
   expectedPaymentStatus = null,
 }) {
   const order = await Order.findById(orderId);
@@ -95,8 +97,28 @@ async function cancelOrder({
 
   const at = new Date();
   const historyBy = mongoose.Types.ObjectId.isValid(actorId) ? actorId : null;
+
+  // Snapshot lý do hủy dùng chung với luồng transition: ưu tiên reasonCode,
+  // vẫn giữ payload cũ chỉ có `note`.
+  const scope = actorRole === 'admin' ? 'admin' : 'customer';
+  let cancelReasonCode = reasonCode ? String(reasonCode).trim() : '';
+  let cancelNote = note == null ? '' : String(note).trim();
+  let cancelReason = cancelNote;
+  if (cancelReasonCode) {
+    const normalized = normalizeCancelPayload(scope, {
+      reasonCode: cancelReasonCode,
+      note: cancelNote,
+    });
+    if (normalized.error) {
+      throw orderError('ORDER_CANCEL_REASON_INVALID', normalized.error, 400);
+    }
+    cancelReasonCode = normalized.reasonCode;
+    cancelNote = normalized.note;
+    cancelReason = normalized.reason;
+  }
+
   const historyNote =
-    note ||
+    cancelReason ||
     (actorRole === 'system'
       ? 'Hủy đơn bởi hệ thống'
       : `Hủy đơn bởi ${actorRole}`);
@@ -111,7 +133,16 @@ async function cancelOrder({
   const cancelled = await Order.findOneAndUpdate(
     casFilter,
     {
-      $set: { status: 'cancelled' },
+      $set: {
+        status: 'cancelled',
+        cancel: {
+          reasonCode: cancelReasonCode,
+          note: cancelNote.slice(0, 300),
+          reason: cancelReason.slice(0, 500) || historyNote,
+          by: historyBy,
+          at,
+        },
+      },
       $push: {
         statusHistory: {
           status: 'cancelled',

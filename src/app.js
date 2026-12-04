@@ -8,6 +8,7 @@ const errorHandler = require('./middleware/errorHandler');
 const { currentUser } = require('./middleware/currentUser');
 const securityHeaders = require('./middleware/securityHeaders');
 const configViewEngine = require('./config/viewEngine');
+const cancelReasons = require('./config/cancelReasons');
 const htmlSafety = require('./utils/htmlSafety');
 const { installAuditLogPublisher } = require('./services/auditLogService');
 
@@ -60,6 +61,9 @@ app.use(securityHeaders);
 app.engine('ejs', ejs.__express);
 app.set('view engine', 'ejs');
 configViewEngine(app);
+
+// Danh mục lý do hủy dùng chung cho dialog khách hàng và quản trị viên.
+app.locals.cancelReasons = cancelReasons;
 
 // T7-1-3: khai báo tường minh kích thước body (đúng default 100kb của body-parser)
 // để cấu hình được kiểm chứng bằng test, không đổi ngưỡng hiện tại.

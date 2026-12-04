@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const Order = require('../model/Order');
+const notificationService = require('./notificationService');
 const ErrorResponse = require('../utils/appError');
 const { isWithinReturnWindow, normalizeReturnStatus } = require('../utils/orderStatus');
 const { restoreStock } = require('./ProductsServices');
@@ -20,11 +21,65 @@ const orderError = (code, message, statusCode) => {
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+/** Ảnh bằng chứng: tối đa 6, chỉ nhận URL do endpoint upload trả về. */
+const RETURN_IMAGE_MAX = Number(Order.RETURN_IMAGE_MAX) || 6;
+const RETURN_UPLOAD_PREFIX = '/uploads/returns/';
+const RETURN_IMAGE_EXTENSIONS = /\.(jpe?g|png|gif|webp)$/i;
+
+/**
+ * URL ảnh hợp lệ phải nằm dưới /uploads/returns/<orderCode>/ và tên file bắt
+ * đầu bằng <userId>- (do endpoint upload tạo ra cho đúng đơn/khách).
+ */
+const isReturnImageUrlForOrder = (url, order, userId) => {
+  if (typeof url !== 'string' || !url) return false;
+  if (url.includes('..') || url.includes('\\')) return false;
+  const code = String((order && order.code) || '');
+  const owner = String(userId || '');
+  if (!code || !owner) return false;
+  const prefix = `${RETURN_UPLOAD_PREFIX}${code}/${owner}-`;
+  if (!url.startsWith(prefix)) return false;
+  const filename = url.slice(prefix.length);
+  return RETURN_IMAGE_EXTENSIONS.test(filename) && !filename.includes('/');
+};
+
+/** Lọc + kiểm tra danh sách ảnh; ném 422 nếu vi phạm hợp đồng. */
+const normalizeReturnImages = (images, { order, userId, required = false } = {}) => {
+  if (images === undefined || images === null) {
+    if (required) {
+      throw orderError('ORDER_RETURN_IMAGES_REQUIRED', 'Vui lòng thêm ít nhất 1 ảnh bằng chứng', 422);
+    }
+    return [];
+  }
+  if (!Array.isArray(images)) {
+    throw orderError('ORDER_RETURN_IMAGES_INVALID', 'Danh sách ảnh không hợp lệ', 422);
+  }
+  const cleaned = images.filter((url) => typeof url === 'string' && url.trim()).map((url) => url.trim());
+  if (required && cleaned.length < 1) {
+    throw orderError('ORDER_RETURN_IMAGES_REQUIRED', 'Vui lòng thêm ít nhất 1 ảnh bằng chứng', 422);
+  }
+  if (cleaned.length > RETURN_IMAGE_MAX) {
+    throw orderError(
+      'ORDER_RETURN_IMAGES_LIMIT',
+      `Chỉ được gửi tối đa ${RETURN_IMAGE_MAX} ảnh bằng chứng`,
+      422,
+    );
+  }
+  const invalid = cleaned.find((url) => !isReturnImageUrlForOrder(url, order, userId));
+  if (invalid) {
+    throw orderError('ORDER_RETURN_IMAGE_INVALID', 'Ảnh bằng chứng không hợp lệ cho đơn hàng này', 422);
+  }
+  return cleaned;
+};
+
 const findOrder = async (orderIdOrCode) => {
   const key = String(orderIdOrCode || '').trim();
   if (!key) return null;
   if (isValidId(key)) return Order.findById(key);
-  return Order.findOne({ code: key.toUpperCase() });
+  const upper = key.toUpperCase();
+  let order = await Order.findOne({ code: upper });
+  if (order) return order;
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return Order.findOne({ code: new RegExp(`^${escaped}$`, 'i') });
 };
 
 /** Dữ liệu cũ: 'returned' + 'approved' được coi như đã hoàn tiền. */
@@ -79,7 +134,9 @@ function buildReturnPatch(order, patch) {
   return {
     reasonCode: current.reasonCode || 'other',
     reason: current.reason || '',
-    images: Array.isArray(current.images) ? current.images.slice(0, 3) : [],
+    images: Array.isArray(current.images)
+      ? current.images.filter((url) => typeof url === 'string' && url).slice(0, RETURN_IMAGE_MAX)
+      : [],
     requestedAt: current.requestedAt || null,
     requestedBy: current.requestedBy || null,
     status: patch.status,
@@ -126,7 +183,7 @@ const RETURN_ACTIONS = Object.freeze({
 /**
  * Khách gửi yêu cầu hoàn trả. Chỉ một yêu cầu đang hoạt động cho mỗi đơn.
  */
-async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images = [] } = {}) {
+async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images = null } = {}) {
   const order = await findOrder(orderIdOrCode);
   if (!order) throw orderError('ORDER_NOT_FOUND', 'Đơn hàng không tồn tại', 404);
 
@@ -147,12 +204,28 @@ async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images
     throw orderError('ORDER_RETURN_WINDOW_EXPIRED', `Đã quá thời hạn hoàn trả ${Order.RETURN_WINDOW_DAYS} ngày`, 409);
   }
 
+  const allowedReasonCodes = Array.isArray(Order.RETURN_REASON_CODES)
+    ? Order.RETURN_REASON_CODES
+    : ['defective', 'wrong_size', 'wrong_item', 'not_as_described', 'missing_item', 'other'];
+  if (reasonCode && !allowedReasonCodes.includes(String(reasonCode))) {
+    throw orderError('ORDER_RETURN_REASON_INVALID', 'Mã lý do hoàn trả không hợp lệ', 422);
+  }
+
+  // Chỉ yêu cầu ảnh khi client gửi trường images (trang hoàn trả mới) hoặc
+  // reasonCode; payload cũ chỉ có `reason` vẫn được giữ tương thích.
+  const imagesProvided = images !== null && images !== undefined;
+  const imageList = normalizeReturnImages(images, {
+    order,
+    userId,
+    required: imagesProvided || Boolean(reasonCode),
+  });
+
   const at = new Date();
   const entry = timelineEntry('pending', at, userId, reason);
   const request = {
     reasonCode: reasonCode || 'other',
-    reason: String(reason).trim().slice(0, 500),
-    images: Array.isArray(images) ? images.filter((url) => typeof url === 'string' && url).slice(0, 3) : [],
+    reason: String(reason).trim().slice(0, 2000),
+    images: imageList,
     requestedAt: at,
     requestedBy: isValidId(userId) ? userId : null,
     status: 'pending',
@@ -463,8 +536,34 @@ const expiredShippingFilter = () => ({
   'returnRequest.shipDeadlineAt': { $lt: new Date() },
 });
 
+
+async function notifyReturnAction(order, ctx) {
+  try {
+    const code = order.code || String(order._id);
+    const link = '/orders/' + encodeURIComponent(code);
+    const to = order.user;
+    if (ctx.action === 'approve') {
+      const deadline = ctx.shipDeadlineAt ? new Date(ctx.shipDeadlineAt).toLocaleDateString('vi-VN') : '';
+      await notificationService.notify({ to, type: 'return_approved', title: 'Y?u c?u ho?n tr? ???c duy?t', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' ?? ???c duy?t.' + (deadline ? ' H?n g?i h?ng: ' + deadline + '.' : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'reject') {
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'receive') {
+      await notificationService.notify({ to, type: 'return_received', title: 'Shop ?? nh?n h?ng ho?n', body: 'Shop ?? nh?n h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'refund') {
+      await notificationService.notify({ to, type: 'return_refunded', title: '?? ho?n ti?n', body: '??n ' + code + ' ?? ???c ho?n ti?n.', link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'reject_after_inspection') {
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i sau ki?m tra.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'confirm_pickup') {
+      await notificationService.notify({ to, type: 'return_pickup_confirmed', title: '?? x?c nh?n l?ch l?y h?ng ho?n', body: 'Shop ?? x?c nh?n l?ch l?y h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+    }
+  } catch (e) { console.warn('[notification] return action hook failed', e && e.message); }
+}
 module.exports = {
   RETURN_ACTIONS,
+  RETURN_IMAGE_MAX,
+  RETURN_UPLOAD_PREFIX,
+  isReturnImageUrlForOrder,
+  normalizeReturnImages,
   applyLazyExpiry,
   displayStatus,
   requestReturn,

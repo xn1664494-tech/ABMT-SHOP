@@ -2270,3 +2270,49 @@ main:focus, form:focus, [tabindex="-1"]:focus { outline: none; }
 .size-finder-result[hidden] { display: none; }
 .size-finder-result strong { color: var(--accent-deep); }
 
+/* ---------------------------------------------------------
+   Lightbox ảnh bằng chứng (plain JS, dùng chung shop/admin)
+   --------------------------------------------------------- */
+dialog.abmt-lightbox {
+  width: min(920px, calc(100vw - 24px));
+  max-width: 920px;
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #14181d;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  overflow: visible;
+}
+dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
+.abmt-lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 40px);
+  object-fit: contain;
+  border-radius: 12px;
+}
+.abmt-lightbox-close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #14181d;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+.abmt-lightbox-close:hover { background: #f1f2f3; }
+@media (max-width: 560px) {
+  .abmt-lightbox-close { top: 6px; right: 6px; }
+}
+
+
+
+.form-draft-clear-btn { margin-left: 8px; background: transparent; border: 1px solid var(--accent-deep); color: var(--accent-deep); border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+.form-draft-clear-btn:hover { background: var(--mint); }

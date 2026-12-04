@@ -2,11 +2,12 @@
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
     var order = L.order || {};
     var actions = order.actions || {};
+    var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
   %>
 <%- include('../partials/admin/shell-start', {
       title: title,
       crumbs: ['Quản trị', 'Đơn hàng', order.code],
-      mainAttrs: 'data-order-code="' + order.code + '"'
+      mainAttrs: 'data-order-code="' + order.code + '"' + (order.returnData ? ' data-return-code="' + order.code + '"' : '')
     }) %>
 
       <div class="adm-ph">
@@ -20,41 +21,32 @@
         </div>
       </div>
 
-      <section class="adm-pn" aria-labelledby="h-actions">
-        <header><h3 id="h-actions">Hành động quản trị</h3><span class="adm-hint">Chỉ thao tác hợp lệ với trạng thái hiện tại</span></header>
-        <div class="adm-bd">
-          <div class="adm-row-actions adm-actions-wrap">
-            <% if (actions.confirm) { %>
-              <button type="button" class="adm-btn" data-action="confirm-order" data-order-code="<%= order.code %>">Xác nhận đơn</button>
-            <% } %>
-            <% if (actions.ship) { %>
-              <button type="button" class="adm-btn" data-action="ship-order" data-order-code="<%= order.code %>">Bàn giao vận chuyển</button>
-            <% } %>
-            <% if (actions.cancel) { %>
-              <button type="button" class="adm-btn adm-btn--danger" data-action="cancel-order" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>">Hủy đơn</button>
-            <% } %>
-            <% if (actions.markPaid) { %>
-              <button type="button" class="adm-btn" data-action="mark-paid" data-order-code="<%= order.code %>">Đánh dấu đã nhận tiền</button>
-            <% } %>
-            <% if (actions.simulateDelivery) { %>
-              <button type="button" class="adm-btn adm-btn--outline" data-action="simulate-delivery" data-order-code="<%= order.code %>">Giả lập: vận chuyển đã giao</button>
-            <% } %>
-            <% if (!actions.confirm && !actions.ship && !actions.cancel && !actions.markPaid && !actions.simulateDelivery) { %>
-              <p class="adm-empty-item">Không có thao tác nào cho trạng thái hiện tại.</p>
-            <% } %>
-          </div>
-        </div>
-      </section>
-
-      <% if (order.returnRequest) { %>
-        <section class="adm-pn" style="margin-top:16px;" aria-labelledby="h-return-summary">
-          <header>
-            <h3 id="h-return-summary">Yêu cầu hoàn trả</h3>
-            <span class="adm-hint"><%= order.returnRequest.statusLabel || order.returnRequest.status %></span>
-          </header>
+      <% if (order.returnData) { %>
+        <%- include('../partials/admin/return-detail-panel', { returnData: order.returnData, shippingCarriers: shippingCarriers }) %>
+      <% } else { %>
+        <section class="adm-pn" aria-labelledby="h-actions">
+          <header><h3 id="h-actions">Hành động quản trị</h3><span class="adm-hint">Chỉ thao tác hợp lệ với trạng thái hiện tại</span></header>
           <div class="adm-bd">
-            <p class="adm-hint" style="margin:0 0 10px;">Lý do: <%= order.returnRequest.reason || '-' %></p>
-            <a class="adm-btn adm-btn--outline" href="/admin/returns/<%= encodeURIComponent(order.code) %>">Xử lý hoàn trả</a>
+            <div class="adm-row-actions adm-actions-wrap">
+              <% if (actions.confirm) { %>
+                <button type="button" class="adm-btn" data-action="confirm-order" data-order-code="<%= order.code %>">Xác nhận đơn</button>
+              <% } %>
+              <% if (actions.ship) { %>
+                <button type="button" class="adm-btn" data-action="ship-order" data-order-code="<%= order.code %>">Bàn giao vận chuyển</button>
+              <% } %>
+              <% if (actions.cancel) { %>
+                <button type="button" class="adm-btn adm-btn--danger" data-action="cancel-order" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>">Hủy đơn</button>
+              <% } %>
+              <% if (actions.markPaid) { %>
+                <button type="button" class="adm-btn" data-action="mark-paid" data-order-code="<%= order.code %>">Đánh dấu đã nhận tiền</button>
+              <% } %>
+              <% if (actions.simulateDelivery) { %>
+                <button type="button" class="adm-btn adm-btn--outline" data-action="simulate-delivery" data-order-code="<%= order.code %>">Giả lập: vận chuyển đã giao</button>
+              <% } %>
+              <% if (!actions.confirm && !actions.ship && !actions.cancel && !actions.markPaid && !actions.simulateDelivery) { %>
+                <p class="adm-empty-item">Không có thao tác nào cho trạng thái hiện tại.</p>
+              <% } %>
+            </div>
           </div>
         </section>
       <% } %>
@@ -158,6 +150,19 @@
       <header><h3 id="order-dialog-title">Xác nhận thao tác</h3></header>
       <div class="adm-dialog-body">
         <p id="order-dialog-message" class="adm-dialog-message"></p>
+        <label class="adm-field" data-dialog-field="reasonCode" hidden>
+          <span class="adm-label">Lý do hủy</span>
+          <select class="adm-input" name="reasonCode">
+            <% cancelReasons.getCancelReasons('admin').forEach(function (reason) { %>
+              <option value="<%= reason.code %>"><%= reason.label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="adm-field" data-dialog-field="cancelNote" hidden>
+          <span class="adm-label">Chi tiết lý do khác</span>
+          <textarea class="adm-input" name="cancelNote" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
+          <span class="adm-hint" data-cancel-note-counter>0/300</span>
+        </label>
         <label class="adm-field" data-dialog-field="reason" hidden>
           <span class="adm-label">Lý do hủy</span>
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">
@@ -168,11 +173,19 @@
         </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
           <span class="adm-label">Đơn vị vận chuyển</span>
-          <input class="adm-input" name="carrier" maxlength="120" placeholder="VD: GHTK, GHN...">
+          <select class="adm-input" name="carrier">
+            <option value="">Chọn đơn vị vận chuyển</option>
+            <% shippingCarriers.forEach(function (c) { %>
+              <option value="<%= c.code %>"><%= c.name %></option>
+            <% }) %>
+          </select>
         </label>
         <label class="adm-field" data-dialog-field="trackingCode" hidden>
           <span class="adm-label">Mã vận đơn</span>
-          <input class="adm-input" name="trackingCode" maxlength="120" placeholder="Nhập mã vận đơn">
+          <div class="adm-inline-row">
+            <input class="adm-input" name="trackingCode" maxlength="40" placeholder="Mã vận đơn" autocomplete="off">
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-generate-tracking>Tạo mã khác</button>
+          </div>
         </label>
         <p class="adm-dialog-error" data-dialog-error hidden></p>
       </div>
@@ -183,4 +196,4 @@
     </form>
   </dialog>
 
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-orders.js'] }) %>
+<%- include('../partials/admin/shell-end', { scripts: order.returnData ? ['/js/api.js', '/js/ui.js', '/js/image-lightbox.js', '/js/admin.js', '/js/admin-return-detail.js'] : ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-orders.js'] }) %>

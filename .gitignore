@@ -30,3 +30,6 @@ Thumbs.db
 # build output
 dist/
 build/
+
+# uploaded return evidence images (runtime data)
+src/public/uploads/returns/

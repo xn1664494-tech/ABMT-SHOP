@@ -93,6 +93,29 @@
     }
   }
 
+  function selectedReasonCode(form) {
+    var checked = form ? form.querySelector('input[name="reasonCode"]:checked') : null;
+    return checked ? checked.value : '';
+  }
+
+  function setCancelNoteState(form) {
+    var note = form.querySelector('[data-cancel-note]');
+    var other = form.querySelector('[data-cancel-other]');
+    var counter = form.querySelector('[data-cancel-note-counter]');
+    var submit = form.querySelector('[data-cancel-submit]');
+    var reasonCode = selectedReasonCode(form);
+    var noteText = note ? String(note.value || '').trim() : '';
+
+    if (other) other.hidden = reasonCode !== 'other';
+    if (counter && note) counter.textContent = String(note.value || '').length + '/300';
+
+    var valid = Boolean(reasonCode);
+    if (reasonCode === 'other') {
+      valid = valid && noteText.length >= 10 && noteText.length <= 300;
+    }
+    if (submit) submit.disabled = !valid;
+  }
+
   function openPendingDialog(type) {
     var dialog = document.getElementById(
       type === 'cancel' ? 'cancelOrderDialog' : 'returnOrderDialog',
@@ -102,12 +125,24 @@
     );
     if (!dialog || !form || !pendingAction) return;
 
-    var input = form.querySelector('[name="reason"]');
-    if (input) input.value = '';
+    if (type === 'cancel') {
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="reasonCode"]'), function (input) {
+        input.checked = false;
+      });
+      var note = form.querySelector('[data-cancel-note]');
+      if (note) note.value = '';
+      setCancelNoteState(form);
+    } else {
+      var input = form.querySelector('[name="reason"]');
+      if (input) input.value = '';
+    }
     setError(form.querySelector('[data-cancel-error], [data-return-error]'), '');
 
     openDialog(dialog);
-    if (input) input.focus();
+    var focusTarget = type === 'cancel'
+      ? form.querySelector('input[name="reasonCode"]')
+      : form.querySelector('[name="reason"]');
+    if (focusTarget) focusTarget.focus();
   }
 
   document.addEventListener('click', function (event) {
@@ -117,12 +152,15 @@
     var action = trigger.getAttribute('data-action');
     if (action !== 'cancel-order' && action !== 'request-return') return;
 
+    // Trang hoàn trả mới cần ảnh bằng chứng: link điều hướng trực tiếp.
+    if (action === 'request-return') return;
+
     var id = trigger.getAttribute('data-order-id');
     if (!id) return;
 
     event.preventDefault();
     pendingAction = {
-      type: action === 'cancel-order' ? 'cancel' : 'return',
+      type: 'cancel',
       id: id,
       code: trigger.getAttribute('data-order-code') || id,
       trigger: trigger,
@@ -147,40 +185,70 @@
       pendingAction = null;
     });
 
+    form.addEventListener('change', function (event) {
+      if (pendingAction && pendingAction.type === 'cancel') {
+        if (event.target && event.target.name === 'reasonCode') {
+          setError(form.querySelector(errorSelector), '');
+          setCancelNoteState(form);
+        }
+      }
+    });
+    var cancelNote = form.querySelector('[data-cancel-note]');
+    if (cancelNote) {
+      cancelNote.addEventListener('input', function () {
+        if (pendingAction && pendingAction.type === 'cancel') {
+          setError(form.querySelector(errorSelector), '');
+          setCancelNoteState(form);
+        }
+      });
+    }
+
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       if (!pendingAction) return;
 
-      var input = form.querySelector('[name="reason"]');
       var errorBox = form.querySelector(errorSelector);
-      var reason = String((input && input.value) || '').trim();
+      var current = pendingAction;
+      var payload = {};
 
-      if (!reason) {
-        setError(
-          errorBox,
-          pendingAction.type === 'cancel'
-            ? 'Vui lòng nhập lý do hủy đơn.'
-            : 'Vui lòng nhập lý do hoàn trả.',
-        );
-        return;
+      if (current.type === 'cancel') {
+        var reasonCode = selectedReasonCode(form);
+        var note = String((cancelNote && cancelNote.value) || '').trim();
+        if (!reasonCode) {
+          setError(errorBox, 'Vui lòng chọn lý do hủy đơn.');
+          return;
+        }
+        if (reasonCode === 'other' && note.length < 10) {
+          setError(errorBox, 'Vui lòng nhập chi tiết lý do khác (tối thiểu 10 ký tự).');
+          return;
+        }
+        payload = { reasonCode: reasonCode };
+        if (note) payload.note = note;
+      } else {
+        var input = form.querySelector('[name="reason"]');
+        var reason = String((input && input.value) || '').trim();
+        if (!reason) {
+          setError(errorBox, 'Vui lòng nhập lý do hoàn trả.');
+          return;
+        }
+        payload = { reason: reason };
       }
 
       var submitButton = form.querySelector('button[type="submit"]');
       if (submitButton) submitButton.disabled = true;
 
-      var current = pendingAction;
       try {
         if (current.type === 'cancel') {
           await window.ABMT.api.post(
             '/api/orders/' + encodeURIComponent(current.code) + '/cancel',
-            { reason: reason },
+            payload,
           );
           updateRowStatus(rowOf(current.id), 'cancelled', null);
           notify('Hủy đơn hàng thành công', 'success');
         } else {
           await window.ABMT.api.post(
             '/api/orders/' + encodeURIComponent(current.code) + '/return',
-            { reason: reason },
+            payload,
           );
           updateRowStatus(rowOf(current.id), 'return_requested', 'pending');
           notify('Yêu cầu hoàn trả đã được gửi', 'success');
@@ -195,6 +263,7 @@
         notify((error && error.message) || 'Có lỗi xảy ra, vui lòng thử lại.', 'error');
       } finally {
         if (submitButton) submitButton.disabled = false;
+        if (current.type === 'cancel') setCancelNoteState(form);
       }
     });
   }

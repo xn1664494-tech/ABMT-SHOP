@@ -2,186 +2,24 @@
   var L = (locals && locals.locals) ? locals.locals : (locals || {});
   var rd = L.returnData || {};
   var st = rd.status || '';
+  var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
 %>
 <%- include('../partials/admin/shell-start', {
   title: title,
-  crumbs: ['Quản trị', 'Hoàn trả', rd.code],
+  crumbs: ['Quản trị', 'Đơn hàng', rd.code],
   mainAttrs: 'data-return-code="' + (rd.code || '') + '"'
 }) %>
 
-      <div class="adm-ph">
-        <div>
-          <h1>Hoàn trả <%= rd.code || '' %></h1>
-          <p class="adm-subtext">Yêu cầu lúc <%= rd.requestedAtLabel || '-' %> · Cập nhật: <%= rd.resolvedAtLabel || rd.shipDeadlineLabel || '-' %></p>
-        </div>
-        <div class="adm-row-actions">
-          <span class="badge badge-soft"><%= rd.statusLabel || st %></span>
-          <a class="adm-btn adm-btn--outline" href="/admin/returns">Danh sách hoàn trả</a>
-        </div>
-      </div>
+  <div class="adm-ph">
+    <div>
+      <h1>Hoàn trả <%= rd.code || '' %></h1>
+      <p class="adm-subtext">Yêu cầu lúc <%= rd.requestedAtLabel || '-' %></p>
+    </div>
+    <div class="adm-row-actions">
+      <a class="adm-btn adm-btn--outline" href="/admin/orders/<%= encodeURIComponent(rd.code || '') %>#return">Xem trong đơn hàng</a>
+    </div>
+  </div>
 
-      <div class="adm-return-layout" style="margin-top:16px; display:grid; gap:16px;">
-        <section class="adm-return-main">
-          <section class="adm-pn" aria-labelledby="h-ret-info">
-            <header><h3 id="h-ret-info">Thông tin yêu cầu</h3></header>
-            <div class="adm-bd">
-              <dl class="adm-dl">
-                <dt>Lý do (mã)</dt><dd><%= rd.reasonCode || '-' %></dd>
-                <dt>Mô tả</dt><dd><%= rd.reason || '-' %></dd>
-                <dt>Số tiền hoàn (tham khảo)</dt><dd><b><%= rd.totalLabel || '-' %></b></dd>
-                <dt>Khách hàng</dt><dd><%= (rd.customer && rd.customer.name) || '-' %></dd>
-                <dt>SĐT</dt><dd><%= (rd.customer && rd.customer.phone) || '-' %></dd>
-                <dt>Email</dt><dd><%= (rd.customer && rd.customer.email) || '-' %></dd>
-                <dt>Địa chỉ</dt><dd><%= rd.shippingAddress || '-' %></dd>
-              </dl>
-              <% if (rd.images && rd.images.length) { %>
-                <div style="margin-top:12px;">
-                  <p class="adm-label">Ảnh bằng chứng</p>
-                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <% rd.images.forEach(function (img) { %>
-                      <a href="<%= img %>" target="_blank" rel="noopener" style="display:block;"><img src="<%= img %>" alt="Ảnh bằng chứng" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);"></a>
-                    <% }) %>
-                  </div>
-                </div>
-              <% } %>
-            </div>
-          </section>
+  <%- include('../partials/admin/return-detail-panel', { returnData: rd, shippingCarriers: shippingCarriers }) %>
 
-          <section class="adm-pn" style="margin-top:16px;" aria-labelledby="h-ret-products">
-            <header><h3 id="h-ret-products">Sản phẩm hoàn</h3></header>
-            <div class="adm-tw" role="region" tabindex="0">
-              <table class="adm-table">
-                <thead><tr><th>Sản phẩm</th><th>SKU</th><th class="adm-r">SL</th><th class="adm-r">Đơn giá</th><th class="adm-r">Thành tiền</th></tr></thead>
-                <tbody>
-                  <% (rd.items || []).forEach(function (item) { %>
-                    <tr>
-                      <td><%= item.name %></td>
-                      <td><%= item.sku %></td>
-                      <td class="adm-r"><%= item.qty %></td>
-                      <td class="adm-r"><%= item.unitPriceLabel %></td>
-                      <td class="adm-r"><%= item.lineTotalLabel %></td>
-                    </tr>
-                  <% }) %>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="adm-pn" style="margin-top:16px;" aria-labelledby="h-ret-ship">
-            <header><h3 id="h-ret-ship">Thông tin vận chuyển hoàn</h3></header>
-            <div class="adm-bd">
-              <dl class="adm-dl">
-                <dt>Cách hoàn</dt><dd><%= rd.method === 'pickup' ? 'Shipper lấy hàng' : (rd.method === 'dropoff' ? 'Khách tự gửi' : 'Chưa chọn') %></dd>
-                <dt>Đơn vị vận chuyển</dt><dd><%= (rd.dropoff && rd.dropoff.carrier) || (rd.pickup && rd.pickup.carrier) || '-' %></dd>
-                <dt>Mã vận đơn</dt><dd><span id="ret-tracking"><%= (rd.dropoff && rd.dropoff.trackingCode) || (rd.pickup && rd.pickup.trackingCode) || '-' %></span> <% if ((rd.dropoff && rd.dropoff.trackingCode) || (rd.pickup && rd.pickup.trackingCode)) { %><button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" id="btn-copy-tracking">Sao chép</button><% } %></dd>
-                <dt>Ngày lấy / ghi chú lấy</dt><dd><%= (rd.pickup && rd.pickup.date) || '-' %><% if (rd.pickup && rd.pickup.note) { %> — <%= rd.pickup.note %><% } %></dd>
-                <dt>Hạn gửi hàng</dt><dd><%= rd.shipDeadlineLabel || '-' %></dd>
-              </dl>
-            </div>
-          </section>
-
-          <section class="adm-pn" style="margin-top:16px;" aria-labelledby="h-ret-timeline">
-            <header><h3 id="h-ret-timeline">Timeline</h3></header>
-            <div class="adm-bd">
-              <% if (rd.timeline && rd.timeline.length) { %>
-                <ol class="adm-timeline">
-                  <% rd.timeline.forEach(function (t) { %>
-                    <li>
-                      <span class="adm-timeline-status"><%= t.label %></span>
-                      <span class="adm-timeline-meta"><%= t.atLabel %></span>
-                      <% if (t.note) { %><span class="adm-timeline-note"><%= t.note %></span><% } %>
-                    </li>
-                  <% }) %>
-                </ol>
-              <% } else { %>
-                <p class="adm-empty-item">Chưa có lịch sử.</p>
-              <% } %>
-            </div>
-          </section>
-        </section>
-
-        <aside class="adm-return-side">
-          <section class="adm-pn adm-pn--sticky" aria-labelledby="h-ret-actions">
-            <header><h3 id="h-ret-actions">Bảng xử lý</h3><span class="adm-hint"><%= rd.statusLabel %></span></header>
-            <div class="adm-bd" id="ret-action-panel">
-              <% if (st === 'pending') { %>
-                <p class="adm-hint">Duyệt sẽ đặt hạn gửi hàng 3 ngày (theo hệ thống).</p>
-                <div class="adm-row-actions" style="flex-wrap:wrap; gap:8px;">
-                  <button type="button" class="adm-btn" data-ret-action="approve">Duyệt yêu cầu</button>
-                  <button type="button" class="adm-btn adm-btn--danger" data-ret-action="reject">Từ chối</button>
-                </div>
-              <% } else if (st === 'approved') { %>
-                <% if (!rd.method) { %>
-                  <p class="adm-hint">Đang chờ khách chọn cách hoàn (lấy hàng/tự gửi). Hạn: <%= rd.shipDeadlineLabel || '-' %></p>
-                <% } else if (rd.method === 'pickup') { %>
-                  <p class="adm-hint">Khách chọn <b>shipper lấy hàng</b>. Xác nhận lịch lấy (nhập đơn vị, mã vận đơn, ngày).</p>
-                  <div class="adm-row-actions" style="flex-wrap:wrap; gap:8px;">
-                    <button type="button" class="adm-btn" data-ret-action="confirm_pickup">Xác nhận lịch lấy hàng</button>
-                    <button type="button" class="adm-btn adm-btn--outline" data-ret-action="mark_shipping">Shipper đã lấy hàng</button>
-                  </div>
-                <% } else { %>
-                  <p class="adm-hint">Khách <b>tự gửi</b>. Đợi khách báo gửi (hoặc đánh dấu đã nhận thông tin) rồi chờ hàng về.</p>
-                  <p class="adm-hint">Hạn gửi: <%= rd.shipDeadlineLabel || '-' %></p>
-                <% } %>
-              <% } else if (st === 'shipping_back') { %>
-                <p class="adm-hint">Đang hoàn hàng về shop.</p>
-                <button type="button" class="adm-btn" data-ret-action="receive">Đã nhận hàng (mở kiểm tra)</button>
-              <% } else if (st === 'received') { %>
-                <p class="adm-hint">Kiểm tra hàng rồi hoàn tiền hoặc từ chối sau kiểm tra.</p>
-                <div class="adm-row-actions" style="flex-wrap:wrap; gap:8px;">
-                  <button type="button" class="adm-btn" data-ret-action="refund">Hoàn tiền</button>
-                  <button type="button" class="adm-btn adm-btn--danger" data-ret-action="reject_after_inspection">Từ chối sau kiểm tra</button>
-                </div>
-              <% } else { %>
-                <p class="adm-empty-item">Không có hành động (trạng thái kết thúc).</p>
-              <% } %>
-              <p class="adm-dialog-error" data-ret-error hidden style="margin-top:8px;"></p>
-            </div>
-          </section>
-        </aside>
-      </div>
-
-      <dialog id="ret-dialog" class="adm-dialog" aria-labelledby="ret-dialog-title">
-        <form method="dialog" id="ret-dialog-form">
-          <header><h3 id="ret-dialog-title">Xác nhận</h3></header>
-          <div class="adm-dialog-body">
-            <p id="ret-dialog-message" class="adm-dialog-message"></p>
-            <label class="adm-field" data-ret-field="note" hidden>
-              <span class="adm-label">Ghi chú / Lý do</span>
-              <input class="adm-input" name="note" maxlength="500" placeholder="Nhập nội dung">
-            </label>
-            <label class="adm-field" data-ret-field="carrier" hidden>
-              <span class="adm-label">Đơn vị vận chuyển</span>
-              <input class="adm-input" name="carrier" maxlength="120" placeholder="VD: GHTK, GHN...">
-            </label>
-            <label class="adm-field" data-ret-field="trackingCode" hidden>
-              <span class="adm-label">Mã vận đơn</span>
-              <input class="adm-input" name="trackingCode" maxlength="120" placeholder="Nhập mã vận đơn">
-            </label>
-            <label class="adm-field" data-ret-field="date" hidden>
-              <span class="adm-label">Ngày lấy hàng</span>
-              <input class="adm-input" name="date" maxlength="40" placeholder="VD: 2026-03-01">
-            </label>
-            <fieldset class="adm-field" data-ret-field="inspection" hidden style="border:0;padding:0;margin:0;">
-              <legend class="adm-label">Kết quả kiểm tra</legend>
-              <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="ok" checked> Còn nguyên vẹn</label>
-              <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="damaged"> Hư hỏng</label>
-              <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="wrong_item"> Sai hàng</label>
-            </fieldset>
-            <label class="adm-field" data-ret-field="restock" hidden style="flex-direction:row;align-items:center;gap:8px;">
-              <input type="checkbox" name="restock" checked> Nhập lại kho
-            </label>
-            <label class="adm-field" data-ret-field="refundAmount" hidden>
-              <span class="adm-label">Số tiền hoàn (để trống = theo đơn)</span>
-              <input class="adm-input" name="amount" type="number" min="0" step="1000" placeholder="">
-            </label>
-            <p class="adm-dialog-error" data-ret-dialog-error hidden></p>
-          </div>
-          <footer>
-            <button type="button" class="adm-btn adm-btn--ghost" data-ret-cancel>Hủy</button>
-            <button type="button" class="adm-btn" data-ret-confirm>Xác nhận</button>
-          </footer>
-        </form>
-      </dialog>
-
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-return-detail.js'] }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/image-lightbox.js', '/js/admin.js', '/js/admin-return-detail.js'] }) %>

@@ -5,17 +5,19 @@ const Product = require('../../model/Products');
 const Category = require('../../model/Category');
 const { getFlash } = require('../../utils/flash');
 const orderStatus = require('../../utils/orderStatus');
+const { SHIPPING_CARRIERS } = require('../../config/shippingCarriers');
 const adminLocals = require('../../middleware/adminLocals');
 const { buildLoginRedirect } = require('./_helpers');
 const mongoose = require('mongoose');
 
-const { canAccessSection, can } = require('../../config/permissions');
+const { canAccessSection, can, refreshRolePermissionsCache } = require('../../config/permissions');
 
 const requirePageSection = (section) => (req, res, next) => {
   const user = res.locals.currentUser;
   if (!user) {
     return res.redirect(302, buildLoginRedirect(req, '/admin'));
   }
+  refreshRolePermissionsCache().catch(() => {});
   if (!canAccessSection(user.role, section)) {
     return res.status(403).render('error', {
       title: 'Lỗi 403',
@@ -35,7 +37,7 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
 
   const stats = await require('../../services/adminService').getStats();
   const totalProducts = Number(stats && stats.stats && stats.stats.totalProducts) || 0;
-  const lowStockCount = Array.isArray(stats && stats.lowStockProducts) ? stats.lowStockProducts.length : 0;
+  const stockSummary = stats.stockSummary || { outCount: 0, lowCount: 0, inCount: 0, total: totalProducts, threshold: 5 };
   const revenueChart = stats && stats.chart && stats.chart.revenue;
   const donutChart = stats && stats.chart && stats.chart.donut;
 
@@ -50,20 +52,11 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
               : [],
         }
       : { labels: [], data: [] },
-    donut: donutChart
-      ? {
-          labels: Array.isArray(donutChart.labels) ? donutChart.labels : [],
-          data: Array.isArray(donutChart.data) ? donutChart.data : [],
-        }
-      : totalProducts > 0
-        ? {
-            labels: ['Sắp hết hàng', 'Còn hàng'],
-            data: [lowStockCount, Math.max(0, totalProducts - lowStockCount)],
-          }
-        : { labels: [], data: [] },
+    donut: donutChart && Array.isArray(donutChart.labels) && donutChart.labels.length
+      ? { labels: donutChart.labels, data: Array.isArray(donutChart.data) ? donutChart.data : [], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] }
+      : { labels: ['H?t h?ng', 'S?p h?t h?ng', 'C?n h?ng'], data: [stockSummary.outCount || 0, stockSummary.lowCount || 0, stockSummary.inCount || 0], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] },
   };
 
-  res.set('Cache-Control', 'no-store');
   res.render('pages/admin-dashboard', {
     title: 'Trang quản trị',
     locals: {
@@ -258,40 +251,72 @@ router.get('/admin/categories', requirePageSection('categories'), asyncHandler(a
 }));
 
 router.get('/admin/orders', requirePageSection('orders'), asyncHandler(async (req, res, next) => {
-
   const adminOrderService = require('../../services/adminOrderService');
-  const statusValues = orderStatus.ORDER_STATUSES;
-  const requestedStatus = typeof req.query.status === 'string' ? req.query.status : 'all';
-  const activeStatus =
-    requestedStatus === 'all' || statusValues.includes(requestedStatus)
-      ? requestedStatus
-      : 'all';
+  const mainStatuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+  let requestedStatus = typeof req.query.status === 'string' ? req.query.status.trim() : 'all';
+  if (requestedStatus === 'return_requested' || requestedStatus === 'returned') requestedStatus = 'returns';
+  const activeStatus = (requestedStatus === 'all' || requestedStatus === 'returns' || mainStatuses.includes(requestedStatus))
+    ? requestedStatus
+    : 'all';
+  const requestedReturnStatus = typeof req.query.returnStatus === 'string' ? req.query.returnStatus.trim() : '';
+  const returnSubGroups = {
+    pending: ['pending'],
+    approved: ['approved'],
+    shipping_back: ['shipping_back'],
+    received: ['received'],
+    refunded: ['refunded'],
+    closed: ['rejected', 'cancelled', 'expired'],
+  };
+  const activeReturnStatus = (activeStatus === 'returns' && returnSubGroups[requestedReturnStatus]) ? requestedReturnStatus : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
 
-  const [data, counts] = await Promise.all([
-    adminOrderService.listOrders({ ...req.query, status: activeStatus, q }),
-    Promise.all(statusValues.map((status) => Order.countDocuments({ status }))),
-  ]);
+  const countPromises = [
+    Order.countDocuments({}),
+    ...mainStatuses.map((s) => Order.countDocuments({ status: s })),
+    Order.countDocuments({ status: { $in: ['return_requested', 'returned'] } }),
+  ];
+  const countResults = await Promise.all(countPromises);
+  const totalAll = countResults[0] || 0;
+  const mainCounts = {};
+  mainStatuses.forEach((s, idx) => { mainCounts[s] = countResults[idx + 1] || 0; });
+  const returnsCount = countResults[countResults.length - 1] || 0;
+
+  let returnSubTabs = [];
+  if (activeStatus === 'returns') {
+    const returnDocs = await Order.find({ status: { $in: ['return_requested', 'returned'] } }).select('returnRequest').lean();
+    const byStatus = { pending: 0, approved: 0, shipping_back: 0, received: 0, refunded: 0, rejected: 0, cancelled: 0, expired: 0 };
+    returnDocs.forEach((o) => {
+      const st = orderStatus.normalizeReturnStatus(o) || (o.returnRequest && o.returnRequest.status) || '';
+      if (Object.prototype.hasOwnProperty.call(byStatus, st)) byStatus[st] += 1;
+    });
+    const subDefs = [
+      { value: '', label: 'Tất cả', count: returnDocs.length },
+      { value: 'pending', label: 'Chờ duyệt', count: byStatus.pending },
+      { value: 'approved', label: 'Chờ khách gửi', count: byStatus.approved },
+      { value: 'shipping_back', label: 'Đang hoàn hàng', count: byStatus.shipping_back },
+      { value: 'received', label: 'Chờ kiểm tra', count: byStatus.received },
+      { value: 'refunded', label: 'Hoàn tất', count: byStatus.refunded },
+      { value: 'closed', label: 'Từ chối/Hủy/Quá hạn', count: byStatus.rejected + byStatus.cancelled + byStatus.expired },
+    ];
+    returnSubTabs = subDefs.map((t) => ({ ...t, isActive: activeReturnStatus === t.value }));
+  }
+
+  const data = await adminOrderService.listOrders({
+    ...req.query,
+    status: activeStatus,
+    returnStatus: activeReturnStatus,
+    q,
+  });
 
   const statusTabs = [
-    {
-      value: 'all',
-      label: 'Tất cả',
-      count: counts.reduce((sum, count) => sum + (Number(count) || 0), 0),
-      isActive: activeStatus === 'all',
-    },
-    ...statusValues.map((status, index) => ({
-      value: status,
-      // Chip lọc dùng nhãn ngắn; nhãn đầy đủ vẫn hiển thị trên badge.
-      label:
-        status === 'return_requested'
-          ? 'Hoàn trả'
-          : status === 'returned'
-            ? 'Đã hoàn trả'
-            : orderStatus.getStatusLabel(status),
-      count: Number(counts[index]) || 0,
-      isActive: activeStatus === status,
-    })),
+    { value: 'all', label: 'Tất cả', count: totalAll, isActive: activeStatus === 'all' },
+    { value: 'pending', label: 'Chờ xác nhận', count: mainCounts.pending || 0, isActive: activeStatus === 'pending' },
+    { value: 'confirmed', label: 'Đã xác nhận', count: mainCounts.confirmed || 0, isActive: activeStatus === 'confirmed' },
+    { value: 'shipping', label: 'Đang giao', count: mainCounts.shipping || 0, isActive: activeStatus === 'shipping' },
+    { value: 'delivered', label: 'Đã giao', count: mainCounts.delivered || 0, isActive: activeStatus === 'delivered' },
+    { value: 'completed', label: 'Hoàn tất', count: mainCounts.completed || 0, isActive: activeStatus === 'completed' },
+    { value: 'returns', label: 'Hoàn trả', count: returnsCount, isActive: activeStatus === 'returns' },
+    { value: 'cancelled', label: 'Đã hủy', count: mainCounts.cancelled || 0, isActive: activeStatus === 'cancelled' },
   ];
 
   const flash = getFlash(req);
@@ -303,9 +328,12 @@ router.get('/admin/orders', requirePageSection('orders'), asyncHandler(async (re
       orders: data.items,
       pagination: data.pagination,
       statusTabs,
+      returnSubTabs,
       activeStatus,
+      activeReturnStatus,
       q,
       flash,
+      shippingCarriers: SHIPPING_CARRIERS,
     },
   });
 }));
@@ -330,152 +358,27 @@ router.get('/admin/orders/:code', requirePageSection('orders'), asyncHandler(asy
     locals: {
       order,
       flash,
+      shippingCarriers: SHIPPING_CARRIERS,
     },
   });
 }));
 
-router.get('/admin/returns', requirePageSection('orders'), asyncHandler(async (req, res, next) => {
-  const Order = require('../../model/Order');
-  const orderPresentation = require('../../utils/orderPresentation');
-  const { normalizeReturnStatus, RETURN_STATUS_LABELS } = require('../../utils/orderStatus');
-  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-  const status = typeof req.query.status === 'string' ? req.query.status : '';
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = 20;
+router.get('/admin/returns', requirePageSection('orders'), (req, res) => {
+  const params = new URLSearchParams();
+  params.set('status', 'returns');
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+  const page = typeof req.query.page === 'string' ? req.query.page.trim() : '';
+  if (q) params.set('q', q.slice(0, 100));
+  if (status) params.set('returnStatus', status);
+  if (page) params.set('page', page);
+  return res.redirect(302, `/admin/orders?${params.toString()}`);
+});
 
-  const filter = { returnRequest: { $ne: null } };
-  if (status && Object.prototype.hasOwnProperty.call(RETURN_STATUS_LABELS, status)) {
-    filter['returnRequest.status'] = status;
-  }
-  if (q) {
-    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp(escaped, 'i');
-    filter.$or = [{ code: pattern }, { 'shippingAddress.phone': pattern }, { 'shippingAddress.fullName': pattern }];
-  }
-
-  const [items, total, allWithReturn] = await Promise.all([
-    Order.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-    Order.countDocuments(filter),
-    Order.find({ returnRequest: { $ne: null } }).select('returnRequest').lean(),
-  ]);
-
-  const counts = {};
-  Object.keys(RETURN_STATUS_LABELS).forEach((k) => { counts[k] = 0; });
-  allWithReturn.forEach((order) => {
-    const key = normalizeReturnStatus(order);
-    if (key && Object.prototype.hasOwnProperty.call(counts, key)) counts[key] += 1;
-  });
-
-  const rows = items.map((order) => {
-    const rr = order.returnRequest || {};
-    const returnStatus = normalizeReturnStatus(order) || rr.status || 'pending';
-    return {
-      code: order.code,
-      customerName: (order.shippingAddress && order.shippingAddress.fullName) || 'Khách hàng',
-      phone: (order.shippingAddress && order.shippingAddress.phone) || '',
-      reasonCode: rr.reasonCode || '',
-      reason: rr.reason || '',
-      method: rr.method || '',
-      shipDeadlineAt: rr.shipDeadlineAt || null,
-      shipDeadlineLabel: orderPresentation.formatDate(rr.shipDeadlineAt),
-      returnStatus,
-      returnStatusLabel: RETURN_STATUS_LABELS[returnStatus] || returnStatus,
-      totalLabel: orderPresentation.formatCurrency(order.total),
-      itemsCount: (order.items || []).reduce((s, i) => s + (Number(i.qty) || 0), 0),
-      firstItem: (order.items && order.items[0]) ? { name: order.items[0].name || 'Sản phẩm', image: order.items[0].image || '' } : null,
-    };
-  });
-
-  const tabs = [
-    { value: '', label: 'Tất cả', count: allWithReturn.length, isActive: !status },
-    { value: 'pending', label: 'Chờ duyệt', count: counts.pending || 0, isActive: status === 'pending' },
-    { value: 'approved', label: 'Chờ khách gửi hàng', count: counts.approved || 0, isActive: status === 'approved' },
-    { value: 'shipping_back', label: 'Đang hoàn hàng', count: counts.shipping_back || 0, isActive: status === 'shipping_back' },
-    { value: 'received', label: 'Chờ kiểm tra', count: counts.received || 0, isActive: status === 'received' },
-    { value: 'refunded', label: 'Hoàn tất', count: counts.refunded || 0, isActive: status === 'refunded' },
-    { value: 'rejected', label: 'Từ chối/Hủy/Quá hạn', count: (counts.rejected || 0) + (counts.cancelled || 0) + (counts.expired || 0), isActive: status === 'rejected' },
-  ];
-
-  const flash = getFlash(req);
-  res.set('Cache-Control', 'no-store');
-  return res.render('pages/admin-returns', {
-    title: 'Quản lý hoàn trả',
-    flash,
-    locals: {
-      items: rows,
-      counts,
-      tabs,
-      activeStatus: status,
-      q,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
-      flash,
-    },
-  });
-}));
-
-router.get('/admin/returns/:code', requirePageSection('orders'), asyncHandler(async (req, res, next) => {
-  const Order = require('../../model/Order');
-  const orderPresentation = require('../../utils/orderPresentation');
-  const { normalizeReturnStatus, RETURN_STATUS_LABELS } = require('../../utils/orderStatus');
-  const order = await Order.findOne({ code: String(req.params.code).toUpperCase() }).populate('user', 'name email').lean();
-  if (!order || !order.returnRequest) {
-    return res.status(404).render('error', {
-      title: 'Lỗi 404',
-      statusCode: 404,
-      message: 'Không tìm thấy yêu cầu hoàn trả',
-    });
-  }
-  const rr = order.returnRequest || {};
-  const returnStatus = normalizeReturnStatus(order) || rr.status || 'pending';
-  const address = order.shippingAddress || {};
-  const returnData = {
-    code: order.code,
-    orderId: String(order._id),
-    status: returnStatus,
-    statusLabel: RETURN_STATUS_LABELS[returnStatus] || returnStatus,
-    reasonCode: rr.reasonCode || '',
-    reason: rr.reason || '',
-    images: Array.isArray(rr.images) ? rr.images : [],
-    method: rr.method || '',
-    pickup: rr.pickup || null,
-    dropoff: rr.dropoff || null,
-    shipDeadlineAt: rr.shipDeadlineAt || null,
-    shipDeadlineLabel: orderPresentation.formatDate(rr.shipDeadlineAt),
-    requestedAtLabel: orderPresentation.formatDate(rr.requestedAt),
-    receivedAtLabel: orderPresentation.formatDate(rr.receivedAt),
-    resolvedAtLabel: orderPresentation.formatDate(rr.resolvedAt),
-    inspection: rr.inspection || null,
-    refund: rr.refund || null,
-    timeline: Array.isArray(rr.timeline) ? rr.timeline.map((t) => ({
-      status: t.status,
-      label: RETURN_STATUS_LABELS[t.status] || t.status,
-      atLabel: orderPresentation.formatDate(t.at),
-      note: t.note || '',
-    })) : [],
-    totalLabel: orderPresentation.formatCurrency(order.total),
-    customer: {
-      name: (order.user && order.user.name) || address.fullName || 'Khách hàng',
-      email: (order.user && order.user.email) || '',
-      phone: address.phone || '',
-    },
-    shippingAddress: [address.detail, address.ward, address.district, address.province].filter(Boolean).join(', '),
-    items: (order.items || []).map((item) => ({
-      name: item.name || 'Sản phẩm',
-      image: item.image || '',
-      sku: item.sku || '',
-      qty: Number(item.qty) || 0,
-      unitPriceLabel: orderPresentation.formatCurrency(item.unitPrice),
-      lineTotalLabel: orderPresentation.formatCurrency(item.lineTotal),
-    })),
-  };
-  const flash = getFlash(req);
-  res.set('Cache-Control', 'no-store');
-  return res.render('pages/admin-return-detail', {
-    title: `Hoàn trả ${order.code}`,
-    flash,
-    locals: { returnData, flash },
-  });
-}));
+router.get('/admin/returns/:code', requirePageSection('orders'), (req, res) => {
+  const code = String(req.params.code || '').trim();
+  return res.redirect(302, `/admin/orders/${encodeURIComponent(code)}#return`);
+});
 
 router.get('/admin/users', (req, res) =>
   res.redirect(301, '/admin/accounts?tab=customers'),
@@ -484,62 +387,93 @@ router.get('/admin/users', (req, res) =>
 router.get(
   '/admin/accounts',
   requirePageSection('accounts'),
-  asyncHandler(async (req, res, next) => {
-  const currentUser = res.locals.currentUser;
-  const canViewCustomers = canAccessSection(currentUser.role, 'accounts.customers');
-  const canViewStaff = canAccessSection(currentUser.role, 'accounts.staff');
+  asyncHandler(async (req, res) => {
+    const currentUser = res.locals.currentUser;
+    const adminUserService = require('../../services/adminUserService');
+    const permissionService = require('../../services/permissionService');
 
-  const requestedTab = typeof req.query.tab === 'string' ? req.query.tab : '';
-  const tab = requestedTab === 'staff' && canViewStaff
-    ? 'staff'
-    : requestedTab === 'customers' && canViewCustomers
-      ? 'customers'
-      : canViewCustomers
-        ? 'customers'
-        : 'staff';
+    const requestedTab = typeof req.query.tab === 'string' ? req.query.tab.trim() : 'customers';
+    const allowedTabs = ['customers', 'staff', 'blocked', 'deleted', 'roles'];
+    const tab = allowedTabs.includes(requestedTab) ? requestedTab : 'customers';
+    if (tab === 'roles' && currentUser.role !== 'admin') {
+      return res.status(403).render('error', { title: 'Lỗi 403', statusCode: 403, message: 'Bạn không có quyền truy cập trang này.' });
+    }
 
-  const parsePositive = (value, fallback) => {
-    const parsed = parseInt(value, 10);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-  };
-  const page = parsePositive(req.query.page, 1);
-  const limit = Math.min(100, parsePositive(req.query.limit, 20));
-  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-  const roleFilter = typeof req.query.role === 'string' ? req.query.role.trim() : '';
+    const parsePositive = (value, fallback) => {
+      const parsed = parseInt(value, 10);
+      return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+    };
+    const page = parsePositive(req.query.page, 1);
+    const limit = Math.min(100, parsePositive(req.query.limit, 20));
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
 
-  const adminUserService = require('../../services/adminUserService');
-  const listQuery = { page: String(page), limit: String(limit), q };
-  if (tab === 'customers') {
-    listQuery.role = 'customer';
-  } else {
-    listQuery.roles = ['admin', 'hr', 'pr'].includes(roleFilter)
-      ? [roleFilter]
-      : ['admin', 'hr', 'pr'];
-  }
+    const [counts, listData, roleMatrix] = await Promise.all([
+      adminUserService.getUserCounts(),
+      tab !== 'roles' ? adminUserService.listUsers({ tab, page: String(page), limit: String(limit), q }) : Promise.resolve({ items: [], pagination: { page: 1, limit, total: 0, totalPages: 0, itemCount: 0 } }),
+      tab === 'roles' ? permissionService.getMatrix() : Promise.resolve(null),
+    ]);
 
-  const data = await adminUserService.listUsers(listQuery);
-  const flash = getFlash(req);
-  res.set('Cache-Control', 'no-store');
-
-  return res.render('pages/admin-accounts', {
-    title: tab === 'staff' ? 'Quản lý nhân sự' : 'Quản lý khách hàng',
-    flash,
-    locals: {
-      tab,
-      canViewCustomers,
-      canViewStaff,
-      users: data.items,
-      pagination: data.pagination,
-      q,
-      roleFilter,
-      currentUserId: currentUser.id,
-      canEditRoles: currentUser.role === 'admin',
-      canCreateStaff: currentUser.role === 'admin',
-      canSetStatus: can(currentUser.role, 'accounts.staff', 'toggleStatus'),
+    const flash = getFlash(req);
+    res.set('Cache-Control', 'no-store');
+    return res.render('pages/admin-accounts', {
+      title: 'Quản lý tài khoản',
       flash,
-    },
-  });
-}),
+      locals: {
+        tab,
+        q,
+        counts,
+        users: listData.items,
+        pagination: listData.pagination,
+        roleMatrix,
+        currentUserId: currentUser.id,
+        currentUserRole: currentUser.role,
+        canManage: currentUser.role === 'admin',
+        canSetStatus: can(currentUser.role, 'accounts.staff', 'toggleStatus') || currentUser.role === 'admin',
+        flash,
+      },
+    });
+  }),
 );
+
+router.get(
+  '/admin/inbox',
+  requirePageSection('chat'),
+  asyncHandler(async (req, res) => {
+    const chatService = require('../../services/chatService');
+    const flash = getFlash(req);
+    const data = await chatService.listConversations({ status: req.query.status || '', q: req.query.q || '' });
+    res.set('Cache-Control', 'no-store');
+    return res.render('pages/admin-inbox', {
+      title: 'H?p th? h? tr?',
+      flash,
+      locals: { ...data, status: req.query.status || '', q: req.query.q || '', flash },
+    });
+  }),
+);
+
+router.get(
+  '/admin/notifications',
+  requirePageSection('notifications'),
+  asyncHandler(async (req, res) => {
+    const notificationService = require('../../services/notificationService');
+    const user = res.locals.currentUser;
+    const data = await notificationService.listForUser({
+      userId: user.id || user._id,
+      limit: 20,
+    });
+    const flash = getFlash(req);
+    res.set('Cache-Control', 'no-store');
+    return res.render('pages/admin-notifications', {
+      title: 'Thông báo',
+      flash,
+      locals: { items: data.items, nextCursor: data.nextCursor, flash },
+    });
+  }),
+);
+
+
+router.get('/admin/reports', requirePageSection('reports'), asyncHandler(async (req, res) => {
+  res.render('pages/admin-reports', { title: 'Báo cáo doanh thu', flash: getFlash(req), locals: { flash: getFlash(req) } });
+}));
 
 module.exports = router;

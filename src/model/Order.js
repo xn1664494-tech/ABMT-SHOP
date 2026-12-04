@@ -44,6 +44,9 @@ const RETURN_REASON_CODES = Object.freeze([
   'other',
 ]);
 
+/** Số ảnh bằng chứng tối đa cho một yêu cầu hoàn trả. */
+const RETURN_IMAGE_MAX = 6;
+
 /** Hai cách gửi hàng về. */
 const RETURN_METHODS = Object.freeze(['pickup', 'dropoff']);
 
@@ -237,6 +240,10 @@ const shipmentSchema = new mongoose.Schema(
 
 const cancelSchema = new mongoose.Schema(
   {
+    // Mã lý do hủy (customer/admin) để tra nhãn; `reason` giữ chuỗi hiển thị
+    // đầy đủ (nhãn + nội dung "Khác") cho dữ liệu/UI cũ.
+    reasonCode: { type: String, trim: true, default: '' },
+    note: { type: String, trim: true, maxlength: 300, default: '' },
     reason: { type: String, trim: true, maxlength: 500, default: '' },
     by: {
       type: mongoose.Schema.Types.ObjectId,
@@ -292,9 +299,9 @@ const returnRequestSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Lý do hoàn trả là bắt buộc'],
       trim: true,
-      maxlength: [500, 'Lý do hoàn trả tối đa 500 ký tự'],
+      maxlength: [2000, 'Lý do hoàn trả tối đa 2000 ký tự'],
     },
-    // Ảnh bằng chứng: URL nội bộ đã upload (tối đa 3).
+    // Ảnh bằng chứng: URL nội bộ đã upload (tối đa RETURN_IMAGE_MAX = 6).
     images: { type: [String], default: [] },
     requestedAt: { type: Date, default: null },
     requestedBy: {
@@ -563,6 +570,7 @@ orderSchema.statics.PAYMENT_STATUSES = PAYMENT_STATUSES;
 orderSchema.statics.RETURN_WINDOW_DAYS = RETURN_WINDOW_DAYS;
 orderSchema.statics.RETURN_SHIP_DEADLINE_DAYS = RETURN_SHIP_DEADLINE_DAYS;
 orderSchema.statics.RETURN_REASON_CODES = RETURN_REASON_CODES;
+orderSchema.statics.RETURN_IMAGE_MAX = RETURN_IMAGE_MAX;
 orderSchema.statics.RETURN_METHODS = RETURN_METHODS;
 orderSchema.statics.RETURN_CARRIERS = RETURN_CARRIERS;
 orderSchema.statics.RETURN_STATUSES = RETURN_STATUSES;
