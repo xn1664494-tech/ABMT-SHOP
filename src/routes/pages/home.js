@@ -23,6 +23,8 @@ router.get('/login', (req, res) => {
       next,
       add: req.query.add === '1',
       email: typeof req.query.email === 'string' ? req.query.email.slice(0, 120) : '',
+      currentUser: res.locals.currentUser,
+      cartCount: 0,
     },
   });
 });

@@ -47,7 +47,7 @@
   justify-content: center;
   border-radius: 50%;
   font-size: 18px;
-  line-height: 1;
+  line-height: 1.4;
   color: var(--canvas);
   border: 1px solid rgba(253, 252, 249, .25);
 }
@@ -198,7 +198,7 @@
   flex-wrap: wrap;
   margin-bottom: 20px;
 }
-.shop .adm-ph h1 { font-size: 28px; font-weight: 700; color: var(--ink-strong); line-height: 1.2; margin: 0; }
+.shop .adm-ph h1 { font-size: 28px; font-weight: 700; color: var(--ink-strong); line-height: 1.4; margin: 0; }
 .shop .adm-crumb { font-size: 12.5px; color: var(--muted); margin: 0 0 4px; }
 .shop .adm-subtext { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 
@@ -231,7 +231,7 @@
   flex: none;
 }
 .shop .adm-lb { font-size: 13px; color: var(--muted); }
-.shop .adm-v { font-size: 26px; font-weight: 700; color: var(--ink-strong); line-height: 1.2; margin-top: 6px; }
+.shop .adm-v { font-size: 26px; font-weight: 700; color: var(--ink-strong); line-height: 1.4; margin-top: 6px; }
 .shop .adm-sub { font-size: 12.5px; color: var(--ink-soft); }
 .shop .adm-sub b { color: var(--accent-deep); font-weight: 600; }
 .shop .adm-go {
@@ -345,16 +345,15 @@
 .shop .adm-table .adm-r { text-align: right; }
 .shop .adm-table .badge-outline { border: 1px solid var(--line-strong); }
 .shop .adm-table .adm-status-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
-  height: 22px;
-  line-height: 22px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: 22px;
+  padding: 2px 8px;
+  line-height: 1.4;
   vertical-align: middle;
 }
-.shop .adm-table .badge-outline.adm-status-badge { line-height: 20px; }
+.shop .adm-table .badge-outline.adm-status-badge { line-height: 1.4; }
 
 /* ----- Low stock list ----- */
 .shop .adm-ls { list-style: none; margin: 0; padding: 0; }
@@ -586,7 +585,8 @@
 .shop .adm-timeline-note { font-size: 12.5px; color: var(--ink-soft); }
 .shop .adm-dialog {
   border: 1px solid var(--line); border-radius: 20px; padding: 0;
-  width: min(440px, calc(100vw - 32px)); background: var(--surface); color: var(--ink);
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  background: var(--surface); color: var(--ink);
   box-shadow: 0 24px 60px rgba(20,24,29,.25);
 }
 .shop .adm-dialog::backdrop { background: rgba(20,24,29,.5); }

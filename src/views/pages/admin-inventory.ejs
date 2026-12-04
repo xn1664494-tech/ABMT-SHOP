@@ -16,7 +16,7 @@
         <div class="adm-bd" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
           <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="all" style="justify-content:space-between;text-align:left;">Tổng SKU <b id="inv-total">-</b></button>
           <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="in_stock" style="justify-content:space-between;text-align:left;">Còn hàng <b id="inv-in">-</b></button>
-          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="low" style="justify-content:space-between;text-align:left;">Sắp hết (≤<%= LOW_STOCK_THRESHOLD %>) <b id="inv-low">-</b></button>
+          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="low" style="justify-content:space-between;text-align:left;">Sắp hết (tối đa <%= LOW_STOCK_THRESHOLD %>) <b id="inv-low">-</b></button>
           <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="out" style="justify-content:space-between;text-align:left;">Hết hàng <b id="inv-out">-</b></button>
         </div>
       </section>

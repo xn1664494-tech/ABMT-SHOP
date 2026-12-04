@@ -89,11 +89,14 @@
   %>
   <main id="main-content" class="main-content">
     <div class="wrap page-shell">
-      <nav class="bc" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Tài khoản</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Tài khoản</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="acc-layout">
         <%- include('../partials/account-sidebar', { user: accountUser, tab: tab, processingCount: processingCount }) %>
@@ -291,13 +294,13 @@
                     <a class="acc-pg<%= currentPage <= 1 ? ' is-disabled' : '' %>" href="<%= currentPage <= 1 ? '#' : pageHref(currentPage - 1) %>" <%= currentPage <= 1 ? 'aria-disabled="true" tabindex="-1"' : '' %>>Trước</a>
                     <% if (startPage > 1) { %>
                       <a class="acc-pg" href="<%= pageHref(1) %>">1</a>
-                      <% if (startPage > 2) { %><span class="acc-pg-ellipsis">…</span><% } %>
+                      <% if (startPage > 2) { %><span class="acc-pg-ellipsis" aria-hidden="true">...</span><% } %>
                     <% } %>
                     <% for (var pageNo = startPage; pageNo <= endPage; pageNo += 1) { %>
                       <a class="acc-pg<%= pageNo === currentPage ? ' is-current' : '' %>" href="<%= pageHref(pageNo) %>" <%= pageNo === currentPage ? 'aria-current="page"' : '' %>><%= pageNo %></a>
                     <% } %>
                     <% if (endPage < totalPages) { %>
-                      <% if (endPage < totalPages - 1) { %><span class="acc-pg-ellipsis">…</span><% } %>
+                      <% if (endPage < totalPages - 1) { %><span class="acc-pg-ellipsis" aria-hidden="true">...</span><% } %>
                       <a class="acc-pg" href="<%= pageHref(totalPages) %>"><%= totalPages %></a>
                     <% } %>
                     <a class="acc-pg<%= currentPage >= totalPages ? ' is-disabled' : '' %>" href="<%= currentPage >= totalPages ? '#' : pageHref(currentPage + 1) %>" <%= currentPage >= totalPages ? 'aria-disabled="true" tabindex="-1"' : '' %>>Sau</a>

@@ -39,7 +39,7 @@
     closeBtn.type = 'button';
     closeBtn.className = 'toast-close';
     closeBtn.setAttribute('aria-label', 'Đóng thông báo');
-    closeBtn.textContent = '×';
+    closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
     closeBtn.addEventListener('click', function () { dismissToast(); });
     toast.appendChild(closeBtn);
 

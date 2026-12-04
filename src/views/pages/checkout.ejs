@@ -47,13 +47,16 @@
 <% } %>
 <main id="main-content" class="main-content checkout-page">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <a href="/cart">Giỏ hàng</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Thanh toán</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/cart">Giỏ hàng</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Thanh toán</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <ol class="checkout-steps" aria-label="Tiến trình đặt hàng">
         <li class="checkout-step is-done">
@@ -202,7 +205,7 @@
                       <% if (line.size) { %><span>Kích cỡ: <%= line.size %></span><% } %>
                     </p>
                     <% if (line.sku) { %><p class="checkout-line-sku">SKU: <%= line.sku %></p><% } %>
-                    <p class="checkout-line-meta">Số lượng: <%= quantity %> × <%= unitPrice.toLocaleString('vi-VN') %>₫</p>
+                    <p class="checkout-line-meta">Số lượng: <%= quantity %>, đơn giá <%= unitPrice.toLocaleString('vi-VN') %>₫</p>
                   </div>
                   <div class="checkout-line-pricing">
                     <p class="checkout-line-price"><%= lineTotal.toLocaleString('vi-VN') %>₫</p>

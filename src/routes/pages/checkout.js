@@ -112,6 +112,8 @@ router.get('/checkout', asyncHandler(async (req, res, next) => {
       paymentMethods,
       itemId: selectedItemId || '',
       flash,
+      currentUser: res.locals.currentUser,
+      cartCount: count,
     },
     phoneVerified,
     requirePhoneVerified,

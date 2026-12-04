@@ -11,13 +11,16 @@
   <div data-flash data-type="info" hidden></div>
   <main id="main-content" class="main-content address-page">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <a href="/account">Tài khoản</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Thêm địa chỉ</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account">Tài khoản</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Thêm địa chỉ</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="page-head">
         <div>

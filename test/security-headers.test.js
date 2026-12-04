@@ -68,13 +68,14 @@ test('T7-1-1: nonce trong HTML khop header va script-src khong co unsafe-inline/
   assert.doesNotMatch(scriptSrc, /'unsafe-eval'/);
 });
 
-test('T7-1-1: CSP cho phep CDN/font hien co va style-src-attr duoc khai bao ro', async () => {
+test('T7-1-1: CSP cho phep CDN hien co, font self-host va style-src-attr duoc khai bao ro', async () => {
   const res = await request(app).get('/login');
   const csp = res.headers['content-security-policy'];
 
   assert.match(csp, /script-src[^;]*https:\/\/cdn\.jsdelivr\.net/);
-  assert.match(csp, /style-src[^;]*https:\/\/fonts\.googleapis\.com/);
-  assert.match(csp, /font-src[^;]*https:\/\/fonts\.gstatic\.com/);
+  assert.doesNotMatch(csp, /fonts\.googleapis\.com/);
+  assert.doesNotMatch(csp, /fonts\.gstatic\.com/);
+  assert.match(csp, /font-src 'self'(?:;|$)/);
   assert.match(csp, /img-src[^;]*https:/);
   assert.match(csp, /style-src-attr[^;]*'unsafe-inline'/);
 });
