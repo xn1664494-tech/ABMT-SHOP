@@ -1,4 +1,5 @@
 const express = require('express');
+const ejs = require('ejs');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes');
 const apiRoutes = require('./routes/api');
@@ -56,6 +57,8 @@ app.use((req, res, next) => {
 app.use(securityHeaders);
 
 // View engine (EJS) + static files — bổ sung từ nhánh UI
+app.engine('ejs', ejs.__express);
+app.set('view engine', 'ejs');
 configViewEngine(app);
 
 // T7-1-3: khai báo tường minh kích thước body (đúng default 100kb của body-parser)
