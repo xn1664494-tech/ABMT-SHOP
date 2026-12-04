@@ -43,9 +43,9 @@
     var el = document.getElementById('invPagination');
     if (!p.totalPages || p.totalPages <= 1) { el.innerHTML = ''; return; }
     var html = '';
-    if (p.page > 1) html += '<button class="adm-btn adm-btn--ghost adm-btn--sm" id="invPrev">‹ Trước</button>';
+    if (p.page > 1) html += '<button class="adm-btn adm-btn--ghost adm-btn--sm" id="invPrev">Trước</button>';
     html += '<span class="adm-page-info">Trang ' + p.page + '/' + p.totalPages + '</span>';
-    if (p.page < p.totalPages) html += '<button class="adm-btn adm-btn--ghost adm-btn--sm" id="invNext">Sau ›</button>';
+    if (p.page < p.totalPages) html += '<button class="adm-btn adm-btn--ghost adm-btn--sm" id="invNext">Sau</button>';
     el.innerHTML = html;
     var prev = document.getElementById('invPrev'); if (prev) prev.onclick = function(){ currentPage--; loadData(); };
     var next = document.getElementById('invNext'); if (next) next.onclick = function(){ currentPage++; loadData(); };

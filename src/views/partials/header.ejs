@@ -1,3 +1,5 @@
+<link rel="preload" href="/fonts/be-vietnam-pro-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
 <%- include('./svg-sprite') %>
 <style nonce="<%= cspNonce %>">
   .header-actions {
@@ -222,7 +224,9 @@
       <span class="menu-toggle-bar"></span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Menu chính">
-      <button class="menu-close" id="menu-close" type="button" aria-label="Đóng menu">×</button>
+      <button class="menu-close" id="menu-close" type="button" aria-label="Đóng menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
       <%
         var nested = (locals && locals.locals) ? locals.locals : {};
         var navSource = (typeof navCategories !== 'undefined' && Array.isArray(navCategories) && navCategories.length)
@@ -249,8 +253,10 @@
         var activeCat = String(nested.category || (locals && locals.category) || '');
         var viewLocals = {
           q: nested.q || (locals && locals.q) || '',
-          currentUser: nested.currentUser || (locals && locals.currentUser),
-          cartCount: nested.cartCount || (locals && locals.cartCount),
+          currentUser: _cu,
+          cartCount: (typeof nested.cartCount !== 'undefined' && nested.cartCount !== null)
+            ? nested.cartCount
+            : ((locals && typeof locals.cartCount !== 'undefined' && locals.cartCount !== null) ? locals.cartCount : 0),
         };
         function rootHasActive(root) {
           if (!activeCat || !root) return false;
@@ -456,6 +462,5 @@
     });
   })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="all">
+  <script src="/js/dialog.js" defer></script>
+  <script src="/js/back-nav.js" defer></script>

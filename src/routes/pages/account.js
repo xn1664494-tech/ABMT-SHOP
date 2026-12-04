@@ -191,6 +191,7 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
       isAdmin: res.locals.currentUser.role === 'admin',
       autoCompleteDays: getAutoCompleteDays(),
       flash: getFlash(req),
+      currentUser: res.locals.currentUser,
     },
   });
 }));

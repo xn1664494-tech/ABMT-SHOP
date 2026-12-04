@@ -108,3 +108,17 @@ test('T-phone: admin duoc mien khong hien banner', async () => {
   assert.doesNotMatch(res.text, /Bạn cần xác minh số điện thoại để đặt hàng/);
   assert.match(res.text, /data-phone-verified="true"/);
 });
+
+test('T-header: checkout da dang nhap tro account va hien badge gio hang dung', async () => {
+  const user = await seedUser();
+  seedCart(user);
+  const agent = await login('customer@example.com');
+
+  const res = await agent.get('/checkout');
+
+  assert.equal(res.status, 200);
+  // Icon tai khoan phai tro ve /account, khong phai /login.
+  assert.match(res.text, /<a class="header-icon-btn" href="\/account"/);
+  assert.doesNotMatch(res.text, /<a class="header-icon-btn" href="\/login\?next=/);
+  assert.match(res.text, /class="header-cart-badge"[^>]*>1<\/span>/);
+});

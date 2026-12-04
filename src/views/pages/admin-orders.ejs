@@ -119,11 +119,11 @@
         <% if (pagination.totalPages > 1) { %>
           <nav class="adm-pagination" aria-label="Phân trang đơn hàng">
             <% if (pagination.page > 1) { %>
-              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>">‹ Trước</a>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>"><svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Trước</a>
             <% } %>
             <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %> (<%= pagination.total %> đơn)</span>
             <% if (pagination.page < pagination.totalPages) { %>
-              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau ›</a>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau <svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
             <% } %>
           </nav>
         <% } %>

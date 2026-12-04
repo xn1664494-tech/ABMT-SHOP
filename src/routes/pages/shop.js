@@ -60,6 +60,8 @@ router.get('/cart', asyncHandler(async (req, res, next) => {
       total,
       count,
       flash,
+      currentUser,
+      cartCount: count,
     },
     cartCount: count,
   });
@@ -231,6 +233,8 @@ router.get('/catalog', asyncHandler(async (req, res, next) => {
       price_max: requestedMax === null ? '' : String(requestedMax),
       new: q('new'),
       flash,
+      currentUser: res.locals.currentUser,
+      cartCount,
     },
     sortBy: filters.sort || 'newest',
     cartCount,
@@ -320,7 +324,11 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
   res.render('pages/product-detail', {
     title: product.name,
     flash,
-    locals: { flash },
+    locals: {
+      flash,
+      currentUser: res.locals.currentUser,
+      cartCount,
+    },
     product: {
       ...product,
       price: Number(product.basePrice) || 0,
@@ -359,6 +367,7 @@ ordersRouter.get('/orders', asyncHandler(async (req, res, next) => {
     locals: {
       orders: orders.map((order) => buildOrderSummary(order, currentUser.role)),
       flash,
+      currentUser,
     },
   });
 }));
@@ -407,6 +416,7 @@ ordersRouter.get('/orders/:id', asyncHandler(async (req, res, next) => {
       isAdmin,
       autoCompleteDays: getAutoCompleteDays(),
       flash,
+      currentUser,
     },
   });
 }));
