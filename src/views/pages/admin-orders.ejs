@@ -133,6 +133,19 @@
       <header><h3 id="order-dialog-title">Xác nhận thao tác</h3></header>
       <div class="adm-dialog-body">
         <p id="order-dialog-message" class="adm-dialog-message"></p>
+        <label class="adm-field" data-dialog-field="reasonCode" hidden>
+          <span class="adm-label">Lý do hủy</span>
+          <select class="adm-input" name="reasonCode">
+            <% cancelReasons.getCancelReasons('admin').forEach(function (reason) { %>
+              <option value="<%= reason.code %>"><%= reason.label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="adm-field" data-dialog-field="cancelNote" hidden>
+          <span class="adm-label">Chi tiết lý do khác</span>
+          <textarea class="adm-input" name="cancelNote" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
+          <span class="adm-hint" data-cancel-note-counter>0/300</span>
+        </label>
         <label class="adm-field" data-dialog-field="reason" hidden>
           <span class="adm-label">Lý do hủy</span>
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">

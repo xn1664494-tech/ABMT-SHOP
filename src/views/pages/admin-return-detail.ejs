@@ -26,7 +26,7 @@
             <header><h3 id="h-ret-info">Thông tin yêu cầu</h3></header>
             <div class="adm-bd">
               <dl class="adm-dl">
-                <dt>Lý do (mã)</dt><dd><%= rd.reasonCode || '-' %></dd>
+                <dt>Lý do</dt><dd><%= rd.reasonLabel || rd.reasonCode || '-' %></dd>
                 <dt>Mô tả</dt><dd><%= rd.reason || '-' %></dd>
                 <dt>Số tiền hoàn (tham khảo)</dt><dd><b><%= rd.totalLabel || '-' %></b></dd>
                 <dt>Khách hàng</dt><dd><%= (rd.customer && rd.customer.name) || '-' %></dd>
@@ -39,7 +39,7 @@
                   <p class="adm-label">Ảnh bằng chứng</p>
                   <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     <% rd.images.forEach(function (img) { %>
-                      <a href="<%= img %>" target="_blank" rel="noopener" style="display:block;"><img src="<%= img %>" alt="Ảnh bằng chứng" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);"></a>
+                      <a href="<%= img %>" data-lightbox target="_blank" rel="noopener" style="display:block;"><img src="<%= img %>" alt="Ảnh bằng chứng" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);"></a>
                     <% }) %>
                   </div>
                 </div>
@@ -184,4 +184,4 @@
         </form>
       </dialog>
 
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-return-detail.js'] }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/image-lightbox.js', '/js/admin.js', '/js/admin-return-detail.js'] }) %>

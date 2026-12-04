@@ -24,6 +24,8 @@ const AdminOrderController = {
       note: body.note,
       extra: {
         reason: body.reason,
+        reasonCode: body.reasonCode,
+        note: body.note,
         carrier: body.carrier,
         trackingCode: body.trackingCode,
       },
@@ -67,6 +69,8 @@ const AdminOrderController = {
       note: body.note || action.note || '',
       extra: {
         reason: body.reason,
+        reasonCode: body.reasonCode,
+        note: body.note,
         carrier: body.carrier,
         trackingCode: body.trackingCode,
       },

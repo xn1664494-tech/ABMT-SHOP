@@ -79,6 +79,21 @@ const fakeOrderModel = {
   findById(id) {
     return thenable(orders.find((order) => String(order._id) === String(id)) || null);
   },
+  findOne(filter = {}) {
+    const found = orders.find((order) => {
+      if (
+        filter.code != null
+        && String(order.code || '').toUpperCase() !== String(filter.code).toUpperCase()
+      ) {
+        return false;
+      }
+      if (filter.user != null && String(order.user) !== String(filter.user)) {
+        return false;
+      }
+      return true;
+    }) || null;
+    return thenable(found);
+  },
 };
 
 installFakeModel('../../src/model/Order', fakeOrderModel);
@@ -382,4 +397,56 @@ test('T7-1: danh sach don hien nut yeu cau hoan tra va nhan trang thai hoan tra'
   assert.match(res.text, /data-return-status="approved"/);
   assert.match(res.text, /Đã duyệt/);
   assert.match(res.text, /id="returnOrderDialog"/);
+});
+
+test('T7-5: trang yeu cau hoan tra hien form, ly do va gioi han anh', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000030',
+    shipment: { deliveredAt: new Date() },
+  });
+
+  const res = await agent.get(`/account/orders/${order.code}/return`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="returnRequestForm"/);
+  assert.match(res.text, /name="reasonCode"/);
+  assert.match(res.text, /value="defective"/);
+  assert.match(res.text, /data-image-input/);
+  assert.match(res.text, /0\/6/);
+  assert.match(res.text, /Trả hàng và hoàn tiền/);
+  assert.match(res.text, /Bắt buộc · 1–6 ảnh/);
+  assert.match(res.text, /data-return-submit disabled/);
+});
+
+test('T7-5: trang hoan tra tu choi nguoi khong phai chu don (404)', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000031',
+    user: '999',
+    shipment: { deliveredAt: new Date() },
+  });
+
+  const res = await agent.get('/account/orders/ORD-20261204-000031/return');
+
+  assert.equal(res.status, 404);
+});
+
+test('T7-5: trang hoan tra chuyen ve chi tiet khi da qua han', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000032',
+    shipment: { deliveredAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000) },
+  });
+
+  const res = await agent.get(`/account/orders/${order.code}/return`);
+
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, `/account/orders/${order.code}`);
 });

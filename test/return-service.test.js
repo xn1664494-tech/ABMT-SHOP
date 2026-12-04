@@ -102,7 +102,11 @@ test('return-service: luồng đầy đủ pending -> approved -> shipping_back 
   const userId = String(order.user);
 
   const requested = await ReturnService.requestReturn(order.code, {
-    userId, reasonCode: 'defective', reason: 'Áo bị rách', images: ['/uploads/a.jpg', '/uploads/b.jpg'],
+    userId, reasonCode: 'defective', reason: 'Áo bị rách',
+    images: [
+      `/uploads/returns/${order.code}/${userId}-a.jpg`,
+      `/uploads/returns/${order.code}/${userId}-b.jpg`,
+    ],
   });
   assert.equal(requested.status, 'return_requested');
   assert.equal(requested.returnRequest.status, 'pending');

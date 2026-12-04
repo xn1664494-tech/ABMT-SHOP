@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
@@ -8,6 +10,8 @@ process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 process.env.NODE_ENV = 'test';
 process.env.APP_ORIGIN = 'http://localhost:3000';
+// Giới hạn nhỏ để test nhánh quá dung lượng mà không cần tạo tệp 5MB.
+process.env.RETURN_IMAGE_MAX_BYTES = '1024';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
 const { installFakeModel } = require('./support/fakeCartModels');
@@ -32,11 +36,26 @@ const valueAtPath = (doc, path) =>
 
 const matches = (doc, filter) =>
   Object.entries(filter).every(([key, value]) => {
+    if (key === '$or' && Array.isArray(value)) {
+      return value.some((sub) => matches(doc, sub));
+    }
+    if (key === '$and' && Array.isArray(value)) {
+      return value.every((sub) => matches(doc, sub));
+    }
     if (['_id', 'user'].includes(key)) {
       return String(doc[key]) === String(value);
     }
-    if (value && typeof value === 'object' && !(value instanceof Date) && '$ne' in value) {
-      return valueAtPath(doc, key) !== value.$ne;
+    if (value === null) {
+      const actual = valueAtPath(doc, key);
+      return actual === null || actual === undefined;
+    }
+    if (value && typeof value === 'object' && !(value instanceof Date)) {
+      if ('$ne' in value) {
+        return valueAtPath(doc, key) !== value.$ne;
+      }
+      if ('$nin' in value) {
+        return !value.$nin.some((item) => valueAtPath(doc, key) === item);
+      }
     }
     return valueAtPath(doc, key) === value;
   });
@@ -153,6 +172,29 @@ const send = async ({ method = 'post', path, actor = null, body = {} }) => {
   req = req.set('X-CSRF-Token', csrf.token);
 
   return req;
+};
+
+const sendUpload = async ({ path, actor = null, buffer, filename, contentType, field = 'image' }) => {
+  const csrf = await getCsrf();
+  const cookies = [];
+  if (actor) cookies.push(accessCookie(actor));
+  cookies.push(csrf.cookie);
+
+  return request(app)
+    .post(path)
+    .set('Cookie', cookies.join('; '))
+    .set('X-CSRF-Token', csrf.token)
+    .attach(field, buffer, { filename, contentType });
+};
+
+const jpegBuffer = (size = 64) => {
+  const buffer = Buffer.alloc(Math.max(size, 12));
+  buffer[0] = 0xff;
+  buffer[1] = 0xd8;
+  buffer[2] = 0xff;
+  buffer[3] = 0xe0;
+  buffer.fill(0x01, 4);
+  return buffer;
 };
 
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -584,4 +626,209 @@ test('T7-3: don khong ton tai tra 404', async () => {
 
   assert.equal(res.status, 404);
   assert.equal(ctx.casCalls.length, 0);
+});
+
+/* ------------------------------------------------------------------ */
+/* T7-5: yêu cầu hoàn trả mở rộng — ảnh bằng chứng bắt buộc          */
+/* ------------------------------------------------------------------ */
+
+const returnImageUrl = (order, user, name = 'a.jpg') =>
+  `/uploads/returns/${order.code}/${user._id}-${name}`;
+
+test('T7-5: gui reasonCode nhung thieu anh bi 422', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await send({
+    path: `/api/orders/${order._id}/return`,
+    actor: customer,
+    body: {
+      reasonCode: 'defective',
+      reason: 'Sản phẩm bị lỗi nặng',
+      images: [],
+    },
+  });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'ORDER_RETURN_IMAGES_REQUIRED');
+  assert.equal(ctx.casCalls.length, 0);
+});
+
+test('T7-5: gui reasonCode khong kem truong images cung bi 422', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await send({
+    path: `/api/orders/${order._id}/return`,
+    actor: customer,
+    body: { reasonCode: 'defective', reason: 'Sản phẩm bị lỗi nặng' },
+  });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'ORDER_RETURN_IMAGES_REQUIRED');
+  assert.equal(ctx.casCalls.length, 0);
+});
+
+test('T7-5: qua 6 anh bi 422', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const images = Array.from({ length: 7 }, (_, index) =>
+    returnImageUrl(order, customer, `${index}.jpg`),
+  );
+
+  const res = await send({
+    path: `/api/orders/${order._id}/return`,
+    actor: customer,
+    body: {
+      reasonCode: 'defective',
+      reason: 'Sản phẩm bị lỗi nặng',
+      images,
+    },
+  });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'ORDER_RETURN_IMAGES_LIMIT');
+  assert.equal(ctx.casCalls.length, 0);
+});
+
+test('T7-5: anh sai duong dan cua don/khach bi 422', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await send({
+    path: `/api/orders/${order._id}/return`,
+    actor: customer,
+    body: {
+      reasonCode: 'defective',
+      reason: 'Sản phẩm bị lỗi nặng',
+      images: ['/uploads/returns/ORD-OTHER/abc.jpg'],
+    },
+  });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'ORDER_RETURN_IMAGE_INVALID');
+  assert.equal(ctx.casCalls.length, 0);
+});
+
+test('T7-5: gui kem anh hop le luu returnRequest.images', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+  const image = returnImageUrl(order, customer, 'evidence.jpg');
+
+  const res = await send({
+    path: `/api/orders/${order._id}/return`,
+    actor: customer,
+    body: {
+      reasonCode: 'defective',
+      reason: 'Sản phẩm bị lỗi nặng',
+      images: [image],
+    },
+  });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.returnRequest.reasonCode, 'defective');
+  assert.deepEqual(res.body.data.returnRequest.images, [image]);
+  assert.deepEqual(ctx.orders[0].returnRequest.images, [image]);
+});
+
+/* ------------------------------------------------------------------ */
+/* T7-5: upload ảnh bằng chứng                                         */
+/* ------------------------------------------------------------------ */
+
+test('T7-5: upload sai MIME bi 422', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await sendUpload({
+    path: `/api/orders/${order.code}/return/images`,
+    actor: customer,
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+    filename: 'fake.svg',
+    contentType: 'image/svg+xml',
+  });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'RETURN_IMAGE_INVALID_TYPE');
+});
+
+test('T7-5: upload qua dung luong bi 413', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await sendUpload({
+    path: `/api/orders/${order.code}/return/images`,
+    actor: customer,
+    // Lớn hơn RETURN_IMAGE_MAX_BYTES = 1024 đặt ở đầu tệp test.
+    buffer: jpegBuffer(2048),
+    filename: 'big.jpg',
+    contentType: 'image/jpeg',
+  });
+
+  assert.equal(res.status, 413);
+  assert.equal(res.body.code, 'RETURN_IMAGE_TOO_LARGE');
+});
+
+test('T7-5: nguoi khong phai chu don khong upload duoc', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const other = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(other._id));
+  ctx.orders = [order];
+
+  const res = await sendUpload({
+    path: `/api/orders/${order.code}/return/images`,
+    actor: customer,
+    buffer: jpegBuffer(64),
+    filename: 'evidence.jpg',
+    contentType: 'image/jpeg',
+  });
+
+  assert.equal(res.status, 403);
+});
+
+test('T7-5: upload anh hop le tra URL dung dinh dang va luu file', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const order = makeOrder();
+  order.user = new mongoose.Types.ObjectId(String(customer._id));
+  ctx.orders = [order];
+
+  const res = await sendUpload({
+    path: `/api/orders/${order.code}/return/images`,
+    actor: customer,
+    buffer: jpegBuffer(64),
+    filename: 'evidence.jpg',
+    contentType: 'image/jpeg',
+  });
+
+  assert.equal(res.status, 201);
+  const url = res.body.data.url;
+  assert.match(
+    url,
+    new RegExp(`^/uploads/returns/${order.code}/${customer._id}-[a-f0-9]+\\.jpg$`),
+  );
+
+  const savedPath = path.join(
+    __dirname,
+    '..',
+    'src',
+    'public',
+    url.replace(/^\//, ''),
+  );
+  assert.ok(fs.existsSync(savedPath), 'file ảnh phải được ghi xuống đĩa');
+  fs.rmSync(path.dirname(savedPath), { recursive: true, force: true });
 });

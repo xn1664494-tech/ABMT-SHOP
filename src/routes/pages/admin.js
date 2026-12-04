@@ -434,6 +434,7 @@ router.get('/admin/returns/:code', requirePageSection('orders'), asyncHandler(as
     status: returnStatus,
     statusLabel: RETURN_STATUS_LABELS[returnStatus] || returnStatus,
     reasonCode: rr.reasonCode || '',
+    reasonLabel: orderStatus.RETURN_REASON_LABELS[rr.reasonCode] || 'Lý do khác',
     reason: rr.reason || '',
     images: Array.isArray(rr.images) ? rr.images : [],
     method: rr.method || '',

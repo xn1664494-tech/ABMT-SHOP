@@ -20,6 +20,56 @@ const orderError = (code, message, statusCode) => {
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+/** Ảnh bằng chứng: tối đa 6, chỉ nhận URL do endpoint upload trả về. */
+const RETURN_IMAGE_MAX = Number(Order.RETURN_IMAGE_MAX) || 6;
+const RETURN_UPLOAD_PREFIX = '/uploads/returns/';
+const RETURN_IMAGE_EXTENSIONS = /\.(jpe?g|png|gif|webp)$/i;
+
+/**
+ * URL ảnh hợp lệ phải nằm dưới /uploads/returns/<orderCode>/ và tên file bắt
+ * đầu bằng <userId>- (do endpoint upload tạo ra cho đúng đơn/khách).
+ */
+const isReturnImageUrlForOrder = (url, order, userId) => {
+  if (typeof url !== 'string' || !url) return false;
+  if (url.includes('..') || url.includes('\\')) return false;
+  const code = String((order && order.code) || '');
+  const owner = String(userId || '');
+  if (!code || !owner) return false;
+  const prefix = `${RETURN_UPLOAD_PREFIX}${code}/${owner}-`;
+  if (!url.startsWith(prefix)) return false;
+  const filename = url.slice(prefix.length);
+  return RETURN_IMAGE_EXTENSIONS.test(filename) && !filename.includes('/');
+};
+
+/** Lọc + kiểm tra danh sách ảnh; ném 422 nếu vi phạm hợp đồng. */
+const normalizeReturnImages = (images, { order, userId, required = false } = {}) => {
+  if (images === undefined || images === null) {
+    if (required) {
+      throw orderError('ORDER_RETURN_IMAGES_REQUIRED', 'Vui lòng thêm ít nhất 1 ảnh bằng chứng', 422);
+    }
+    return [];
+  }
+  if (!Array.isArray(images)) {
+    throw orderError('ORDER_RETURN_IMAGES_INVALID', 'Danh sách ảnh không hợp lệ', 422);
+  }
+  const cleaned = images.filter((url) => typeof url === 'string' && url.trim()).map((url) => url.trim());
+  if (required && cleaned.length < 1) {
+    throw orderError('ORDER_RETURN_IMAGES_REQUIRED', 'Vui lòng thêm ít nhất 1 ảnh bằng chứng', 422);
+  }
+  if (cleaned.length > RETURN_IMAGE_MAX) {
+    throw orderError(
+      'ORDER_RETURN_IMAGES_LIMIT',
+      `Chỉ được gửi tối đa ${RETURN_IMAGE_MAX} ảnh bằng chứng`,
+      422,
+    );
+  }
+  const invalid = cleaned.find((url) => !isReturnImageUrlForOrder(url, order, userId));
+  if (invalid) {
+    throw orderError('ORDER_RETURN_IMAGE_INVALID', 'Ảnh bằng chứng không hợp lệ cho đơn hàng này', 422);
+  }
+  return cleaned;
+};
+
 const findOrder = async (orderIdOrCode) => {
   const key = String(orderIdOrCode || '').trim();
   if (!key) return null;
@@ -79,7 +129,9 @@ function buildReturnPatch(order, patch) {
   return {
     reasonCode: current.reasonCode || 'other',
     reason: current.reason || '',
-    images: Array.isArray(current.images) ? current.images.slice(0, 3) : [],
+    images: Array.isArray(current.images)
+      ? current.images.filter((url) => typeof url === 'string' && url).slice(0, RETURN_IMAGE_MAX)
+      : [],
     requestedAt: current.requestedAt || null,
     requestedBy: current.requestedBy || null,
     status: patch.status,
@@ -126,7 +178,7 @@ const RETURN_ACTIONS = Object.freeze({
 /**
  * Khách gửi yêu cầu hoàn trả. Chỉ một yêu cầu đang hoạt động cho mỗi đơn.
  */
-async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images = [] } = {}) {
+async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images = null } = {}) {
   const order = await findOrder(orderIdOrCode);
   if (!order) throw orderError('ORDER_NOT_FOUND', 'Đơn hàng không tồn tại', 404);
 
@@ -147,12 +199,28 @@ async function requestReturn(orderIdOrCode, { userId, reasonCode, reason, images
     throw orderError('ORDER_RETURN_WINDOW_EXPIRED', `Đã quá thời hạn hoàn trả ${Order.RETURN_WINDOW_DAYS} ngày`, 409);
   }
 
+  const allowedReasonCodes = Array.isArray(Order.RETURN_REASON_CODES)
+    ? Order.RETURN_REASON_CODES
+    : ['defective', 'wrong_size', 'wrong_item', 'not_as_described', 'missing_item', 'other'];
+  if (reasonCode && !allowedReasonCodes.includes(String(reasonCode))) {
+    throw orderError('ORDER_RETURN_REASON_INVALID', 'Mã lý do hoàn trả không hợp lệ', 422);
+  }
+
+  // Chỉ yêu cầu ảnh khi client gửi trường images (trang hoàn trả mới) hoặc
+  // reasonCode; payload cũ chỉ có `reason` vẫn được giữ tương thích.
+  const imagesProvided = images !== null && images !== undefined;
+  const imageList = normalizeReturnImages(images, {
+    order,
+    userId,
+    required: imagesProvided || Boolean(reasonCode),
+  });
+
   const at = new Date();
   const entry = timelineEntry('pending', at, userId, reason);
   const request = {
     reasonCode: reasonCode || 'other',
-    reason: String(reason).trim().slice(0, 500),
-    images: Array.isArray(images) ? images.filter((url) => typeof url === 'string' && url).slice(0, 3) : [],
+    reason: String(reason).trim().slice(0, 2000),
+    images: imageList,
     requestedAt: at,
     requestedBy: isValidId(userId) ? userId : null,
     status: 'pending',
@@ -465,6 +533,10 @@ const expiredShippingFilter = () => ({
 
 module.exports = {
   RETURN_ACTIONS,
+  RETURN_IMAGE_MAX,
+  RETURN_UPLOAD_PREFIX,
+  isReturnImageUrlForOrder,
+  normalizeReturnImages,
   applyLazyExpiry,
   displayStatus,
   requestReturn,

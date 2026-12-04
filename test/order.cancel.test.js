@@ -6,6 +6,10 @@ process.env.NODE_ENV = 'test';
 
 const Order = require('../src/model/Order');
 const Product = require('../src/model/Products');
+const {
+  CUSTOMER_CANCEL_REASONS,
+  ADMIN_CANCEL_REASONS,
+} = require('../src/config/cancelReasons');
 const { cancelOrder } = require('../src/services/OrderCancellationService');
 const { restoreCancelledOrderStock } = require('../src/services/orderRestockService');
 const { restoreStock } = require('../src/services/ProductsServices');
@@ -578,4 +582,144 @@ test('B#14: unavailable khong bi danh dau da hoan va log khong lo SKU', async ()
   assert.match(logs[0], /ly_do=unavailable/);
   assert.doesNotMatch(logs[0], /SP-AO-001-M-DEN/);
   assert.doesNotMatch(logs[0], new RegExp(String(productIdA)));
+});
+
+/* ------------------------------------------------------------------ */
+/* T6-2-2: lý do hủy dạng mã (reasonCode)                              */
+/* ------------------------------------------------------------------ */
+
+const noteForReason = (reason) =>
+  reason.code === 'other' ? 'Lý do khác đủ dài để hợp lệ' : '';
+
+const cancelCallsOnly = (calls) =>
+  calls.filter(
+    (call) =>
+      call[0] === 'orderUpdate' && call[2].$set && call[2].$set.cancel,
+  );
+
+test('T6-2-2: customer huy luu dung reasonCode cho tung lua chon', async () => {
+  const calls = [];
+
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder()],
+      [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
+      [Product, 'updateOne', async () => ({ modifiedCount: 1, matchedCount: 1 })],
+    ],
+    async () => {
+      for (const reason of CUSTOMER_CANCEL_REASONS) {
+        const note = noteForReason(reason);
+        const result = await cancel({ reasonCode: reason.code, note });
+        assert.equal(result.status, 'cancelled');
+      }
+    },
+  );
+
+  const snapshots = cancelCallsOnly(calls);
+  assert.equal(snapshots.length, CUSTOMER_CANCEL_REASONS.length);
+  CUSTOMER_CANCEL_REASONS.forEach((reason, index) => {
+    const snapshot = snapshots[index][2].$set.cancel;
+    const note = noteForReason(reason);
+    assert.equal(snapshot.reasonCode, reason.code);
+    assert.equal(snapshot.note, note);
+    assert.equal(
+      snapshot.reason,
+      note ? `${reason.label}: ${note}` : reason.label,
+    );
+  });
+});
+
+test('T6-2-2: admin huy luu dung reasonCode cho tung lua chon', async () => {
+  const calls = [];
+
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder({ status: 'confirmed' })],
+      [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
+      [Product, 'updateOne', async () => ({ modifiedCount: 1, matchedCount: 1 })],
+    ],
+    async () => {
+      for (const reason of ADMIN_CANCEL_REASONS) {
+        const note = noteForReason(reason);
+        const result = await cancel({
+          actorRole: 'admin',
+          actorId: adminId,
+          isOwner: false,
+          reasonCode: reason.code,
+          note,
+        });
+        assert.equal(result.status, 'cancelled');
+      }
+    },
+  );
+
+  const snapshots = cancelCallsOnly(calls);
+  assert.equal(snapshots.length, ADMIN_CANCEL_REASONS.length);
+  ADMIN_CANCEL_REASONS.forEach((reason, index) => {
+    const snapshot = snapshots[index][2].$set.cancel;
+    const note = noteForReason(reason);
+    assert.equal(snapshot.reasonCode, reason.code);
+    assert.equal(snapshot.note, note);
+    assert.equal(
+      snapshot.reason,
+      note ? `${reason.label}: ${note}` : reason.label,
+    );
+    assert.equal(String(snapshot.by), String(adminId));
+  });
+});
+
+test('T6-2-2: other thieu note bi tu choi truoc khi ghi DB', async () => {
+  let casCalls = 0;
+
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder()],
+      [
+        Order,
+        'findOneAndUpdate',
+        async () => {
+          casCalls += 1;
+          return makeOrder({ status: 'cancelled' });
+        },
+      ],
+    ],
+    async () => {
+      const error = await cancel({ reasonCode: 'other', note: '' }).catch((err) => err);
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.code, 'ORDER_CANCEL_REASON_INVALID');
+      assert.match(error.message, /chi tiết lý do khác/i);
+    },
+  );
+
+  assert.equal(casCalls, 0);
+});
+
+test('T6-2-2: admin other thieu note cung bi tu choi', async () => {
+  await withPatches(
+    [[Order, 'findById', async () => makeOrder({ status: 'confirmed' })]],
+    async () => {
+      const error = await cancel({
+        actorRole: 'admin',
+        actorId: adminId,
+        isOwner: false,
+        reasonCode: 'other',
+        note: '   ',
+      }).catch((err) => err);
+
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.code, 'ORDER_CANCEL_REASON_INVALID');
+    },
+  );
+});
+
+test('T6-2-2: reasonCode khong hop le bi tu choi', async () => {
+  await withPatches(
+    [[Order, 'findById', async () => makeOrder()]],
+    async () => {
+      const error = await cancel({ reasonCode: 'not-a-real-code' }).catch((err) => err);
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.code, 'ORDER_CANCEL_REASON_INVALID');
+      assert.match(error.message, /không hợp lệ/i);
+    },
+  );
 });

@@ -17,8 +17,8 @@
     'cancel-order': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/cancel'; },
       title: 'Hủy đơn hàng',
-      message: 'Hành động này sẽ hoàn kho sản phẩm. Bạn có chắc muốn hủy đơn?',
-      fields: ['reason'],
+      message: 'Hành động này sẽ hoàn kho sản phẩm. Vui lòng chọn lý do hủy đơn.',
+      fields: ['reasonCode', 'cancelNote'],
     },
     'mark-paid': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/mark-paid'; },
@@ -74,13 +74,47 @@
 
     Array.prototype.forEach.call(dialogForm.querySelectorAll('[data-dialog-field]'), function (field) {
       var name = field.getAttribute('data-dialog-field');
-      var input = field.querySelector('input');
+      var input = field.querySelector('input, select, textarea');
       field.hidden = config.fields.indexOf(name) === -1;
       if (input) input.value = '';
     });
 
+    toggleCancelNote();
+
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+  }
+
+  function toggleCancelNote() {
+    var field = dialogForm.querySelector('[data-dialog-field="cancelNote"]');
+    var select = dialogForm.querySelector('[name="reasonCode"]');
+    var counter = dialogForm.querySelector('[data-cancel-note-counter]');
+    var note = dialogForm.querySelector('[name="cancelNote"]');
+    if (!field) return;
+    var isCancel = pending && pending.action === 'cancel-order';
+    field.hidden = !isCancel || !select || select.value !== 'other';
+    if (counter && note) counter.textContent = String(note.value || '').length + '/300';
+  }
+
+  function readCancelBody() {
+    var select = dialogForm.querySelector('[name="reasonCode"]');
+    var reasonCode = select ? String(select.value || '').trim() : '';
+    if (!reasonCode) {
+      throw new Error('Vui lòng chọn lý do hủy đơn');
+    }
+    var body = { reasonCode: reasonCode };
+    if (reasonCode === 'other') {
+      var note = dialogForm.querySelector('[name="cancelNote"]');
+      var value = note ? String(note.value || '').trim() : '';
+      if (value.length < 10) {
+        throw new Error('Vui lòng nhập chi tiết lý do khác (tối thiểu 10 ký tự)');
+      }
+      if (value.length > 300) {
+        throw new Error('Chi tiết lý do khác tối đa 300 ký tự');
+      }
+      body.note = value;
+    }
+    return body;
   }
 
   function readBody() {
@@ -104,7 +138,7 @@
     var body;
 
     try {
-      body = readBody();
+      body = pending.action === 'cancel-order' ? readCancelBody() : readBody();
     } catch (error) {
       showError(error.message);
       return;
@@ -180,5 +214,12 @@
     if (confirmButton) confirmButton.addEventListener('click', submitAction);
     if (cancelButton) cancelButton.addEventListener('click', closeDialog);
     dialog.addEventListener('cancel', function () { pending = null; });
+
+    dialogForm.addEventListener('change', function (event) {
+      if (event.target && event.target.name === 'reasonCode') toggleCancelNote();
+    });
+    dialogForm.addEventListener('input', function (event) {
+      if (event.target && event.target.name === 'cancelNote') toggleCancelNote();
+    });
   });
 })();

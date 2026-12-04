@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
 const { isWithinReturnWindow } = require('../utils/orderStatus');
+const { normalizeCancelPayload } = require('../config/cancelReasons');
 const { restoreStock } = require('./ProductsServices');
 
 const ACTORS = new Set(['customer', 'admin', 'carrier', 'system']);
@@ -146,16 +147,39 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   let shouldRestoreStock = false;
 
   if (targetStatus === 'cancelled') {
-    const reason =
-      extraInfo.reason != null
-        ? String(extraInfo.reason).trim()
-        : rawNote;
+    const rawReason =
+      extraInfo.reason != null ? String(extraInfo.reason).trim() : '';
+    const rawReasonCode =
+      extraInfo.reasonCode != null ? String(extraInfo.reasonCode).trim() : '';
+    const rawExtraNote =
+      extraInfo.note != null ? String(extraInfo.note).trim() : '';
+
+    let reasonCode = rawReasonCode;
+    let cancelNote = rawExtraNote;
+    let reason = rawReason || rawNote;
+
+    if (rawReasonCode) {
+      // Payload mới: reasonCode quyết định nhãn, note là nội dung "Khác".
+      const scope = actorName === 'admin' ? 'admin' : 'customer';
+      const normalized = normalizeCancelPayload(scope, {
+        reasonCode: rawReasonCode,
+        note: rawExtraNote,
+      });
+      if (normalized.error) {
+        throw orderError('ORDER_CANCEL_REASON_INVALID', normalized.error, 400);
+      }
+      reasonCode = normalized.reasonCode;
+      cancelNote = normalized.note;
+      reason = normalized.reason;
+    }
 
     if (actorName === 'admin' && !reason) {
       throw orderError('ORDER_CANCEL_REASON_REQUIRED', 'Admin hủy đơn phải có lý do', 400);
     }
 
     $set.cancel = {
+      reasonCode,
+      note: cancelNote,
       reason,
       by: isValidObjectId(userId) ? userId : null,
       at,
@@ -166,7 +190,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       $set.paymentStatus = 'refunded';
     }
 
-    const cancelNote = reason || rawNote;
+    cancelNote = reason || rawNote;
     const historyNote =
       actorName === 'admin' && cancelNote
         ? `[role:admin] ${cancelNote}`

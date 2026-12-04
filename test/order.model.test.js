@@ -249,9 +249,15 @@ test('T7-1: returnRequest validate ly do va trang thai', async () => {
   assert.ok(missingReason['returnRequest.reason'], 'thieu ly do bi loi');
 
   const longReason = await errorsOf(
-    base({ returnRequest: { reason: 'x'.repeat(501), status: 'pending' } }),
+    base({ returnRequest: { reason: 'x'.repeat(2001), status: 'pending' } }),
   );
-  assert.ok(longReason['returnRequest.reason'], 'ly do 501 ky tu bi loi');
+  assert.ok(longReason['returnRequest.reason'], 'ly do 2001 ky tu bi loi');
+
+  const maxReason = base({
+    returnRequest: { reason: 'x'.repeat(2000), status: 'pending' },
+  });
+  await maxReason.validate();
+  assert.equal(maxReason.returnRequest.reason.length, 2000);
 
   const badStatus = await errorsOf(
     base({ returnRequest: { reason: 'loi', status: 'unknown' } }),
