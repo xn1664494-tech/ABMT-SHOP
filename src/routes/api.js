@@ -13,5 +13,7 @@ router.use('/orders', require('./order.route'));
 router.use('/shipping', require('./shipping.route'));
 router.use('/address', require('./address.route'));
 router.use('/notifications', require('./notification.route'));
+router.use('/chat', require('./chat.route'));
+router.use('/admin/chat', require('./admin-chat.route'));
 
 module.exports = router;

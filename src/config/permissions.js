@@ -38,6 +38,7 @@ const ROLE_SECTIONS_DEFAULT = {
     products: '*',
     categories: '*',
     notifications: VIEW,
+    chat: '*',
   },
 };
 

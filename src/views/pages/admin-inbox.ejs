@@ -1,0 +1,87 @@
+<%
+  const L = (locals && locals.locals) ? locals.locals : (locals || {});
+  const items = Array.isArray(L.items) ? L.items : [];
+  const status = typeof L.status === 'string' ? L.status : '';
+  const q = typeof L.q === 'string' ? L.q : '';
+  const statusLabel = { bot: 'Bot', waiting_human: 'Chờ nhân viên', human: 'Đang xử lý', closed: 'Đã đóng' };
+%>
+<%- include('../partials/admin/shell-start', { title: 'Hộp thư hỗ trợ', crumbs: ['Quản trị', 'Hộp thư hỗ trợ'] }) %>
+
+<div class="adm-ph">
+  <div>
+    <h1>Hộp thư hỗ trợ</h1>
+    <p class="adm-subtext">Tiếp nhận và trả lời tin nhắn khách hàng</p>
+  </div>
+</div>
+
+<div class="inbox-layout" style="margin-top:16px;">
+  <section class="adm-pn inbox-list-pane">
+    <header><h3>Hội thoại</h3></header>
+    <div class="adm-bd">
+      <form class="adm-filter" method="get" action="/admin/inbox" style="margin-bottom:10px;">
+        <label class="adm-field"><span class="adm-label">Tìm kiếm</span><input class="adm-input" name="q" value="<%= q %>" placeholder="Mã đơn hoặc nội dung"></label>
+        <button class="adm-btn adm-btn--sm" type="submit">Tìm</button>
+      </form>
+      <div class="inbox-tabs">
+        <a class="inbox-tab <%= status===''?'is-active':'' %>" href="/admin/inbox">Tất cả</a>
+        <a class="inbox-tab <%= status==='waiting_human'?'is-active':'' %>" href="/admin/inbox?status=waiting_human">Chờ nhân viên</a>
+        <a class="inbox-tab <%= status==='human'?'is-active':'' %>" href="/admin/inbox?status=human">Đang xử lý</a>
+        <a class="inbox-tab <%= status==='bot'?'is-active':'' %>" href="/admin/inbox?status=bot">Bot</a>
+        <a class="inbox-tab <%= status==='closed'?'is-active':'' %>" href="/admin/inbox?status=closed">Đã đóng</a>
+      </div>
+      <div class="inbox-list" id="inbox-list">
+        <% if (!items.length) { %>
+          <p class="adm-empty-item">Chưa có hội thoại.</p>
+        <% } else { %>
+          <% items.forEach(function (c) { %>
+            <button type="button" class="inbox-item" data-conversation-id="<%= c.id %>">
+              <span class="inbox-item-main">
+                <span class="inbox-item-name"><%= (c.customer && c.customer.name) ? c.customer.name : (c.guestId ? 'Khách vãng lai' : 'Khách hàng') %></span>
+                <span class="inbox-item-preview"><%= c.lastMessagePreview || 'Chưa có tin nhắn' %></span>
+              </span>
+              <span class="inbox-item-meta">
+                <span class="badge <%= c.status === 'waiting_human' ? 'badge-danger' : (c.status === 'human' ? 'badge-soft' : '') %>"><%= statusLabel[c.status] || c.status %></span>
+                <% if (c.unreadByStaff > 0) { %><span class="inbox-unread"></span><% } %>
+              </span>
+            </button>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="adm-pn inbox-chat-pane">
+    <header><h3 id="inbox-chat-title">Hội thoại</h3><span class="adm-hint" id="inbox-chat-sub">Chọn một hội thoại</span></header>
+    <div class="adm-bd">
+      <div class="inbox-messages" id="inbox-messages"><p class="adm-empty-item">Chọn hội thoại để xem tin nhắn.</p></div>
+      <div class="inbox-actions" id="inbox-actions" hidden>
+        <button type="button" class="adm-btn adm-btn--sm" data-inbox-action="assign">Tiếp nhận</button>
+        <button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-inbox-action="release">Trả lại cho bot</button>
+        <button type="button" class="adm-btn adm-btn--sm adm-btn--ghost" data-inbox-action="close">Đóng hội thoại</button>
+        <button type="button" class="adm-btn adm-btn--sm adm-btn--ghost" data-inbox-action="suggest">Gợi ý trả lời</button>
+      </div>
+      <div class="inbox-reply" id="inbox-reply" hidden>
+        <div class="inbox-canned">
+          <button type="button" class="inbox-canned-btn" data-canned="Xin chào bạn, mình là nhân viên hỗ trợ của ABMT SHOP. Mình có thể giúp gì cho bạn?">Chào hỏi</button>
+          <button type="button" class="inbox-canned-btn" data-canned="Bạn vui lòng cho mình xin mã đơn hàng để mình kiểm tra giúp bạn nhé.">Hỏi mã đơn</button>
+          <button type="button" class="inbox-canned-btn" data-canned="Mình đã ghi nhận thông tin của bạn. Mình sẽ kiểm tra và phản hồi sớm nhất.">Đã ghi nhận</button>
+        </div>
+        <textarea id="inbox-reply-text" class="adm-input inbox-reply-text" rows="3" placeholder="Nhập trả lời cho khách..." maxlength="2000"></textarea>
+        <div class="inbox-reply-row">
+          <span class="adm-hint" id="inbox-reply-hint"></span>
+          <button type="button" class="adm-btn" id="inbox-send">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="adm-pn inbox-info-pane">
+    <header><h3>Thông tin khách</h3></header>
+    <div class="adm-bd" id="inbox-customer-info">
+      <p class="adm-empty-item">Chưa chọn hội thoại.</p>
+    </div>
+  </aside>
+</div>
+
+<script>window.__ADMIN_INBOX__ = true;</script>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/admin-inbox.js'] }) %>

@@ -2313,3 +2313,6 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 }
 
 
+
+.form-draft-clear-btn { margin-left: 8px; background: transparent; border: 1px solid var(--accent-deep); color: var(--accent-deep); border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+.form-draft-clear-btn:hover { background: var(--mint); }

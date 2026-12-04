@@ -134,6 +134,44 @@ router.get(
   }),
 );
 
+router.get(
+  '/dashboard/recent-orders',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getRecentOrdersPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getRecentOrdersPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
+router.get(
+  '/dashboard/low-stock-list',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getLowStockPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getLowStockPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+router.get(
+  '/dashboard/low-stock-page',
+  authenticate,
+  requireSection('dashboard'),
+  asyncHandler(async (req, res) => {
+    const { getLowStockPage } = require('../services/adminService');
+    const cursor = req.query.cursor || 0;
+    const limit = req.query.limit || 10;
+    const data = await getLowStockPage({ cursor, limit });
+    return res.status(200).json({ success: true, data });
+  }),
+);
+
 /**
  * GET /api/admin/users - Danh sach nguoi dung (phan trang + tim kiem)
  */

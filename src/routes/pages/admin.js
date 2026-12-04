@@ -37,7 +37,7 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
 
   const stats = await require('../../services/adminService').getStats();
   const totalProducts = Number(stats && stats.stats && stats.stats.totalProducts) || 0;
-  const lowStockCount = Array.isArray(stats && stats.lowStockProducts) ? stats.lowStockProducts.length : 0;
+  const stockSummary = stats.stockSummary || { outCount: 0, lowCount: 0, inCount: 0, total: totalProducts, threshold: 5 };
   const revenueChart = stats && stats.chart && stats.chart.revenue;
   const donutChart = stats && stats.chart && stats.chart.donut;
 
@@ -52,20 +52,11 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
               : [],
         }
       : { labels: [], data: [] },
-    donut: donutChart
-      ? {
-          labels: Array.isArray(donutChart.labels) ? donutChart.labels : [],
-          data: Array.isArray(donutChart.data) ? donutChart.data : [],
-        }
-      : totalProducts > 0
-        ? {
-            labels: ['Sắp hết hàng', 'Còn hàng'],
-            data: [lowStockCount, Math.max(0, totalProducts - lowStockCount)],
-          }
-        : { labels: [], data: [] },
+    donut: donutChart && Array.isArray(donutChart.labels) && donutChart.labels.length
+      ? { labels: donutChart.labels, data: Array.isArray(donutChart.data) ? donutChart.data : [], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] }
+      : { labels: ['H?t h?ng', 'S?p h?t h?ng', 'C?n h?ng'], data: [stockSummary.outCount || 0, stockSummary.lowCount || 0, stockSummary.inCount || 0], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] },
   };
 
-  res.set('Cache-Control', 'no-store');
   res.render('pages/admin-dashboard', {
     title: 'Trang quản trị',
     locals: {
@@ -445,6 +436,22 @@ router.get(
 );
 
 router.get(
+  '/admin/inbox',
+  requirePageSection('chat'),
+  asyncHandler(async (req, res) => {
+    const chatService = require('../../services/chatService');
+    const flash = getFlash(req);
+    const data = await chatService.listConversations({ status: req.query.status || '', q: req.query.q || '' });
+    res.set('Cache-Control', 'no-store');
+    return res.render('pages/admin-inbox', {
+      title: 'H?p th? h? tr?',
+      flash,
+      locals: { ...data, status: req.query.status || '', q: req.query.q || '', flash },
+    });
+  }),
+);
+
+router.get(
   '/admin/notifications',
   requirePageSection('notifications'),
   asyncHandler(async (req, res) => {
@@ -463,5 +470,10 @@ router.get(
     });
   }),
 );
+
+
+router.get('/admin/reports', requirePageSection('reports'), asyncHandler(async (req, res) => {
+  res.render('pages/admin-reports', { title: 'Báo cáo doanh thu', flash: getFlash(req), locals: { flash: getFlash(req) } });
+}));
 
 module.exports = router;

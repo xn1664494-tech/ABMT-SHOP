@@ -95,7 +95,7 @@
         <% } %>
       </div>
 
-      <form id="filter-form" class="catalog-form" action="/catalog" method="get">
+      <form id="filter-form" class="catalog-form" action="/catalog" method="get" data-draft-key="catalog-filter">
         <div class="catalog-toolbar">
           <p class="catalog-count"><%= Number(pg.total) || 0 %> sản phẩm</p>
           <div class="catalog-actions">

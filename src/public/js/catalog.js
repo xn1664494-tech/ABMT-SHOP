@@ -11,7 +11,7 @@
   function initCatalog() {
     const filterForm = document.querySelector('#filter-form');
     if (!filterForm) return;
-    if (window.FormDraft) window.FormDraft.attach(filterForm, { key: 'catalog-filter' });
+    // Auto-attached by form-draft.js via data-draft-key
 
     const filterToggle = document.querySelector('#filter-toggle');
     const filterDrawer = document.querySelector('#filter-drawer');

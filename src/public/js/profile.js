@@ -135,7 +135,7 @@
   function initProfileForm() {
     var form = document.getElementById('profileForm');
     if (!form) return;
-    if (window.FormDraft) window.FormDraft.attach(form, { key: 'profile' });
+    // Auto-attached by form-draft.js with key derived from form id/name/path+action; use data-draft-key if custom key needed
 
     var nameInput = form.elements.name;
     var emailInput = form.elements.email;

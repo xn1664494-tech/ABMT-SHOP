@@ -83,7 +83,13 @@
               <canvas id="donut" height="240"></canvas>
               <p class="adm-chart-fallback" data-chart-fallback hidden></p>
             </div>
-          </div>
+            <% var ss = (locals && locals.stockSummary) ? locals.stockSummary : {outCount:0,lowCount:0,inCount:0,total:0}; var inC = Number(ss.inCount != null ? ss.inCount : ss.inCount) || 0; %>
+            <div class="adm-stock-legend" aria-label="Tóm tắt tồn kho">
+              <div class="adm-stock-legend-item"><span class="adm-dot" style="--dot:#C0564B"></span><span>Hết hàng</span><strong><%= Number(ss.outCount)||0 %></strong></div>
+              <div class="adm-stock-legend-item"><span class="adm-dot" style="--dot:#D89A3A"></span><span>Sắp hết hàng</span><strong><%= Number(ss.lowCount)||0 %></strong></div>
+              <div class="adm-stock-legend-item"><span class="adm-dot" style="--dot:#4E7F6D"></span><span>Còn hàng</span><strong><%= inC %></strong></div>
+              <div class="adm-stock-legend-item is-total"><span></span><span>Tổng sản phẩm</span><strong><%= Number(ss.total)||0 %></strong></div>
+            </div>
         </section>
       </div>
 
@@ -113,15 +119,18 @@
           <% } %>
         </section>
 
-        <section class="adm-pn" aria-labelledby="h-low">
+                <section class="adm-pn" aria-labelledby="h-low">
           <header><h3 id="h-low">Tồn kho thấp</h3><a class="adm-more" href="/admin/inventory?status=low">Xem chi tiết</a></header>
           <% if (lowStockProducts.length > 0) { %>
             <ul class="adm-ls">
               <% lowStockProducts.forEach(function (product) { %>
-                <% var stock = Number(product.stock) || 0; %>
+                <% var stock = Number(product.totalStock != null ? product.totalStock : product.stock) || 0; %>
                 <li>
-                  <div class="adm-ls-t"><b><%= product.name %></b><span>Còn lại trong kho</span></div>
-                  <span class="adm-qty<%= stock <= 0 ? ' is-zero' : '' %>"><%= stock <= 0 ? 'Hết' : stock %></span>
+                  <div class="adm-ls-t">
+                    <b><a class="adm-link" href="/admin/inventory?product=<%= encodeURIComponent(product.id || '') %>"><%= product.name %></a></b>
+                    <span>Còn <%= stock %> sản phẩm - <%= Number(product.outVariants) || 0 %>/<%= Number(product.variantCount) || 0 %> biến thể hết</span>
+                  </div>
+                  <span class="adm-qty<%= stock <= 0 ? ' is-zero' : '' %>"><%= product.label || (stock <= 0 ? 'Hết' : 'Sắp hết') %></span>
                 </li>
               <% }) %>
             </ul>
@@ -131,7 +140,7 @@
         </section>
       </div>
 
-      <section class="adm-pn" aria-labelledby="h-top" style="margin-top:16px;">
+<section class="adm-pn" aria-labelledby="h-top" style="margin-top:16px;">
         <header><h3 id="h-top">Top bán chạy 30 ngày</h3><span class="adm-hint">Theo số lượng bán ra</span></header>
         <% if (topSellers.length > 0) { %>
           <div class="adm-tw" role="region" aria-label="Bảng sản phẩm bán chạy" tabindex="0">
@@ -158,4 +167,4 @@
           <p class="adm-empty-item">Chưa có dữ liệu bán hàng trong 30 ngày gần đây.</p>
         <% } %>
       </section>
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', 'chart.js', '/js/admin.js'], inlineFile: 'chart-data', chartData: chartData }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', 'chart.js', '/js/admin.js', '/js/admin-dashboard-scroll.js'], inlineFile: 'chart-data', chartData: chartData }) %>

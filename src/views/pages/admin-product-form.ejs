@@ -13,7 +13,7 @@
         </div>
         <a class="adm-btn adm-btn--outline" href="/admin/products"><svg class="ico" style="width:16px;height:16px"><use href="#i-arrow"/></svg>Danh sách sản phẩm</a>
       </div>
-      <form id="pForm" class="adm-form" data-api="json" autocomplete="off" <%= editProduct ? 'data-edit-id="' + String(editProduct._id || editProduct.id) + '"' : '' %>>
+      <form id="pForm" class="adm-form" data-api="json" autocomplete="off" data-draft-key="<%= editProduct ? 'admin-product-' + String(editProduct._id || editProduct.id) : 'admin-product' %>" <%= editProduct ? 'data-edit-id="' + String(editProduct._id || editProduct.id) + '"' : '' %>>
         <% if (editProduct) { %><input type="hidden" id="edit-product-id" value="<%= String(editProduct._id || editProduct.id) %>"><% } %>
         <section class="adm-pn">
           <header><h3>Thông tin sản phẩm</h3><span class="adm-hint">Các trường có dấu * là bắt buộc</span></header>
