@@ -63,6 +63,7 @@ const matchesValue = (key, actual, expected) => {
         return value.some((item) => matchesValue(key, actual, item));
       }
       if (operator === '$ne') return !matchesValue(key, actual, value);
+      if (operator === '$size') return Array.isArray(actual) && actual.length === value;
       throw new Error(`Unsupported fake operator: ${operator}`);
     });
   }
@@ -153,6 +154,11 @@ const makeOrderStore = () => {
       const next = { ...current, ...(update.$set || {}) };
       for (const [key, value] of Object.entries(update.$push || {})) {
         next[key] = [...(Array.isArray(current[key]) ? current[key] : []), value];
+      }
+      for (const [key, value] of Object.entries(update.$addToSet || {})) {
+        const arr = Array.isArray(current[key]) ? current[key] : [];
+        const exists = arr.some((item) => JSON.stringify(item) === JSON.stringify(value));
+        next[key] = exists ? [...arr] : [...arr, value];
       }
       state.orders[index] = next;
       return { ...next };
@@ -309,7 +315,7 @@ test('PR5: job query dung filter va limit', () => {
   orders.state.orders.push(makeOrder());
   return silent(async () => {
     await cancelOverdueOrders({ now: NOW, batchSize: 7 });
-    assert.deepEqual(orders.state.calls.limits, [7]);
+    assert.deepEqual(orders.state.calls.limits, [7, 50]);
   });
 });
 
@@ -319,7 +325,12 @@ test('PR5: order chua qua han khong bi huy', async () => {
 
   const summary = await cancelOverdueOrders({ now: NOW, batchSize: 100 });
 
-  assert.deepEqual(summary, { found: 0, cancelled: 0, skipped: 0, failed: 0, errors: [] });
+  assert.equal(summary.found, 0);
+  assert.equal(summary.cancelled, 0);
+  assert.equal(summary.skipped, 0);
+  assert.equal(summary.failed, 0);
+  assert.deepEqual(summary.errors, []);
+  assert.ok(summary.reconciled && summary.reconciled.found === 0);
   assert.equal(orders.state.orders[0].status, 'pending');
   assert.equal(orders.state.calls.cas.length, 0);
   assert.equal(products.state.calls.length, 0);
@@ -330,7 +341,12 @@ test('PR5: order qua han unpaid bi huy va hoan kho dung 1 lan', async () => {
 
   const summary = await cancelOverdueOrders({ now: NOW, batchSize: 100 });
 
-  assert.deepEqual(summary, { found: 1, cancelled: 1, skipped: 0, failed: 0, errors: [] });
+  assert.equal(summary.found, 1);
+  assert.equal(summary.cancelled, 1);
+  assert.equal(summary.skipped, 0);
+  assert.equal(summary.failed, 0);
+  assert.deepEqual(summary.errors, []);
+  assert.ok(summary.reconciled);
   assert.equal(orders.state.orders[0].status, 'cancelled');
   assert.ok(orders.state.orders[0].stockRestoredAt instanceof Date);
   assert.equal(products.state.calls.length, 1);
@@ -376,13 +392,12 @@ test('PR6: audit publish loi khong lam job fail', async () => {
     cancelOverdueOrders({ now: NOW, batchSize: 100 })
   );
 
-  assert.deepEqual(summary, {
-    found: 1,
-    cancelled: 1,
-    skipped: 0,
-    failed: 0,
-    errors: [],
-  });
+  assert.equal(summary.found, 1);
+  assert.equal(summary.cancelled, 1);
+  assert.equal(summary.skipped, 0);
+  assert.equal(summary.failed, 0);
+  assert.deepEqual(summary.errors, []);
+  assert.ok(summary.reconciled);
   assert.equal(orders.state.orders[0].status, 'cancelled');
 });
 
@@ -420,9 +435,15 @@ test('PR5: chay job 2 lan khong double-restock', async () => {
   const second = await cancelOverdueOrders({ now: NOW });
 
   assert.equal(first.cancelled, 1);
-  assert.deepEqual(second, { found: 0, cancelled: 0, skipped: 0, failed: 0, errors: [] });
+  assert.equal(second.found, 0);
+  assert.equal(second.cancelled, 0);
+  assert.equal(second.skipped, 0);
+  assert.equal(second.failed, 0);
+  assert.deepEqual(second.errors, []);
+  assert.ok(second.reconciled);
   assert.equal(products.state.calls.length, 1);
-  assert.equal(orders.state.calls.cas.length, 1);
+  const cancelAttempts = orders.state.calls.cas.filter((c) => c.update && c.update.$push && c.update.$push.statusHistory);
+  assert.equal(cancelAttempts.length, 1);
 });
 
 test('PR5: hai worker cung thay mot order thi chi 1 thang CAS', async () => {
@@ -440,7 +461,8 @@ test('PR5: hai worker cung thay mot order thi chi 1 thang CAS', async () => {
   assert.equal(a.cancelled + b.cancelled, 1);
   assert.equal(a.skipped + b.skipped, 1);
   assert.equal(a.failed + b.failed, 0);
-  assert.equal(orders.state.calls.cas.length, 2);
+  const cancelAttempts = orders.state.calls.cas.filter((c) => c.update && c.update.$push && c.update.$push.statusHistory);
+  assert.equal(cancelAttempts.length, 2);
   assert.equal(orders.state.orders[0].status, 'cancelled');
   assert.equal(products.state.calls.length, 1);
 });
@@ -502,8 +524,9 @@ test('PR5: customer/admin truyen expected van giu rule cu', async () => {
     expectedPaymentStatus: 'paid',
   });
 
-  assert.equal(orders.state.calls.cas.length, 2);
-  for (const call of orders.state.calls.cas) {
+  const cancelCas = orders.state.calls.cas.filter((c) => c.update && c.update.$push && c.update.$push.statusHistory);
+  assert.equal(cancelCas.length, 2);
+  for (const call of cancelCas) {
     assert.equal(call.filter.paymentStatus, undefined);
     assert.equal(call.filter.stockRestoredAt, null);
   }

@@ -14,6 +14,7 @@ const {
   logout,
   listAccounts,
   switchAccount,
+  addAccount,
   removeSavedAccount,
   logoutAll,
   forgotPassword,
@@ -38,6 +39,7 @@ router.post('/logout', authLimiter, csrfProtection, logout);
 // Chuyển nhanh giữa các tài khoản đã lưu trong vault (cookie HttpOnly).
 router.get('/accounts', authLimiter, csrfProtection, listAccounts);
 router.post('/switch', authLimiter, csrfProtection, validate(accountIdSchema), switchAccount);
+router.post('/accounts/add', authLimiter, csrfProtection, validate(loginSchema), addAccount);
 router.post('/accounts/remove', authLimiter, csrfProtection, validate(accountIdSchema), removeSavedAccount);
 router.post('/logout-all', authLimiter, csrfProtection, logoutAll);
 

@@ -18,7 +18,9 @@ const adminMenu = [
     section: 'CỬA HÀNG',
     items: [
       { key: 'orders', label: 'Đơn hàng', href: '/admin/orders', icon: 'i-order', section: 'orders', badge: 'pending' },
-      { key: 'returns', label: 'Hoàn trả', href: '/admin/returns', icon: 'i-order', section: 'orders', badge: 'returnsPending' },
+      { key: 'inbox', label: 'Hộp thư hỗ trợ', href: '/admin/inbox', icon: 'i-chat', section: 'chat', badge: 'chatWaiting' },
+      { key: 'notifications', label: 'Thông báo', href: '/admin/notifications', icon: 'i-bell', section: 'notifications' },
+      { key: 'reports', label: 'Báo cáo', href: '/admin/reports', icon: 'i-report', section: 'reports' },
       { key: 'store', label: 'Xem cửa hàng', href: '/catalog', icon: 'i-store', section: null },
     ],
   },

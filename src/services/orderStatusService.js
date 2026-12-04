@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
 const { isWithinReturnWindow } = require('../utils/orderStatus');
+const { normalizeCancelPayload } = require('../config/cancelReasons');
 const { restoreStock } = require('./ProductsServices');
+const { isKnownCarrier, normalizeCarrierName } = require('../config/shippingCarriers');
 
 const ACTORS = new Set(['customer', 'admin', 'carrier', 'system']);
 
@@ -56,7 +58,11 @@ const findOrder = async (orderIdOrCode) => {
     return Order.findById(key);
   }
 
-  return Order.findOne({ code: key.toUpperCase() });
+  const upper = key.toUpperCase();
+  let order = await Order.findOne({ code: upper });
+  if (order) return order;
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return Order.findOne({ code: new RegExp(`^${escaped}$`, 'i') });
 };
 
 const restoreStockForOrder = async (order, actionLabel = 'hủy đơn') => {
@@ -146,16 +152,39 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   let shouldRestoreStock = false;
 
   if (targetStatus === 'cancelled') {
-    const reason =
-      extraInfo.reason != null
-        ? String(extraInfo.reason).trim()
-        : rawNote;
+    const rawReason =
+      extraInfo.reason != null ? String(extraInfo.reason).trim() : '';
+    const rawReasonCode =
+      extraInfo.reasonCode != null ? String(extraInfo.reasonCode).trim() : '';
+    const rawExtraNote =
+      extraInfo.note != null ? String(extraInfo.note).trim() : '';
+
+    let reasonCode = rawReasonCode;
+    let cancelNote = rawExtraNote;
+    let reason = rawReason || rawNote;
+
+    if (rawReasonCode) {
+      // Payload mới: reasonCode quyết định nhãn, note là nội dung "Khác".
+      const scope = actorName === 'admin' ? 'admin' : 'customer';
+      const normalized = normalizeCancelPayload(scope, {
+        reasonCode: rawReasonCode,
+        note: rawExtraNote,
+      });
+      if (normalized.error) {
+        throw orderError('ORDER_CANCEL_REASON_INVALID', normalized.error, 400);
+      }
+      reasonCode = normalized.reasonCode;
+      cancelNote = normalized.note;
+      reason = normalized.reason;
+    }
 
     if (actorName === 'admin' && !reason) {
       throw orderError('ORDER_CANCEL_REASON_REQUIRED', 'Admin hủy đơn phải có lý do', 400);
     }
 
     $set.cancel = {
+      reasonCode,
+      note: cancelNote,
       reason,
       by: isValidObjectId(userId) ? userId : null,
       at,
@@ -166,7 +195,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       $set.paymentStatus = 'refunded';
     }
 
-    const cancelNote = reason || rawNote;
+    cancelNote = reason || rawNote;
     const historyNote =
       actorName === 'admin' && cancelNote
         ? `[role:admin] ${cancelNote}`
@@ -179,18 +208,38 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       ...identity,
     });
   } else if (targetStatus === 'shipping') {
-    const carrier = extraInfo.carrier != null ? String(extraInfo.carrier).trim() : '';
+    const rawCarrier = extraInfo.carrier != null ? String(extraInfo.carrier).trim() : '';
     const trackingCode =
       extraInfo.trackingCode != null ? String(extraInfo.trackingCode).trim() : '';
 
-    if (!carrier || !trackingCode) {
+    if (!rawCarrier || !trackingCode) {
       throw orderError(
         'ORDER_SHIPPING_INFO_REQUIRED',
         'Bàn giao vận chuyển phải có carrier và trackingCode',
         400,
       );
     }
+    if (!/^[A-Za-z0-9-]{6,40}$/.test(trackingCode)) {
+      throw orderError(
+        'ORDER_SHIPPING_TRACKING_INVALID',
+        'Mã vận đơn chỉ gồm chữ, số, dấu gạch ngang và dài 6-40 ký tự',
+        422,
+      );
+    }
 
+    const duplicate = await Order.exists({
+      _id: { $ne: order._id },
+      'shipment.trackingCode': trackingCode,
+    });
+    if (duplicate) {
+      throw orderError(
+        'ORDER_SHIPPING_TRACKING_DUPLICATE',
+        'Mã vận đơn đã được sử dụng cho đơn khác',
+        409,
+      );
+    }
+
+    const carrier = normalizeCarrierName(rawCarrier) || rawCarrier;
     $set['shipment.carrier'] = carrier;
     $set['shipment.trackingCode'] = trackingCode;
     $set['shipment.shippedAt'] = at;
@@ -450,4 +499,35 @@ async function markPaid(orderIdOrCode, { userId = null, note = '' } = {}) {
   return updated;
 }
 
+
+async function notifyOrderStatusChange(order, ctx) {
+  try {
+    const code = order.code || String(order._id);
+    const link = '/orders/' + encodeURIComponent(code);
+    const to = order.user;
+    const from = ctx.from;
+    const toStatus = ctx.targetStatus;
+    if (toStatus === 'confirmed') {
+      await notificationService.notify({ to, type: 'order_confirmed', title: '??n h?ng ?? ???c x?c nh?n', body: '??n ' + code + ' ?? ???c x?c nh?n.', link, data: { orderCode: code } });
+    } else if (toStatus === 'shipping') {
+      await notificationService.notify({ to, type: 'order_shipping', title: '??n h?ng ?ang ???c giao', body: '??n ' + code + ' ?ang giao. ' + (ctx.carrier ? ctx.carrier : '') + (ctx.trackingCode ? ' - M? v?n ??n: ' + ctx.trackingCode : ''), link, data: { orderCode: code } });
+    } else if (toStatus === 'delivered') {
+      await notificationService.notify({ to, type: 'order_delivered', title: '??n h?ng ?? giao', body: '??n ' + code + ' ?? ???c giao th?nh c?ng.', link, data: { orderCode: code } });
+    } else if (toStatus === 'cancelled') {
+      if (ctx.actorName === 'admin') {
+        await notificationService.notify({ to, type: 'order_cancelled_admin', title: '??n h?ng b? h?y', body: '??n ' + code + ' ?? b? h?y.' + (ctx.reason ? ' L? do: ' + ctx.reason : ''), link, data: { orderCode: code } });
+      } else {
+        await notificationService.notifyStaff({ section: 'orders', type: 'order_cancelled_customer', title: 'Kh?ch ?? h?y ??n', body: 'Kh?ch ?? h?y ??n ' + code + '.', link: '/admin/orders/' + encodeURIComponent(code), data: { orderCode: code } });
+      }
+    } else if (toStatus === 'return_requested') {
+      await notificationService.notifyStaff({ section: 'orders', type: 'return_requested', title: 'Y?u c?u ho?n tr? m?i', body: '??n ' + code + ' c? y?u c?u ho?n tr? m?i.', link: '/admin/orders/' + encodeURIComponent(code) + '#return', data: { orderCode: code } });
+    } else if (toStatus === 'returned') {
+      // ReturnService handles detailed messages; skip generic
+    } else if (toStatus === 'completed' && from === 'return_requested') {
+      // rejection handled by ReturnService
+    } else if (toStatus === 'completed') {
+      await notificationService.notify({ to, type: 'order_completed', title: '??n h?ng ho?n t?t', body: '??n ' + code + ' ?? ho?n t?t.', link, data: { orderCode: code } });
+    }
+  } catch (e) { console.warn('[notification] order status hook failed', e && e.message); }
+}
 module.exports = { transition, markPaid };

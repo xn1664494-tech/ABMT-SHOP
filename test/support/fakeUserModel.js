@@ -2,6 +2,8 @@
  * Fake model User dùng cho integration test HTTP.
  * Không kết nối MongoDB, không ghi dữ liệu thật.
  */
+const mongoose = require('mongoose');
+
 const createFakeUserModel = () => {
   const users = [];
 
@@ -128,7 +130,7 @@ const createFakeUserModel = () => {
         throw error;
       }
       const user = {
-        _id: String(users.length + 1),
+        _id: new mongoose.Types.ObjectId().toString(),
         tokenVersion: 0,
         status: 'active',
         isDeleted: false,
@@ -149,42 +151,37 @@ const createFakeUserModel = () => {
       }
       return { modifiedCount: user ? 1 : 0 };
     },
-    async findOneAndUpdate(filter = {}, update = {}, options = {}) {
-      const user = users.find(
-        (item) =>
-          String(item._id).toLowerCase() === String(filter._id).toLowerCase() &&
-          (filter.tokenVersion === undefined || item.tokenVersion === filter.tokenVersion) &&
-          (filter.status === undefined || item.status === filter.status) &&
-          (filter.isDeleted === undefined || item.isDeleted === filter.isDeleted),
-      );
-
-      if (!user) {
-        return null;
-      }
-
-      if (update.$set) {
-        Object.assign(user, update.$set);
-      }
-
-      if (update.$inc && typeof update.$inc.tokenVersion === 'number') {
-        user.tokenVersion = (user.tokenVersion || 0) + update.$inc.tokenVersion;
-      }
-
-      return options.new || options.returnDocument === 'after' ? { ...user } : user;
+    findOneAndUpdate(filter = {}, update = {}, options = {}) {
+      const exec = async () => {
+        const user = users.find(
+          (item) =>
+            String(item._id).toLowerCase() === String(filter._id).toLowerCase() &&
+            (filter.tokenVersion === undefined || item.tokenVersion === filter.tokenVersion) &&
+            (filter.status === undefined || item.status === filter.status) &&
+            (filter.isDeleted === undefined || item.isDeleted === filter.isDeleted),
+        );
+        if (!user) return null;
+        if (update.$set) Object.assign(user, update.$set);
+        if (update.$inc && typeof update.$inc.tokenVersion === 'number') {
+          user.tokenVersion = (user.tokenVersion || 0) + update.$inc.tokenVersion;
+        }
+        return options.new || options.returnDocument === 'after' ? { ...user } : user;
+      };
+      const q = { setOptions() { return q; }, lean() { return q; }, select() { return q; }, then(res, rej) { return exec().then(res, rej); }, catch(rej) { return exec().catch(rej); } };
+      return q;
     },
-    async findByIdAndUpdate(id, update = {}, options = {}) {
-      const index = users.findIndex((item) => String(item._id).toLowerCase() === String(id).toLowerCase());
-      if (index === -1) {
-        return null;
-      }
-
-      if (update.$set) {
-        Object.assign(users[index], update.$set);
-      }
-
-      return options.new || options.returnDocument === 'after'
-        ? { ...users[index] }
-        : users[index];
+    findByIdAndUpdate(id, update = {}, options = {}) {
+      const exec = async () => {
+        const index = users.findIndex((item) => String(item._id).toLowerCase() === String(id).toLowerCase());
+        if (index === -1) return null;
+        if (update.$set) Object.assign(users[index], update.$set);
+        if (update.$inc && typeof update.$inc.tokenVersion === 'number') {
+          users[index].tokenVersion = (users[index].tokenVersion || 0) + update.$inc.tokenVersion;
+        }
+        return options.new || options.returnDocument === 'after' ? { ...users[index] } : users[index];
+      };
+      const q = { setOptions() { return q; }, lean() { return q; }, select() { return q; }, then(res, rej) { return exec().then(res, rej); }, catch(rej) { return exec().catch(rej); } };
+      return q;
     },
   };
 };

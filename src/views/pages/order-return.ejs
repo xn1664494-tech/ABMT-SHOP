@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="shop">
+  <%- include('../partials/header') %>
+  <div data-flash data-type="info" hidden></div>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var order = L.order || {};
+    var items = Array.isArray(order.items) ? order.items : [];
+    var reasons = Array.isArray(L.returnReasons) ? L.returnReasons : [];
+    var maxImages = Number(L.maxImages) || 6;
+    var maxBytes = Number(L.maxBytes) || (5 * 1024 * 1024);
+    var maxMegabytes = Math.max(1, Math.round(maxBytes / (1024 * 1024)));
+  %>
+  <main id="main-content" class="main-content">
+    <div class="wrap page-shell return-page" data-return-page>
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account?tab=orders">Đơn hàng</a>
+          <span class="sep">/</span>
+          <a href="/account/orders/<%= encodeURIComponent(order.code || '') %>"><%= order.code || 'Chi tiết' %></a>
+          <span class="sep">/</span>
+          <span aria-current="page">Yêu cầu hoàn trả</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
+
+      <header class="return-head">
+        <div>
+          <p class="return-eyebrow">Trả hàng / Hoàn tiền</p>
+          <h1 class="return-title">Yêu cầu hoàn trả</h1>
+          <p class="return-sub">Đơn hàng <strong><%= order.code || '—' %></strong> · Đặt ngày <%= order.createdAtLabel || '—' %></p>
+        </div>
+        <span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span>
+      </header>
+
+      <form id="returnRequestForm" class="return-form" data-order-code="<%= order.code %>" data-max-images="<%= maxImages %>" data-max-bytes="<%= maxBytes %>" novalidate>
+        <section class="return-section" aria-labelledby="return-items-title">
+          <header class="return-section-head">
+            <h2 id="return-items-title">Sản phẩm hoàn trả</h2>
+            <span class="return-section-meta"><%= items.length %> sản phẩm</span>
+          </header>
+          <div class="return-items">
+            <% items.forEach(function (item) { %>
+              <div class="return-item">
+                <span class="acc-thumb return-thumb">
+                  <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
+                  <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
+                </span>
+                <div class="return-item-main">
+                  <p class="return-item-name"><%= item.name || 'Sản phẩm' %></p>
+                  <p class="return-item-meta">
+                    <% if (item.color) { %><span>Màu: <%= item.color %></span><% } %>
+                    <% if (item.size) { %><span> · Size: <%= item.size %></span><% } %>
+                    <% if (item.sku) { %><span> · SKU: <%= item.sku %></span><% } %>
+                  </p>
+                  <p class="return-item-price"><%= item.unitPriceLabel %> × <%= item.qty %></p>
+                </div>
+                <p class="return-item-total"><%= item.lineTotalLabel %></p>
+              </div>
+            <% }) %>
+          </div>
+        </section>
+
+        <section class="return-section" aria-labelledby="return-reason-title">
+          <header class="return-section-head">
+            <h2 id="return-reason-title">Lý do hoàn trả</h2>
+            <span class="return-section-meta">Chọn 1 lý do</span>
+          </header>
+          <div class="return-reasons" role="radiogroup" aria-labelledby="return-reason-title">
+            <% reasons.forEach(function (reason) { %>
+              <label class="return-radio">
+                <input type="radio" name="reasonCode" value="<%= reason.code %>">
+                <span class="return-radio-mark" aria-hidden="true"></span>
+                <span class="return-radio-label"><%= reason.label %></span>
+              </label>
+            <% }) %>
+          </div>
+          <p class="return-field-error" data-reason-error hidden></p>
+        </section>
+
+        <section class="return-section" aria-labelledby="return-method-title">
+          <header class="return-section-head">
+            <h2 id="return-method-title">Phương thức hoàn trả</h2>
+          </header>
+          <div class="return-method-box">
+            <div class="return-method-row">
+              <span class="return-method-name">Trả hàng và hoàn tiền</span>
+              <span class="badge badge-soft">Đã chọn</span>
+            </div>
+            <div class="return-method-row">
+              <span class="return-method-label">Số tiền hoàn dự kiến</span>
+              <strong class="return-refund" data-refund-amount><%= order.totalLabel %></strong>
+            </div>
+            <div class="return-method-row">
+              <span class="return-method-label">Hoàn tiền về</span>
+              <span class="return-method-value">Phương thức thanh toán ban đầu · <%= order.paymentMethodLabel %></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="return-section" aria-labelledby="return-description-title">
+          <header class="return-section-head">
+            <h2 id="return-description-title">Mô tả chi tiết</h2>
+            <span class="return-section-meta">Tối thiểu 10 ký tự</span>
+          </header>
+          <label class="sr-only" for="return-description">Mô tả chi tiết</label>
+          <textarea
+            id="return-description"
+            class="input return-textarea"
+            name="reason"
+            maxlength="2000"
+            rows="5"
+            placeholder="Mô tả tình trạng sản phẩm, lý do bạn muốn trả hàng..."
+            data-description
+          ></textarea>
+          <div class="return-counter-row">
+            <p class="return-field-error" data-description-error hidden></p>
+            <span class="return-counter" data-description-counter>0/2000</span>
+          </div>
+        </section>
+
+        <section class="return-section" aria-labelledby="return-images-title">
+          <header class="return-section-head">
+            <h2 id="return-images-title">Hình ảnh bằng chứng</h2>
+            <span class="return-section-meta">Bắt buộc · 1–<%= maxImages %> ảnh</span>
+          </header>
+          <p class="return-hint">Chụp rõ sản phẩm, lỗi hoặc tình trạng thực tế. Mỗi ảnh tối đa <%= maxMegabytes %>MB (JPG, PNG, GIF, WEBP). Không hỗ trợ video.</p>
+
+          <div class="return-upload-row">
+            <button type="button" class="return-upload-btn" data-image-add>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Thêm hình ảnh
+              <span class="return-upload-count" data-image-count>0/<%= maxImages %></span>
+            </button>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              data-image-input
+              hidden
+            >
+          </div>
+
+          <div class="return-progress" data-upload-progress hidden>
+            <div class="return-progress-track"><span class="return-progress-bar" data-upload-bar style="width:0%"></span></div>
+            <span class="return-progress-text" data-upload-text>Đang tải ảnh…</span>
+          </div>
+
+          <div class="return-image-grid" data-image-grid></div>
+
+          <p class="return-field-error" data-images-error hidden></p>
+        </section>
+
+        <p class="return-field-error return-form-error" data-form-error hidden></p>
+
+        <div class="return-submit-row">
+          <a class="btn btn-ghost" href="/account/orders/<%= encodeURIComponent(order.code || '') %>">Quay lại</a>
+          <button type="submit" class="btn btn-primary" data-return-submit disabled>Gửi yêu cầu hoàn trả</button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <%- include('../partials/footer') %>
+
+  <template id="returnImageTemplate">
+    <figure class="return-image">
+      <a class="return-image-link" data-lightbox href="#" target="_blank" rel="noopener">
+        <img alt="Ảnh bằng chứng hoàn trả" data-image-thumb>
+      </a>
+      <button type="button" class="return-image-remove" data-image-remove aria-label="Xóa ảnh">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </figure>
+  </template>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/image-lightbox.js"></script>
+  <script src="/js/order-return.js"></script>
+</body>
+</html>

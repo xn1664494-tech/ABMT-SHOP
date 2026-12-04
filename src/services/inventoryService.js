@@ -37,14 +37,16 @@ function normalizeVariantRow(product, v) {
 async function listInventory(query = {}) {
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const category = typeof query.category === 'string' ? query.category.trim() : '';
-  const status = typeof query.status === 'string' ? query.status : 'all'; // all|low|out
+  const status = typeof query.status === 'string' ? query.status : 'all';
   const onlyActive = query.onlyActive === 'true' || query.onlyActive === true;
+  const productId = typeof query.product === 'string' ? query.product.trim() : (typeof query.productId === 'string' ? query.productId.trim() : '');
   const sort = query.sort || 'stock_asc';
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
 
   const filter = { isDeleted: false };
   if (onlyActive) filter.isActive = true;
+  if (productId && isValidObjectId(productId)) filter._id = productId;
   if (category && isValidObjectId(category)) filter.category = category;
   if (q) {
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

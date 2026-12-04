@@ -147,7 +147,7 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
 
   if (order && order.returnRequest && order.returnRequest.status === 'approved') {
     try {
-      const ReturnService = require('../services/ReturnService');
+      const ReturnService = require('../../services/ReturnService');
       order = await ReturnService.applyLazyExpiry(order);
     } catch (error) {
       // Lazy expiry không được làm hỏng trang chi tiết đơn.
@@ -190,6 +190,63 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
       isOwner: true,
       isAdmin: res.locals.currentUser.role === 'admin',
       autoCompleteDays: getAutoCompleteDays(),
+      flash: getFlash(req),
+      currentUser: res.locals.currentUser,
+    },
+  });
+}));
+
+// Trang yêu cầu hoàn trả (Shopee-style) — chỉ chủ đơn và còn trong thời hạn.
+router.get('/account/orders/:code/return', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    return res.redirect(302, buildLoginRedirect(req, '/account'));
+  }
+
+  const code = String(req.params.code || '').trim().toUpperCase();
+  let order = code
+    ? await Order.findOne({ code, user: res.locals.currentUser.id }).lean()
+    : null;
+
+  if (order && order.returnRequest && order.returnRequest.status === 'approved') {
+    try {
+      const ReturnService = require('../../services/ReturnService');
+      order = await ReturnService.applyLazyExpiry(order);
+    } catch (error) {
+      // Bỏ qua lỗi lazy expiry, vẫn hiển thị theo dữ liệu hiện có.
+    }
+  }
+
+  if (!order) {
+    return res.status(404).render('error', {
+      title: 'Không tìm thấy đơn hàng',
+      statusCode: 404,
+      message: 'Đơn hàng không tồn tại hoặc bạn không có quyền xem.',
+    });
+  }
+
+  const detail = buildOrderDetail(order, res.locals.currentUser.role, true);
+  if (!detail.canReturn) {
+    return res.redirect(302, '/account/orders/' + encodeURIComponent(order.code));
+  }
+
+  const reasonCodes = Array.isArray(Order.RETURN_REASON_CODES)
+    ? Order.RETURN_REASON_CODES
+    : ['defective', 'wrong_size', 'wrong_item', 'not_as_described', 'missing_item', 'other'];
+
+  const maxBytes = Number(process.env.RETURN_IMAGE_MAX_BYTES) || 5 * 1024 * 1024;
+
+  res.set('Cache-Control', 'no-store');
+  return res.render('pages/order-return', {
+    title: 'Yêu cầu hoàn trả ' + order.code,
+    flash: getFlash(req),
+    locals: {
+      order: detail,
+      returnReasons: reasonCodes.map((reasonCode) => ({
+        code: reasonCode,
+        label: orderStatus.RETURN_REASON_LABELS[reasonCode] || reasonCode,
+      })),
+      maxImages: Number(Order.RETURN_IMAGE_MAX) || 6,
+      maxBytes,
       flash: getFlash(req),
       currentUser: res.locals.currentUser,
     },

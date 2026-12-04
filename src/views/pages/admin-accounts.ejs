@@ -1,183 +1,207 @@
 <%
   const L = (locals && locals.locals) ? locals.locals : (locals || {});
-  const activeTab = L.tab === 'staff' ? 'staff' : 'customers';
-%>
-<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', activeTab === 'staff' ? 'Nhân sự' : 'Khách hàng'] }) %>
-<%
+  const tab = ['customers','staff','blocked','deleted','roles'].includes(L.tab) ? L.tab : 'customers';
   const users = Array.isArray(L.users) ? L.users : [];
   const pagination = L.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 };
   const q = typeof L.q === 'string' ? L.q : '';
-  const roleFilter = typeof L.roleFilter === 'string' ? L.roleFilter : '';
+  const counts = L.counts || { customers: 0, staff: 0, blocked: 0, deleted: 0 };
   const currentUserId = L.currentUserId ? String(L.currentUserId) : '';
-  const canViewCustomers = typeof L.canViewCustomers === 'undefined' ? true : Boolean(L.canViewCustomers);
-  const canViewStaff = typeof L.canViewStaff === 'undefined' ? true : Boolean(L.canViewStaff);
-  const canEditRoles = typeof L.canEditRoles === 'undefined' ? false : Boolean(L.canEditRoles);
-  const canCreateStaff = typeof L.canCreateStaff === 'undefined' ? false : Boolean(L.canCreateStaff);
-  const canSetStatus = typeof L.canSetStatus === 'undefined' ? false : Boolean(L.canSetStatus);
-  const queryPart = q ? 'q=' + encodeURIComponent(q) + '&' : '';
-  const tabHref = (value) => '/admin/accounts?tab=' + value;
-  const listHref = (page) =>
-    '/admin/accounts?tab=' + activeTab + '&' + queryPart +
-    (activeTab === 'staff' && roleFilter ? 'role=' + encodeURIComponent(roleFilter) + '&' : '') +
-    'page=' + page;
+  const currentUserRole = L.currentUserRole || '';
+  const canManage = Boolean(L.canManage);
+  const roleMatrix = L.roleMatrix || null;
+  const tabDefs = [
+    { key: 'customers', label: 'Khách hàng', count: counts.customers || 0 },
+    { key: 'staff', label: 'Nhân sự', count: counts.staff || 0 },
+    { key: 'blocked', label: 'Đã khóa', count: counts.blocked || 0 },
+    { key: 'deleted', label: 'Đã xóa', count: counts.deleted || 0 },
+  ];
+  if (currentUserRole === 'admin') tabDefs.push({ key: 'roles', label: 'Phân quyền', count: null });
+  const tabHref = (t) => '/admin/accounts?tab=' + encodeURIComponent(t);
+  const listHref = (page) => '/admin/accounts?tab=' + encodeURIComponent(tab) + (q ? '&q=' + encodeURIComponent(q) : '') + '&page=' + page;
   const roleLabels = { admin: 'Quản trị viên', hr: 'Nhân sự', pr: 'Truyền thông', customer: 'Khách hàng' };
-  const formatDate = function (value) {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN');
-  };
+  const fmtDate = (v) => { if (!v) return '—'; const d = new Date(v); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('vi-VN'); };
 %>
+<%- include('../partials/admin/shell-start', { title: 'Quản lý tài khoản', crumbs: ['Quản trị', 'Tài khoản'] }) %>
 
-          <div class="adm-ph">
-            <div>
-              <h1><%= activeTab === 'staff' ? 'Quản lý nhân sự' : 'Quản lý khách hàng' %></h1>
-              <p class="adm-subtext"><%= activeTab === 'staff' ? 'Quản lý tài khoản nhân sự, vai trò và trạng thái' : 'Tìm kiếm khách hàng và cập nhật quyền truy cập' %></p>
-            </div>
-            <% if (activeTab === 'staff' && canCreateStaff) { %>
-              <button type="button" class="adm-btn" id="openCreateStaff">Thêm nhân sự</button>
-            <% } %>
-          </div>
+<div class="adm-ph">
+  <div>
+    <h1>Quản lý tài khoản</h1>
+    <p class="adm-subtext">Danh sách, chi tiết và phân quyền tài khoản</p>
+  </div>
+  <% if (canManage && tab !== 'roles') { %>
+    <button type="button" class="adm-btn" id="btn-open-create-user">Thêm tài khoản</button>
+  <% } %>
+</div>
 
-          <nav class="adm-tabs acc-tabs" aria-label="Loại tài khoản">
-            <% if (canViewCustomers) { %>
-              <a class="adm-tab<%= activeTab === 'customers' ? ' is-active' : '' %>" href="<%= tabHref('customers') %>"<%= activeTab === 'customers' ? ' aria-current="page"' : '' %>>Khách hàng</a>
-            <% } %>
-            <% if (canViewStaff) { %>
-              <a class="adm-tab<%= activeTab === 'staff' ? ' is-active' : '' %>" href="<%= tabHref('staff') %>"<%= activeTab === 'staff' ? ' aria-current="page"' : '' %>>Nhân sự</a>
-            <% } %>
-          </nav>
+<nav class="adm-tabs acc-tabs" aria-label="Loại tài khoản">
+  <% tabDefs.forEach(function (t) { %>
+    <a class="adm-tab<%= tab === t.key ? ' is-active' : '' %>" href="<%= tabHref(t.key) %>" <%- tab === t.key ? 'aria-current="page"' : '' %>>
+      <span class="adm-tab-label"><%= t.label %></span>
+      <% if (t.count !== null) { %><span class="adm-tab-cnt"><%= t.count %></span><% } %>
+    </a>
+  <% }) %>
+</nav>
 
-          <form id="userSearchForm" class="adm-filter acc-filter" role="search" method="get" action="/admin/accounts">
-            <input type="hidden" name="tab" value="<%= activeTab %>">
-            <label class="adm-field">
-              <span class="adm-label">Tìm theo tên hoặc email</span>
-              <input id="userSearch" class="adm-input" type="search" name="q" value="<%= q %>" placeholder="Tìm theo tên hoặc email" maxlength="100" aria-label="Tìm người dùng">
-            </label>
-            <% if (activeTab === 'staff') { %>
-              <label class="adm-field">
-                <span class="adm-label">Vai trò</span>
-                <select id="roleFilter" class="adm-select" name="role">
-                  <option value="">Tất cả</option>
-                  <% ['admin', 'hr', 'pr'].forEach(function (role) { %>
-                    <option value="<%= role %>"<%= roleFilter === role ? ' selected' : '' %>><%= roleLabels[role] %></option>
+<% if (tab === 'roles') { %>
+  <section class="adm-pn" style="margin-top:16px;" aria-label="Ma trận phân quyền">
+    <header><h3>Ma trận phân quyền</h3><span class="adm-hint">Hàng: section, cột: vai trò. Admin luôn đủ quyền.</span></header>
+    <div class="adm-bd">
+      <% if (roleMatrix) { %>
+        <div class="adm-tw" role="region" tabindex="0">
+          <table class="adm-table" id="perm-matrix" data-matrix='<%- JSON.stringify(roleMatrix) %>'>
+            <thead>
+              <tr>
+                <th>Section</th>
+                <% (roleMatrix.roles || []).forEach(function (r) { %><th><%= roleLabels[r] || r %></th><% }) %>
+              </tr>
+            </thead>
+            <tbody>
+              <% (roleMatrix.sections || []).forEach(function (sec) { %>
+                <tr data-section="<%= sec %>">
+                  <td><span class="adm-cell-main"><%= (roleMatrix.sectionLabels && roleMatrix.sectionLabels[sec]) || sec %></span></td>
+                  <% (roleMatrix.roles || []).forEach(function (r) { %>
+                    <% var caps = (roleMatrix.matrix && roleMatrix.matrix[r] && roleMatrix.matrix[r][sec]) || []; var isAll = caps === '*' || (Array.isArray(caps) && caps.length === 5); var locked = r === 'admin'; %>
+                    <td>
+                      <div class="perm-caps" data-role="<%= r %>" data-section="<%= sec %>">
+                        <% ['view','create','update','delete','export'].forEach(function (cap) { %>
+                          <% var checked = locked || caps === '*' || (Array.isArray(caps) && caps.indexOf(cap) !== -1); %>
+                          <label class="perm-cap"><input type="checkbox" value="<%= cap %>" <%= checked ? 'checked' : '' %> <%= locked ? 'disabled' : '' %>> <span><%= cap %></span></label>
+                        <% }) %>
+                      </div>
+                    </td>
                   <% }) %>
-                </select>
-              </label>
-            <% } %>
-            <button class="adm-btn" type="submit">Tìm</button>
-          </form>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="adm-row-actions" style="margin-top:12px;justify-content:flex-end;">
+          <button type="button" class="adm-btn" id="btn-save-permissions">Lưu phân quyền</button>
+        </div>
+        <p class="adm-dialog-error" id="perm-error" hidden></p>
+      <% } else { %>
+        <p class="adm-empty-item">Không tải được ma trận phân quyền.</p>
+      <% } %>
+    </div>
+  </section>
+<% } else { %>
+  <div class="acc-layout" style="margin-top:16px;">
+    <section class="adm-pn acc-list-pane" aria-label="Danh sách tài khoản">
+      <div class="adm-bd">
+        <form class="adm-filter acc-filter" method="get" action="/admin/accounts">
+          <input type="hidden" name="tab" value="<%= tab %>">
+          <label class="adm-field">
+            <span class="adm-label">Tìm theo tên, email hoặc SĐT</span>
+            <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="Tìm theo tên, email hoặc SĐT" maxlength="100">
+          </label>
+          <button class="adm-btn" type="submit">Tìm</button>
+          <% if (q) { %><a class="adm-btn adm-btn--ghost" href="<%= tabHref(tab) %>">Xóa lọc</a><% } %>
+        </form>
+      </div>
+      <% if (users.length === 0) { %>
+        <p class="adm-empty-item">Không tìm thấy tài khoản nào.</p>
+      <% } else { %>
+        <div class="acc-list" id="acc-list" data-current-user-id="<%= currentUserId %>">
+          <% users.forEach(function (u) { %>
+            <button type="button" class="acc-item" data-user-id="<%= u.id %>" data-user-name="<%= u.name %>" data-user-role="<%= u.role %>" data-user-status="<%= u.status %>" data-user-deleted="<%= u.isDeleted ? '1' : '0' %>">
+              <span class="acc-item-main">
+                <span class="acc-item-name"><%= u.name %><% if (String(u.id) === currentUserId) { %> <small>(bạn)</small><% } %></span>
+                <span class="acc-item-sub"><%= u.email %></span>
+              </span>
+              <span class="acc-item-meta">
+                <span class="badge <%= u.isDeleted ? 'badge-danger' : (u.status === 'active' ? 'badge-soft' : 'badge-danger') %>"><%= u.isDeleted ? 'Đã xóa' : (u.status === 'active' ? 'Hoạt động' : 'Bị khóa') %></span>
+                <span class="adm-s2"><%= roleLabels[u.role] || u.role %></span>
+              </span>
+            </button>
+          <% }) %>
+        </div>
+        <% if (pagination.totalPages > 1) { %>
+          <nav class="adm-pagination" aria-label="Phân trang tài khoản" style="padding:12px;">
+            <% if (pagination.page > 1) { %><a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= listHref(pagination.page - 1) %>">Trước</a><% } %>
+            <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %></span>
+            <% if (pagination.page < pagination.totalPages) { %><a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= listHref(pagination.page + 1) %>">Sau</a><% } %>
+          </nav>
+        <% } %>
+      <% } %>
+    </section>
 
-          <% if (users.length === 0) { %>
-            <section class="adm-pn" style="margin-top:16px;">
-              <p class="adm-empty-item">Không tìm thấy người dùng nào.</p>
-            </section>
-          <% } else { %>
-            <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách tài khoản">
-              <div class="adm-tw" role="region" aria-label="Bảng tài khoản" tabindex="0">
-                <table id="userList" class="adm-table adm-table--accounts<%= canSetStatus ? '' : ' is-no-actions' %>" data-current-user-id="<%= currentUserId %>">
-                  <colgroup>
-                    <col class="col-acc-name">
-                    <col class="col-acc-email">
-                    <col class="col-acc-role">
-                    <col class="col-acc-status">
-                    <col class="col-acc-date">
-                    <% if (canSetStatus) { %><col class="col-acc-actions"><% } %>
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>Họ tên</th>
-                      <th>Email</th>
-                      <th>Vai trò</th>
-                      <th>Trạng thái</th>
-                      <th>Ngày tham gia</th>
-                      <% if (canSetStatus) { %><th class="adm-r">Thao tác</th><% } %>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <% users.forEach(function (user) { %>
-                      <% var isSelf = String(user.id) === currentUserId; %>
-                      <tr data-user-id="<%= user.id %>">
-                        <td>
-                          <span class="adm-cell-main" title="<%= user.name %>"><%= user.name %></span>
-                          <% if (isSelf) { %><span class="adm-s2">(bạn)</span><% } %>
-                        </td>
-                        <td><span class="adm-cell-main" title="<%= user.email %>"><%= user.email %></span></td>
-                        <td>
-                          <% if (activeTab === 'customers' && canEditRoles) { %>
-                            <select class="user-role" data-user-id="<%= user.id %>"<%= isSelf ? ' disabled' : '' %> aria-label="Quyền của <%= user.name %>">
-                              <% ['customer', 'admin', 'hr', 'pr'].forEach(function (role) { %>
-                                <option value="<%= role %>"<%= user.role === role ? ' selected' : '' %>><%= roleLabels[role] %></option>
-                              <% }) %>
-                            </select>
-                          <% } else { %>
-                            <span class="adm-cell-main" title="<%= roleLabels[user.role] || user.role %>"><%= roleLabels[user.role] || user.role %></span>
-                          <% } %>
-                        </td>
-                        <td>
-                          <span class="badge <%= user.status === 'active' ? 'badge-soft' : 'badge-danger' %>" data-status-label="<%= user.status %>">
-                            <%= user.status === 'active' ? 'Hoạt động' : 'Bị khóa' %>
-                          </span>
-                        </td>
-                        <td><%= formatDate(user.createdAt) %></td>
-                        <% if (canSetStatus) { %>
-                          <td class="adm-r">
-                            <div class="adm-row-actions">
-                              <% if (!isSelf && user.role !== 'admin') { %>
-                                <button type="button" class="adm-btn adm-btn--sm<%= user.status === 'active' ? ' adm-btn--danger' : ' adm-btn--outline' %>" data-action="toggle-status" data-user-id="<%= user.id %>" data-user-name="<%= user.name %>" data-status="<%= user.status %>"><%= user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa' %></button>
-                              <% } %>
-                            </div>
-                          </td>
-                        <% } %>
-                      </tr>
-                    <% }) %>
-                  </tbody>
-                </table>
-              </div>
-            </section>
+    <section class="adm-pn acc-detail-pane" aria-label="Chi tiết tài khoản" id="acc-detail-pane">
+      <header><h3 id="acc-detail-title">Chi tiết tài khoản</h3><span class="adm-hint" id="acc-detail-hint">Chọn một tài khoản từ danh sách</span></header>
+      <div class="adm-bd" id="acc-detail-body">
+        <p class="adm-empty-item">Chọn một tài khoản để xem thông tin.</p>
+      </div>
+    </section>
+  </div>
+<% } %>
 
-            <% if (pagination.totalPages > 1) { %>
-              <nav class="adm-pagination" aria-label="Phân trang tài khoản">
-                <% if (pagination.page > 1) { %>
-                  <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= listHref(pagination.page - 1) %>"><svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Trước</a>
-                <% } %>
-                <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %> (<%= pagination.total %> tài khoản)</span>
-                <% if (pagination.page < pagination.totalPages) { %>
-                  <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= listHref(pagination.page + 1) %>">Sau <svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
-                <% } %>
-              </nav>
-            <% } %>
-          <% } %>
+<dialog id="acc-create-dialog" class="adm-dialog" aria-labelledby="acc-create-title">
+  <form method="dialog" id="acc-create-form" autocomplete="off">
+    <header><h3 id="acc-create-title">Thêm tài khoản</h3></header>
+    <div class="adm-dialog-body">
+      <label class="adm-field"><span class="adm-label">Họ tên *</span><input class="adm-input" name="name" maxlength="80" required></label>
+      <label class="adm-field"><span class="adm-label">Email *</span><input class="adm-input" name="email" type="email" maxlength="120" required></label>
+      <label class="adm-field"><span class="adm-label">Số điện thoại</span><input class="adm-input" name="phone" maxlength="15" placeholder="0xxxxxxxxx"></label>
+      <label class="adm-field"><span class="adm-label">Vai trò *</span>
+        <select class="adm-select" name="role">
+          <option value="customer">Khách hàng</option>
+          <option value="hr">Nhân sự</option>
+          <option value="pr">Truyền thông</option>
+          <option value="admin">Quản trị viên</option>
+        </select>
+      </label>
+      <label class="adm-field"><span class="adm-label">Mật khẩu ban đầu (để trống để tự sinh)</span><input class="adm-input" name="password" type="text" minlength="8" maxlength="120" placeholder="Tối thiểu 8 ký tự"></label>
+      <p class="adm-dialog-error" data-acc-create-error hidden></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-create-cancel>Hủy</button>
+      <button type="submit" class="adm-btn">Tạo tài khoản</button>
+    </footer>
+  </form>
+</dialog>
 
-          <dialog id="staff-dialog" class="adm-dialog" aria-labelledby="staff-dialog-title">
-            <form method="dialog" id="staff-form" autocomplete="off">
-              <header><h3 id="staff-dialog-title">Thêm nhân sự</h3></header>
-              <div class="adm-dialog-body">
-                <label class="adm-field">
-                  <span class="adm-label">Họ tên *</span>
-                  <input class="adm-input" name="name" maxlength="80" required placeholder="Nhân sự 02">
-                </label>
-                <label class="adm-field">
-                  <span class="adm-label">Email *</span>
-                  <input class="adm-input" type="email" name="email" maxlength="120" required placeholder="staff@gmail.com">
-                </label>
-                <label class="adm-field">
-                  <span class="adm-label">Vai trò *</span>
-                  <select class="adm-select" name="role">
-                    <option value="hr">Nhân sự</option>
-                    <option value="pr">Truyền thông</option>
-                    <option value="admin">Quản trị viên</option>
-                  </select>
-                </label>
-                <label class="adm-field">
-                  <span class="adm-label">Mật khẩu ban đầu * (tối thiểu 8 ký tự)</span>
-                  <input class="adm-input" type="password" name="password" minlength="8" maxlength="120" required placeholder="Ít nhất 8 ký tự">
-                </label>
-                <p class="adm-dialog-error" data-staff-error hidden></p>
-              </div>
-              <footer>
-                <button type="button" class="adm-btn adm-btn--ghost" data-staff-cancel>Hủy</button>
-                <button type="submit" class="adm-btn">Thêm</button>
-              </footer>
-            </form>
-          </dialog>
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>
+<dialog id="acc-edit-dialog" class="adm-dialog" aria-labelledby="acc-edit-title">
+  <form method="dialog" id="acc-edit-form" autocomplete="off">
+    <header><h3 id="acc-edit-title">Sửa tài khoản</h3></header>
+    <div class="adm-dialog-body">
+      <input type="hidden" name="userId">
+      <label class="adm-field"><span class="adm-label">Họ tên *</span><input class="adm-input" name="name" maxlength="80" required></label>
+      <label class="adm-field"><span class="adm-label">Email *</span><input class="adm-input" name="email" type="email" maxlength="120" required></label>
+      <label class="adm-field"><span class="adm-label">Số điện thoại</span><input class="adm-input" name="phone" maxlength="15"></label>
+      <label class="adm-field"><span class="adm-label">Vai trò</span>
+        <select class="adm-select" name="role">
+          <option value="customer">Khách hàng</option>
+          <option value="hr">Nhân sự</option>
+          <option value="pr">Truyền thông</option>
+          <option value="admin">Quản trị viên</option>
+        </select>
+      </label>
+      <label class="adm-field"><span class="adm-label">Trạng thái</span>
+        <select class="adm-select" name="status">
+          <option value="active">Hoạt động</option>
+          <option value="blocked">Bị khóa</option>
+        </select>
+      </label>
+      <p class="adm-dialog-error" data-acc-edit-error hidden></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-edit-cancel>Hủy</button>
+      <button type="submit" class="adm-btn">Lưu</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="acc-secret-dialog" class="adm-dialog" aria-labelledby="acc-secret-title">
+  <form method="dialog">
+    <header><h3 id="acc-secret-title">Mật khẩu tạm thời</h3></header>
+    <div class="adm-dialog-body">
+      <p class="adm-hint">Mật khẩu này chỉ hiển thị một lần. Hãy sao chép và gửi cho người dùng.</p>
+      <div class="adm-input" style="font-family:monospace;font-size:16px;user-select:all;" id="acc-secret-value"></div>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn" id="acc-secret-close">Đã sao chép / Đóng</button>
+    </footer>
+  </form>
+</dialog>
+
+<script>window.__ACC_PAGE__ = <%- JSON.stringify({ tab, q, currentUserId, currentUserRole, canManage }) %>;</script>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-accounts.js'] }) %>

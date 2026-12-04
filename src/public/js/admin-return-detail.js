@@ -13,6 +13,7 @@
   var btnConfirm = document.querySelector('[data-ret-confirm]');
   var btnCancel = document.querySelector('[data-ret-cancel]');
   var pendingAction = null;
+  var trackingManual = false;
 
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -27,6 +28,7 @@
 
   function showDialog(cfg) {
     pendingAction = cfg;
+    trackingManual = false;
     if (titleEl) titleEl.textContent = cfg.title || 'Xác nhận';
     if (msgEl) msgEl.textContent = cfg.message || '';
     setErr('');
@@ -36,13 +38,20 @@
         var name = el.getAttribute('data-ret-field');
         el.hidden = !(cfg.fields || []).includes(name);
       });
-      // reset inputs
-      var inputs = form.querySelectorAll('input');
+      var inputs = form.querySelectorAll('input, select, textarea');
       Array.prototype.forEach.call(inputs, function (inp) {
         if (inp.type === 'checkbox') inp.checked = inp.name === 'restock';
         else if (inp.type === 'radio') inp.checked = inp.value === 'ok';
+        else if (inp.tagName === 'SELECT') inp.value = '';
         else inp.value = '';
       });
+      if ((cfg.fields || []).indexOf('carrier') !== -1) {
+        var carrier = carrierField();
+        if (carrier && carrier.options && carrier.options.length > 1) {
+          carrier.value = carrier.options[1].value;
+        }
+        generateTracking(true);
+      }
     }
     if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
     else if (dialog) dialog.setAttribute('open', '');
@@ -50,7 +59,33 @@
 
   function closeDialog() {
     pendingAction = null;
+    trackingManual = false;
     if (dialog && typeof dialog.close === 'function') dialog.close();
+  }
+
+  function carrierField() { return form ? form.querySelector('[name="carrier"]') : null; }
+  function trackingField() { return form ? form.querySelector('[name="trackingCode"]') : null; }
+  async function generateTracking(force) {
+    var carrier = carrierField();
+    var tracking = trackingField();
+    if (!carrier || !tracking) return;
+    if (!force && trackingManual && String(tracking.value || '').trim()) return;
+    var codeVal = String(carrier.value || '').trim();
+    if (!codeVal) return;
+    try {
+      var res = await window.ABMT.api.get('/api/admin/shipping/generate-tracking?carrier=' + encodeURIComponent(codeVal));
+      var data = res && (res.data || res);
+      if (data && data.trackingCode) {
+        tracking.value = data.trackingCode;
+        if (force) trackingManual = false;
+      }
+    } catch (err) {
+      var prefix = String(codeVal).toLowerCase().slice(0, 3) || 'exp';
+      var digits = '';
+      for (var i = 0; i < 14; i += 1) digits += String(Math.floor(Math.random() * 10));
+      tracking.value = prefix + '-' + digits;
+      if (force) trackingManual = false;
+    }
   }
 
   function collectBody() {
@@ -109,10 +144,8 @@
     }
   }
 
-  // Attach FormDraft to dialog form
-  if (form && window.FormDraft) {
-    window.FormDraft.attach(form, { key: 'admin-return-detail-' + code });
-  }
+  // Không gắn FormDraft cho dialog hành động: tránh banner "Đã khôi phục bản nháp"
+  // hiện trong dialog và tránh điền lại giá trị nháp không liên quan.
 
   // Copy tracking
   var copyBtn = document.getElementById('btn-copy-tracking');
@@ -128,6 +161,25 @@
           var t = toast(); if (t) t.error('Không sao chép được');
         });
       }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('change', function (event) {
+      if (event.target && event.target.name === 'carrier' && pendingAction) {
+        if (!trackingManual) generateTracking(true);
+        else generateTracking(false);
+      }
+    });
+    form.addEventListener('input', function (event) {
+      if (event.target && event.target.name === 'trackingCode') trackingManual = true;
+    });
+    form.addEventListener('click', function (event) {
+      var gen = event.target.closest('[data-generate-tracking]');
+      if (!gen) return;
+      event.preventDefault();
+      trackingManual = false;
+      generateTracking(true);
     });
   }
 
@@ -167,9 +219,9 @@
       showDialog({
         action: 'mark_shipping',
         title: 'Shipper đã lấy hàng',
-        message: 'Xác nhận shipper đã lấy hàng (chuyển sang đang hoàn hàng).',
-        fields: ['note'],
-        required: [],
+        message: 'Xác nhận đơn vị vận chuyển và mã vận đơn khi shipper đã lấy hàng.',
+        fields: ['carrier', 'trackingCode', 'note'],
+        required: ['carrier', 'trackingCode'],
         successMessage: 'Đã cập nhật trạng thái gửi hàng',
       });
     } else if (action === 'receive') {

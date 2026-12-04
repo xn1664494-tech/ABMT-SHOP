@@ -236,10 +236,14 @@ test('T5-1-3: response danh sach khong lo du lieu nhay cam', async () => {
   assert.ok(item);
   assert.deepEqual(Object.keys(item).sort(), [
     'createdAt',
+    'deletedAt',
     'email',
     'id',
+    'isDeleted',
+    'lastLoginAt',
     'name',
     'phone',
+    'phoneVerified',
     'role',
     'status',
   ]);

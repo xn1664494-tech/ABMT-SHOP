@@ -370,6 +370,9 @@
         </svg>
       </a>
 
+            <!-- 3b) Thông báo -->
+      <%- include('notification-bell', { bellMode: 'customer' }) %>
+
       <!-- 4) Giỏ hàng -->
       <% const cartCount = Number(viewLocals.cartCount) || 0; %>
       <a class="header-icon-btn header-cart" href="/cart" aria-label="Giỏ hàng<%= cartCount > 0 ? ', ' + cartCount + ' sản phẩm' : '' %>">

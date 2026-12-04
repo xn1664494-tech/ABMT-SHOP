@@ -140,6 +140,8 @@ const buildCancelInfo = (order) => {
     (order.cancel.by ? 'admin' : 'system');
 
   return {
+    reasonCode: order.cancel.reasonCode || '',
+    note: order.cancel.note || '',
     reason: order.cancel.reason || '',
     atLabel: orderPresentation.formatDate(order.cancel.at),
     by: actor,
@@ -219,6 +221,9 @@ const buildOrderDetail = (order, role, isOwner) => {
           displayLabel: orderStatus.getReturnStatusLabel(order),
           reasonCode: order.returnRequest.reasonCode || 'other',
           reasonLabel: orderStatus.RETURN_REASON_LABELS[order.returnRequest.reasonCode] || 'Lý do khác',
+          images: Array.isArray(order.returnRequest.images)
+            ? order.returnRequest.images.filter((url) => typeof url === 'string' && url)
+            : [],
           trackingCode: (order.returnRequest.dropoff && order.returnRequest.dropoff.trackingCode)
             || (order.returnRequest.pickup && order.returnRequest.pickup.trackingCode)
             || '',

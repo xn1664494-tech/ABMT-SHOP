@@ -30,7 +30,10 @@
 
   var dialog = null;
   var form = null;
-  var reasonInput = null;
+  var cancelSubmit = null;
+  var cancelNote = null;
+  var cancelOther = null;
+  var cancelNoteCounter = null;
   var errorBox = null;
   var pendingCode = '';
 
@@ -84,17 +87,51 @@
     if (returnDialog && typeof returnDialog.close === 'function') returnDialog.close();
   }
 
+  function selectedCancelReason() {
+    var checked = form ? form.querySelector('input[name="reasonCode"]:checked') : null;
+    return checked ? checked.value : '';
+  }
+
+  function updateCancelNoteCounter() {
+    if (!cancelNoteCounter || !cancelNote) return;
+    cancelNoteCounter.textContent = String(cancelNote.value || '').length + '/300';
+  }
+
+  function updateCancelState() {
+    var reasonCode = selectedCancelReason();
+    var note = cancelNote ? String(cancelNote.value || '').trim() : '';
+    if (cancelOther) cancelOther.hidden = reasonCode !== 'other';
+
+    var valid = Boolean(reasonCode);
+    if (reasonCode === 'other') {
+      valid = valid && note.length >= 10 && note.length <= 300;
+    }
+    if (cancelSubmit) cancelSubmit.disabled = !valid;
+    updateCancelNoteCounter();
+  }
+
   function openCancelDialog(code) {
     if (!dialog || !code) return;
     pendingCode = code;
-    if (reasonInput) reasonInput.value = '';
+
+    if (form) {
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="reasonCode"]'), function (input) {
+        input.checked = false;
+      });
+    }
+    if (cancelNote) cancelNote.value = '';
+    if (cancelOther) cancelOther.hidden = true;
     if (errorBox) {
       errorBox.hidden = true;
       errorBox.textContent = '';
     }
+    updateCancelState();
+
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
-    if (reasonInput) reasonInput.focus();
+
+    var firstReason = form ? form.querySelector('input[name="reasonCode"]') : null;
+    if (firstReason) firstReason.focus();
   }
 
   function openReturnDialog(code) {
@@ -167,11 +204,11 @@
     }
   }
 
-  async function cancelOrder(code, reason, root) {
+  async function cancelOrder(code, reasonCode, note, root) {
     if (!api()) return;
-    var response = await api().post('/api/orders/' + encodeURIComponent(code) + '/cancel', {
-      reason: reason,
-    });
+    var payload = { reasonCode: reasonCode };
+    if (note) payload.note = note;
+    var response = await api().post('/api/orders/' + encodeURIComponent(code) + '/cancel', payload);
     applySuccess(root, 'cancelled');
     closeDialog();
     notify('Hủy đơn hàng thành công', 'success');
@@ -282,7 +319,10 @@
     dialog = document.getElementById('cancelOrderDialog');
     if (dialog) {
       form = document.getElementById('cancelOrderForm') || dialog.querySelector('form');
-      reasonInput = dialog.querySelector('[name="reason"]');
+      cancelSubmit = dialog.querySelector('[data-cancel-submit]') || dialog.querySelector('button[type="submit"]');
+      cancelNote = dialog.querySelector('[data-cancel-note]');
+      cancelOther = dialog.querySelector('[data-cancel-other]');
+      cancelNoteCounter = dialog.querySelector('[data-cancel-note-counter]');
       errorBox = dialog.querySelector('[data-cancel-error]');
 
       var closeButton = dialog.querySelector('[data-cancel-dialog-close]');
@@ -290,27 +330,49 @@
       dialog.addEventListener('cancel', closeDialog);
 
       if (form) {
+        form.addEventListener('change', function (event) {
+          if (event.target && event.target.name === 'reasonCode') {
+            if (errorBox) errorBox.hidden = true;
+            updateCancelState();
+          }
+        });
+        if (cancelNote) {
+          cancelNote.addEventListener('input', function () {
+            if (errorBox) errorBox.hidden = true;
+            updateCancelState();
+          });
+        }
+
         form.addEventListener('submit', async function (event) {
           event.preventDefault();
-          if (!pendingCode || !reasonInput) return;
-          var reason = String(reasonInput.value || '').trim();
-          if (!reason) {
+          if (!pendingCode) return;
+
+          var reasonCode = selectedCancelReason();
+          var note = cancelNote ? String(cancelNote.value || '').trim() : '';
+
+          if (!reasonCode) {
             if (errorBox) {
-              errorBox.textContent = 'Vui lòng nhập lý do hủy đơn.';
+              errorBox.textContent = 'Vui lòng chọn lý do hủy đơn.';
+              errorBox.hidden = false;
+            }
+            return;
+          }
+          if (reasonCode === 'other' && note.length < 10) {
+            if (errorBox) {
+              errorBox.textContent = 'Vui lòng nhập chi tiết lý do khác (tối thiểu 10 ký tự).';
               errorBox.hidden = false;
             }
             return;
           }
 
           var root = document;
-          var submitButton = form.querySelector('button[type="submit"]');
-          if (submitButton) submitButton.disabled = true;
+          if (cancelSubmit) cancelSubmit.disabled = true;
 
           try {
-            await cancelOrder(pendingCode, reason, root);
+            await cancelOrder(pendingCode, reasonCode, note, root);
           } catch (error) {
             handleConflict(error);
-            if (submitButton) submitButton.disabled = false;
+            updateCancelState();
           }
         });
       }
@@ -396,6 +458,12 @@
       }
 
       if (action === 'request-return') {
+        // Trang yêu cầu hoàn trả mới yêu cầu ảnh bằng chứng: điều hướng trực tiếp.
+        var target = trigger.getAttribute('href');
+        if (target) {
+          window.location.href = target;
+          return;
+        }
         event.preventDefault();
         openReturnDialog(code);
         return;

@@ -11,48 +11,96 @@
     var sidebar = document.getElementById('sb');
     var toggle = document.getElementById('tg');
     var scrim = document.getElementById('scrim');
+    var sbToggle = document.getElementById('admSbToggle');
+    var resizeHandle = document.getElementById('admSbResize');
     if (!sidebar || !toggle) return;
 
-    function openSidebar() {
+    function openSidebarMobile() {
       sidebar.classList.add('is-open');
       if (scrim) scrim.classList.add('is-open');
       document.body.classList.add('no-scroll');
       toggle.setAttribute('aria-expanded', 'true');
     }
-
-    function closeSidebar() {
+    function closeSidebarMobile() {
       sidebar.classList.remove('is-open');
       if (scrim) scrim.classList.remove('is-open');
       document.body.classList.remove('no-scroll');
       toggle.setAttribute('aria-expanded', 'false');
     }
+    function isDesktop() { return window.innerWidth >= 901; }
+    function setCollapsed(mode) {
+      try { localStorage.setItem('admSbCollapsed', mode); } catch(e) {}
+      document.documentElement.setAttribute('data-adm-collapsed', mode);
+      if (sbToggle) sbToggle.setAttribute('aria-label', mode === 'icon' ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+    }
+    function setWidth(px) {
+      var w = Math.max(64, Math.min(360, px));
+      if (w < 120) { setCollapsed('icon'); return; }
+      document.documentElement.style.setProperty('--adm-sbw', w + 'px');
+      try { localStorage.setItem('admSbWidth', String(Math.round(w))); } catch(e) {}
+      setCollapsed('open');
+    }
 
     toggle.addEventListener('click', function () {
-      if (sidebar.classList.contains('is-open')) {
-        closeSidebar();
+      if (isDesktop()) {
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
       } else {
-        openSidebar();
+        if (sidebar.classList.contains('is-open')) closeSidebarMobile(); else openSidebarMobile();
       }
     });
 
-    if (scrim) scrim.addEventListener('click', closeSidebar);
-
-    var closeBtn = sidebar.querySelector('[data-adm-close]') || sidebar.querySelector('.admin-side-close');
-    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-
-    sidebar.addEventListener('click', function (event) {
-      if (event.target.closest('a')) closeSidebar();
-    });
+    if (sbToggle) {
+      sbToggle.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
+      });
+    }
 
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeSidebar();
+      if ((event.ctrlKey || event.metaKey) && (event.key === 'b' || event.key === 'B')) {
+        event.preventDefault();
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
+      }
+      if (event.key === 'Escape') closeSidebarMobile();
     });
 
+    if (scrim) scrim.addEventListener('click', closeSidebarMobile);
+    var closeBtn = sidebar.querySelector('[data-adm-close]') || sidebar.querySelector('.admin-side-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebarMobile);
+    sidebar.addEventListener('click', function (event) {
+      if (event.target.closest('a')) closeSidebarMobile();
+    });
+
+    if (resizeHandle) {
+      var dragging = false;
+      resizeHandle.addEventListener('mousedown', function (e) {
+        if (!isDesktop()) return;
+        dragging = true;
+        resizeHandle.classList.add('is-dragging');
+        document.body.style.userSelect = 'none';
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        setWidth(e.clientX);
+      });
+      document.addEventListener('mouseup', function () {
+        if (!dragging) return;
+        dragging = false;
+        resizeHandle.classList.remove('is-dragging');
+        document.body.style.userSelect = '';
+      });
+      resizeHandle.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--adm-sbw')) || 260; setWidth(cur - 10); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--adm-sbw')) || 260; setWidth(cur + 10); }
+      });
+    }
+
     if (window.matchMedia) {
-      var mq = window.matchMedia('(min-width: 1024px)');
-      var onChange = function (event) {
-        if (event.matches) closeSidebar();
-      };
+      var mq = window.matchMedia('(min-width: 901px)');
+      var onChange = function (event) { if (event.matches) closeSidebarMobile(); };
       if (mq.addEventListener) mq.addEventListener('change', onChange);
       else if (mq.addListener) mq.addListener(onChange);
     }
@@ -282,10 +330,7 @@
     var tpl = document.getElementById('variant-row-tpl');
     var addBtn = document.getElementById('addVariant');
     if (!form || !rowsEl) return;
-    if (window.FormDraft) {
-      var editId = form.getAttribute('data-edit-id') || (document.getElementById('edit-product-id') && document.getElementById('edit-product-id').value) || '';
-      window.FormDraft.attach(form, { key: editId ? 'admin-product-' + editId : 'admin-product' });
-    }
+        // Auto-attached by form-draft.js via data-draft-key
 
     function getRows() {
       return Array.prototype.slice.call(rowsEl.querySelectorAll('.variant-row'));
@@ -561,7 +606,7 @@
     var form = document.getElementById('categoryForm');
     var list = document.getElementById('categoryList');
     if (!form || !list) return;
-    if (window.FormDraft) window.FormDraft.attach(form, { key: 'admin-category' });
+    // Auto-attached by form-draft.js via data-draft-key
 
     var nameEl = document.getElementById('categoryName');
     var parentEl = document.getElementById('categoryParent');

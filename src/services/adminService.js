@@ -13,6 +13,9 @@ const {
   REVENUE_ORDER_STATUSES,
 } = require('./dashboardService');
 
+let LOW_STOCK_THRESHOLD = 5;
+try { LOW_STOCK_THRESHOLD = require('./inventoryService').LOW_STOCK_THRESHOLD || 5; } catch (e) {}
+
 const REVENUE_CHART_DAYS = 7;
 const LOW_STOCK_LIST_LIMIT = 20;
 const TOP_SELLERS_DAYS = 30;
@@ -24,9 +27,29 @@ const formatDayLabel = (isoDay) => {
   return `${Number(parts[2])}/${Number(parts[1])}`;
 };
 
-/**
- * Lấy thống kê cho trang quản trị admin dashboard.
- */
+function classifyStock(product, threshold) {
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const totalStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+  const outVariants = variants.filter((v) => (Number(v.stock) || 0) <= 0).length;
+  const lowVariants = variants.filter((v) => {
+    const s = Number(v.stock) || 0;
+    return s > 0 && s <= threshold;
+  }).length;
+  let status = 'in_stock';
+  if (totalStock <= 0) status = 'out_of_stock';
+  else if (outVariants > 0 || lowVariants > 0 || totalStock <= threshold) status = 'low_stock';
+  return {
+    id: String(product._id),
+    name: product.name || '',
+    slug: product.slug || '',
+    totalStock,
+    variantCount: variants.length,
+    outVariants,
+    lowVariants,
+    status,
+  };
+}
+
 const getStats = async () => {
   const today = toSalesDay(new Date());
   const revenueFrom = shiftSalesDay(today, -(REVENUE_CHART_DAYS - 1));
@@ -38,7 +61,7 @@ const getStats = async () => {
     totalProducts,
     totalUsers,
     recentOrders,
-    lowStockResult,
+    productsForStock,
     revenueSeries,
     topSellers30dRows,
   ] = await Promise.all([
@@ -55,19 +78,9 @@ const getStats = async () => {
       .limit(10)
       .populate('user', 'name')
       .lean(),
-    Product.aggregate([
-      { $match: { isDeleted: false, isActive: true } },
-      { $unwind: '$variants' },
-      { $match: { 'variants.stock': { $lte: 5 } } },
-      {
-        $group: {
-          _id: '$_id',
-          name: { $first: '$name' },
-          stock: { $min: '$variants.stock' },
-        },
-      },
-      { $sort: { stock: 1, name: 1 } },
-    ]),
+    Product.find({ isDeleted: false, isActive: true })
+      .select('name slug variants.stock')
+      .lean(),
     getRevenueSeries({
       from: revenueFrom,
       to: today,
@@ -85,14 +98,7 @@ const getStats = async () => {
       },
       { $sort: { units: -1, revenue: -1, _id: 1 } },
       { $limit: TOP_SELLERS_LIMIT },
-      {
-        $lookup: {
-          from: 'products',
-          localField: '_id',
-          foreignField: '_id',
-          as: 'product',
-        },
-      },
+      { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
       { $unwind: { path: '$product', preserveNullAndEmptyArrays: true } },
       {
         $project: {
@@ -108,8 +114,7 @@ const getStats = async () => {
     ]),
   ]);
 
-  const totalRevenue =
-    totalRevenueResult.length > 0 ? totalRevenueResult[0].total : 0;
+  const totalRevenue = totalRevenueResult.length > 0 ? totalRevenueResult[0].total : 0;
 
   const recentOrdersFormatted = (recentOrders || []).map((o) => ({
     code: o.code,
@@ -118,49 +123,45 @@ const getStats = async () => {
     total: o.total,
   }));
 
-  const allLowStock = lowStockResult || [];
-  const lowStockCount = allLowStock.length;
-  const inStockCount = Math.max(0, totalProducts - lowStockCount);
-  const lowStockProducts = allLowStock
+  const stockItems = (productsForStock || []).map((p) => classifyStock(p, LOW_STOCK_THRESHOLD));
+  const outCount = stockItems.filter((p) => p.status === 'out_of_stock').length;
+  const lowCount = stockItems.filter((p) => p.status === 'low_stock').length;
+  const inCount = stockItems.filter((p) => p.status === 'in_stock').length;
+
+  const lowStockProducts = stockItems
+    .filter((p) => p.status === 'out_of_stock' || p.status === 'low_stock')
+    .sort((a, b) => a.totalStock - b.totalStock || a.outVariants - b.outVariants || String(a.name).localeCompare(String(b.name), 'vi'))
     .slice(0, LOW_STOCK_LIST_LIMIT)
     .map((p) => ({
+      id: p.id,
       name: p.name,
-      stock: p.stock || 0,
+      slug: p.slug,
+      stock: p.totalStock,
+      totalStock: p.totalStock,
+      variantCount: p.variantCount,
+      outVariants: p.outVariants,
+      lowVariants: p.lowVariants,
+      status: p.status,
+      label: p.status === 'out_of_stock' ? 'Hết' : 'Sắp hết',
     }));
 
   const hasOrderData = totalOrders > 0;
-  const revenueLabels = hasOrderData
-    ? (revenueSeries.labels || []).map(formatDayLabel)
-    : [];
-  const revenueValues = hasOrderData
-    ? (revenueSeries.datasets && revenueSeries.datasets[0] && revenueSeries.datasets[0].data) || []
-    : [];
+  const revenueLabels = hasOrderData ? (revenueSeries.labels || []).map(formatDayLabel) : [];
+  const revenueValues = hasOrderData ? ((revenueSeries.datasets && revenueSeries.datasets[0] && revenueSeries.datasets[0].data) || []) : [];
 
   const chartData = {
     revenue: {
       labels: revenueLabels,
       data: revenueValues,
-      datasets: [
-        {
-          label: 'Doanh thu (VND)',
-          data: revenueValues,
-        },
-      ],
+      datasets: [{ label: 'Doanh thu (VND)', data: revenueValues }],
     },
-    donut: totalProducts > 0
-      ? {
-          labels: ['Sắp hết hàng', 'Còn hàng'],
-          data: [lowStockCount, inStockCount],
-        }
-      : { labels: [], data: [] },
+    donut: {
+      labels: ['Hết hàng', 'Sắp hết hàng', 'Còn hàng'],
+      data: [outCount, lowCount, inCount],
+    },
     structure: {
-      labels: ['Sắp hết hàng', 'Còn hàng'],
-      datasets: [
-        {
-          data: [lowStockCount, inStockCount],
-          backgroundColor: ['#C0564B', '#4E7F6D'],
-        },
-      ],
+      labels: ['Hết hàng', 'Sắp hết hàng', 'Còn hàng'],
+      datasets: [{ data: [outCount, lowCount, inCount], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] }],
     },
   };
 
@@ -174,19 +175,59 @@ const getStats = async () => {
   }));
 
   return {
-    stats: {
-      totalProducts,
-      totalOrders,
-      totalRevenue,
-      activeUsers: totalUsers,
-    },
+    stats: { totalProducts, totalOrders, totalRevenue, activeUsers: totalUsers },
     recentOrders: recentOrdersFormatted,
     lowStockProducts,
+    stockSummary: { outCount, lowCount, inCount, total: totalProducts, threshold: LOW_STOCK_THRESHOLD },
     chart: chartData,
     topSellers30d,
   };
 };
 
-module.exports = {
-  getStats,
-};
+async function getRecentOrdersPage({ cursor = 0, limit = 10 } = {}) {
+  const skip = Math.max(0, parseInt(cursor, 10) || 0);
+  const take = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+  const rows = await Order.find({})
+    .select(ORDER_RECENT_FIELDS)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(take)
+    .populate('user', 'name')
+    .lean();
+  const items = (rows || []).map((o) => ({
+    code: o.code,
+    customerName: (o.user && o.user.name) || 'Khách hàng',
+    createdAt: o.createdAt,
+    total: o.total,
+  }));
+  const nextCursor = items.length === take ? skip + take : null;
+  return { items, nextCursor, hasMore: nextCursor != null };
+}
+
+async function getLowStockPage({ cursor = 0, limit = 10 } = {}) {
+  const skip = Math.max(0, parseInt(cursor, 10) || 0);
+  const take = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+  const productsForStock = await Product.find({ isDeleted: false, isActive: true })
+    .select('name slug variants.stock')
+    .lean();
+  const stockItems = (productsForStock || []).map((p) => classifyStock(p, LOW_STOCK_THRESHOLD));
+  const filtered = stockItems
+    .filter((p) => p.status === 'out_of_stock' || p.status === 'low_stock')
+    .sort((a, b) => a.totalStock - b.totalStock || a.outVariants - b.outVariants || String(a.name).localeCompare(String(b.name), 'vi'));
+  const pageItems = filtered.slice(skip, skip + take).map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    stock: p.totalStock,
+    totalStock: p.totalStock,
+    variantCount: p.variantCount,
+    outVariants: p.outVariants,
+    lowVariants: p.lowVariants,
+    status: p.status,
+    label: p.status === 'out_of_stock' ? 'Hết' : 'Sắp hết',
+  }));
+  const nextCursor = skip + take < filtered.length ? skip + take : null;
+  return { items: pageItems, nextCursor, hasMore: nextCursor != null };
+}
+
+module.exports = { getStats, classifyStock, LOW_STOCK_THRESHOLD, getRecentOrdersPage, getLowStockPage };

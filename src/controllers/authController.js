@@ -143,11 +143,13 @@ const listAccounts = asyncHandler(async (req, res) => {
     }
   }
 
+  const { ROLE_LABELS } = require('../config/permissions');
   const accounts = readVault(req).map((account) => ({
     id: account.id,
     name: account.name,
     email: account.email,
     role: account.role,
+    roleLabel: ROLE_LABELS[account.role] || account.role || '',
     isActive: account.id === activeId,
   }));
 
@@ -188,6 +190,49 @@ const switchAccount = asyncHandler(async (req, res) => {
     success: true,
     message: 'Chuyen tai khoan thanh cong',
     data: { user: session.user },
+  });
+});
+
+/**
+ * POST /api/auth/accounts/add - Xác thực bằng mật khẩu và thêm vào vault, rồi chuyển sang tài khoản đó.
+ * Không impersonate: bắt buộc có mật khẩu đúng.
+ */
+const addAccount = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+  const { user, accessToken, refreshToken } = await loginUser({ email, password });
+
+  try {
+    saveAccount(req, res, user, refreshToken, { rejectIfFull: true });
+  } catch (error) {
+    if (error && error.code === 'ACCOUNT_VAULT_FULL') {
+      return res.status(409).json({
+        success: false,
+        code: 'ACCOUNT_VAULT_FULL',
+        error: error.message,
+      });
+    }
+    throw error;
+  }
+
+  setAuthCookies(res, accessToken, refreshToken);
+  // Cập nhật lại entry trong vault với refresh token mới nhất đã set cookie.
+  saveAccount(req, res, user, refreshToken);
+
+  try {
+    await CartService.resolveCartForRequest({
+      userId: user._id || user.id,
+      cartId: req.cookies && req.cookies.cartId,
+      res,
+      mergeOnConflict: 'clamp',
+    });
+  } catch (error) {
+    console.warn('[auth/accounts/add] cart merge skipped:', (error && error.message) || 'unknown error');
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: 'Them va chuyen tai khoan thanh cong',
+    data: { user },
   });
 });
 
@@ -269,6 +314,7 @@ module.exports = {
   logout,
   listAccounts,
   switchAccount,
+  addAccount,
   removeSavedAccount,
   logoutAll,
   forgotPassword,

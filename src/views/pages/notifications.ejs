@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="shop">
+  <%- include('../partials/header') %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var items = Array.isArray(L.items) ? L.items : [];
+    var nextCursor = L.nextCursor || '';
+  %>
+  <main class="container" style="padding:24px 0 48px;">
+    <div class="notif-page" data-notif-page data-next-cursor="<%= nextCursor ? new Date(nextCursor).toISOString() : '' %>">
+      <div class="notif-page-head">
+        <div>
+          <p class="eyebrow">Tài khoản</p>
+          <h1>Thông báo</h1>
+        </div>
+      </div>
+
+      <div class="notif-filters" role="tablist" aria-label="Bộ lọc thông báo">
+        <button type="button" class="notif-filter is-active" role="tab" aria-selected="true" data-notif-filter="all">Tất cả</button>
+        <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="unread">Chưa đọc</button>
+        <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="order">Đơn hàng</button>
+        <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="return">Hoàn trả</button>
+        <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="chat">Tin nhắn</button>
+      </div>
+
+      <div class="notif-page-list" data-notif-page-list>
+        <% if (!items.length) { %>
+          <div class="notif-empty-state">
+            <p class="notif-empty-icon">🔔</p>
+            <p class="notif-empty-title">Chưa có thông báo</p>
+            <p class="notif-empty-text">Khi có cập nhật về đơn hàng, hoàn trả hoặc tin nhắn, bạn sẽ thấy tại đây.</p>
+          </div>
+        <% } else { %>
+          <% items.forEach(function (item) { %>
+            <a class="notif-item <%= item.readAt ? '' : 'is-unread' %>" href="<%= item.link || '/notifications' %>" data-notif-id="<%= item.id %>">
+              <span class="notif-item-icon"><%= (item.type || '').indexOf('order') !== -1 ? '🧾' : (item.type || '').indexOf('return') !== -1 ? '↩' : (item.type || '').indexOf('chat') !== -1 ? '💬' : '🔔' %></span>
+              <span class="notif-item-body">
+                <span class="notif-item-title"><%= item.title %></span>
+                <% if (item.body) { %><span class="notif-item-text"><%= item.body %></span><% } %>
+                <span class="notif-item-time"><%= item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '' %></span>
+              </span>
+              <span class="notif-item-dot" style="<%= item.readAt ? 'visibility:hidden' : '' %>"></span>
+            </a>
+          <% }) %>
+        <% } %>
+      </div>
+
+      <div class="notif-page-more">
+        <button type="button" class="btn btn-outline" data-notif-load-more <%= nextCursor ? '' : 'hidden' %>>Tải thêm</button>
+      </div>
+    </div>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+</body>
+</html>

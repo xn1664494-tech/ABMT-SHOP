@@ -119,14 +119,34 @@ async function decrementStock(items) {
     deducted.push({ ...item });
   }
 
+  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed', e && e.message); }
   return { ok: true };
 }
 
+async function notifyLowStockForItems(items) {
+  const seen = new Set();
+  for (const item of items || []) {
+    const key = String(item.productId) + ':' + String(item.variantSku);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const product = await Product.findOne({ _id: item.productId, isDeleted: false }).select('name variants').lean();
+    if (!product || !Array.isArray(product.variants)) continue;
+    const variant = product.variants.find((v) => String(v.sku) === String(item.variantSku));
+    if (!variant) continue;
+    const stock = Number(variant.stock) || 0;
+    if (stock <= 0) {
+      await notificationService.notifyStaff({ section: 'products', type: 'stock_out', title: 'S?n ph?m h?t h?ng', body: (product.name || 'S?n ph?m') + ' (SKU: ' + String(item.variantSku) + ') ?? h?t h?ng.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
+    } else if (stock <= 5) {
+      await notificationService.notifyStaff({ section: 'products', type: 'stock_low', title: 'T?n kho s?p h?t', body: (product.name || 'S?n ph?m') + ' (SKU: ' + String(item.variantSku) + ') c?n ' + stock + ' s?n ph?m.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
+    }
+  }
+}
+
 /**
- * Hoàn kho cho danh sách dòng hàng.
+ * Ho?n kho cho danh s?ch d?ng h?ng.
  * items: Array<{ productId, variantSku, qty }>
- * Dùng khi hủy đơn hoặc rollback tạo đơn thất bại.
- * Caller phải chặn double-restore bằng Order.stockRestoredAt (xem T6-1-3).
+ * D?ng khi h?y ??n ho?c rollback t?o ??n th?t b?i.
+ * Caller ph?i ch?n double-restore b?ng Order.stockRestoredAt (xem T6-1-3).
  */
 async function restoreStock(items) {
   const restored = [];

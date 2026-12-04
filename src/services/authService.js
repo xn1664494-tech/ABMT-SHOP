@@ -73,6 +73,8 @@ const loginUser = async ({ email, password }) => {
     throw new ErrorResponse('Tai khoan da bi khoa', 403);
   }
 
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
+
   return {
     user: toPublicUser(user),
     accessToken: signAccessToken(user),
