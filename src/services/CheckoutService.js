@@ -3,6 +3,7 @@ const Order = require('../model/Order');
 const Cart = require('../model/Cart');
 const ErrorResponse = require('../utils/appError');
 const { decrementStock, restoreStock } = require('./ProductsServices');
+const notificationService = require('./notificationService');
 
 async function createOrder({ userId, orderPayload, selectedItemId }) {
   const deductions = (orderPayload.items || []).map((item) => ({
@@ -55,6 +56,16 @@ async function createOrder({ userId, orderPayload, selectedItemId }) {
       }
     }
 
+    try {
+      await notificationService.notifyStaff({
+        section: 'orders',
+        type: 'order_new',
+        title: '??n h?ng m?i',
+        body: 'C? ??n h?ng m?i ' + (order.code || '') + '.',
+        link: '/admin/orders/' + encodeURIComponent(order.code || String(order._id)),
+        data: { orderCode: order.code || '' },
+      });
+    } catch (e) { console.warn('[notification] new order hook failed', e && e.message); }
     return order;
   } catch (error) {
     shouldCompensate = true;

@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const Order = require('../model/Order');
+const notificationService = require('./notificationService');
 const ErrorResponse = require('../utils/appError');
 const { isWithinReturnWindow, normalizeReturnStatus } = require('../utils/orderStatus');
 const { restoreStock } = require('./ProductsServices');
@@ -74,7 +75,11 @@ const findOrder = async (orderIdOrCode) => {
   const key = String(orderIdOrCode || '').trim();
   if (!key) return null;
   if (isValidId(key)) return Order.findById(key);
-  return Order.findOne({ code: key.toUpperCase() });
+  const upper = key.toUpperCase();
+  let order = await Order.findOne({ code: upper });
+  if (order) return order;
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return Order.findOne({ code: new RegExp(`^${escaped}$`, 'i') });
 };
 
 /** Dữ liệu cũ: 'returned' + 'approved' được coi như đã hoàn tiền. */
@@ -531,6 +536,28 @@ const expiredShippingFilter = () => ({
   'returnRequest.shipDeadlineAt': { $lt: new Date() },
 });
 
+
+async function notifyReturnAction(order, ctx) {
+  try {
+    const code = order.code || String(order._id);
+    const link = '/orders/' + encodeURIComponent(code);
+    const to = order.user;
+    if (ctx.action === 'approve') {
+      const deadline = ctx.shipDeadlineAt ? new Date(ctx.shipDeadlineAt).toLocaleDateString('vi-VN') : '';
+      await notificationService.notify({ to, type: 'return_approved', title: 'Y?u c?u ho?n tr? ???c duy?t', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' ?? ???c duy?t.' + (deadline ? ' H?n g?i h?ng: ' + deadline + '.' : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'reject') {
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'receive') {
+      await notificationService.notify({ to, type: 'return_received', title: 'Shop ?? nh?n h?ng ho?n', body: 'Shop ?? nh?n h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'refund') {
+      await notificationService.notify({ to, type: 'return_refunded', title: '?? ho?n ti?n', body: '??n ' + code + ' ?? ???c ho?n ti?n.', link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'reject_after_inspection') {
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i sau ki?m tra.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+    } else if (ctx.action === 'confirm_pickup') {
+      await notificationService.notify({ to, type: 'return_pickup_confirmed', title: '?? x?c nh?n l?ch l?y h?ng ho?n', body: 'Shop ?? x?c nh?n l?ch l?y h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+    }
+  } catch (e) { console.warn('[notification] return action hook failed', e && e.message); }
+}
 module.exports = {
   RETURN_ACTIONS,
   RETURN_IMAGE_MAX,

@@ -3,17 +3,26 @@
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
     var orders = Array.isArray(L.orders) ? L.orders : [];
     var statusTabs = Array.isArray(L.statusTabs) ? L.statusTabs : [];
+    var returnSubTabs = Array.isArray(L.returnSubTabs) ? L.returnSubTabs : [];
     var pagination = L.pagination || { page: 1, total: 0, totalPages: 0, itemCount: 0 };
     var activeStatus = L.activeStatus || 'all';
+    var activeReturnStatus = L.activeReturnStatus || '';
     var q = L.q || '';
+    var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
 
-    function pageHref(page) {
+    function buildHref(extra) {
       var parts = [];
-      if (activeStatus && activeStatus !== 'all') parts.push('status=' + encodeURIComponent(activeStatus));
-      if (q) parts.push('q=' + encodeURIComponent(q));
+      var status = extra && extra.status !== undefined ? extra.status : activeStatus;
+      var ret = extra && extra.returnStatus !== undefined ? extra.returnStatus : activeReturnStatus;
+      var qq = extra && extra.q !== undefined ? extra.q : q;
+      var page = extra && extra.page !== undefined ? extra.page : 1;
+      if (status && status !== 'all') parts.push('status=' + encodeURIComponent(status));
+      if (status === 'returns' && ret) parts.push('returnStatus=' + encodeURIComponent(ret));
+      if (qq) parts.push('q=' + encodeURIComponent(qq));
       parts.push('page=' + page);
       return '/admin/orders?' + parts.join('&');
     }
+    function pageHref(page) { return buildHref({ page: page }); }
   %>
 
       <div class="adm-ph">
@@ -30,31 +39,47 @@
             <% if (activeStatus && activeStatus !== 'all') { %>
               <input type="hidden" name="status" value="<%= activeStatus %>">
             <% } %>
+            <% if (activeStatus === 'returns' && activeReturnStatus) { %>
+              <input type="hidden" name="returnStatus" value="<%= activeReturnStatus %>">
+            <% } %>
             <label class="adm-field">
               <span class="adm-label">Tìm theo mã đơn, người nhận hoặc SĐT</span>
               <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="VD: ORD-... hoặc 09xx..." maxlength="100">
             </label>
             <button class="adm-btn" type="submit"><svg class="ico" style="width:16px;height:16px"><use href="#i-search"/></svg>Tìm</button>
-            <% if (q) { %><a class="adm-btn adm-btn--ghost" href="/admin/orders">Xóa lọc</a><% } %>
+            <% if (q) { %><a class="adm-btn adm-btn--ghost" href="<%= buildHref({ q: '', page: 1 }) %>">Xóa lọc</a><% } %>
           </form>
           <nav class="adm-tabs" aria-label="Lọc theo trạng thái">
             <% statusTabs.forEach(function (tab) { %>
               <a
                 class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
-                href="/admin/orders?status=<%= encodeURIComponent(tab.value) %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>"
+                href="<%= buildHref({ status: tab.value, returnStatus: '', page: 1 }) %>"
+                data-status-tab="<%= tab.value %>"
                 <%- tab.isActive ? 'aria-current="page"' : '' %>
-              ><%= tab.label %><span class="adm-tab-cnt"><%= tab.count %></span></a>
+              ><span class="adm-tab-label"><%= tab.label %></span><span class="adm-tab-cnt" data-tab-count="<%= tab.value %>"><%= tab.count %></span></a>
             <% }) %>
           </nav>
+          <% if (activeStatus === 'returns' && returnSubTabs.length) { %>
+            <nav class="adm-tabs adm-tabs--sub" aria-label="Lọc theo trạng thái hoàn trả" style="margin-top:8px;">
+              <% returnSubTabs.forEach(function (tab) { %>
+                <a
+                  class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
+                  href="<%= buildHref({ status: 'returns', returnStatus: tab.value, page: 1 }) %>"
+                  data-return-subtab="<%= tab.value %>"
+                  <%- tab.isActive ? 'aria-current="page"' : '' %>
+                ><span class="adm-tab-label"><%= tab.label %></span><span class="adm-tab-cnt" data-return-tab-count="<%= tab.value %>"><%= tab.count %></span></a>
+              <% }) %>
+            </nav>
+          <% } %>
         </div>
       </section>
 
       <% if (orders.length === 0) { %>
-        <section class="adm-pn" style="margin-top:16px;">
+        <section class="adm-pn" style="margin-top:16px;" data-orders-list>
           <p class="adm-empty-item">Không có đơn hàng nào khớp với bộ lọc hiện tại.</p>
         </section>
       <% } else { %>
-        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng">
+        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng" data-orders-list>
           <div class="adm-tw" role="region" aria-label="Bảng đơn hàng" tabindex="0">
             <table class="adm-table adm-table--orders">
               <colgroup>
@@ -80,33 +105,80 @@
                 </tr>
               </thead>
               <tbody>
-                <% orders.forEach(function (order) { %>
-                  <tr data-order-id="<%= order.id %>" data-order-code="<%= order.code %>" data-order-status="<%= order.status %>">
-                    <td><a class="adm-code adm-ellipsis" href="/admin/orders/<%= encodeURIComponent(order.code) %>" title="<%= order.code %>"><%= order.code %></a></td>
-                    <td><span class="adm-cell-main" title="<%= order.createdAtLabel %>"><%= order.createdAtLabel %></span></td>
+                <% orders.forEach(function (order) {
+                     var isReturn = activeStatus === 'returns' || order.status === 'return_requested' || order.status === 'returned';
+                     var returnStatus = order.returnStatus || '';
+                     var primary = null;
+                     var menu = [];
+                     var detailHref = '/admin/orders/' + encodeURIComponent(order.code);
+                     if (isReturn) {
+                       detailHref = '/admin/orders/' + encodeURIComponent(order.code) + '#return';
+                       if (returnStatus === 'pending') primary = { action: 'return-approve', label: 'Duyệt', cls: '' };
+                       else if (returnStatus === 'approved') primary = { action: 'return-confirm-pickup', label: 'Xác nhận lịch lấy', cls: '' };
+                       else if (returnStatus === 'shipping_back') primary = { action: 'return-receive', label: 'Đã nhận hàng', cls: '' };
+                       else if (returnStatus === 'received') primary = { action: 'return-refund', label: 'Hoàn tiền', cls: '' };
+                       menu.push({ type: 'link', href: detailHref, label: 'Chi tiết' });
+                       if (returnStatus === 'pending') menu.push({ type: 'action', action: 'return-reject', label: 'Từ chối' });
+                       if (returnStatus === 'approved') menu.push({ type: 'action', action: 'return-mark-shipping', label: 'Shipper đã lấy hàng' });
+                       if (returnStatus === 'received') menu.push({ type: 'action', action: 'return-reject-inspection', label: 'Từ chối sau kiểm tra' });
+                     } else {
+                       if (order.status === 'pending') primary = { action: 'confirm-order', label: 'Xác nhận', cls: '' };
+                       else if (order.status === 'confirmed') primary = { action: 'ship-order', label: 'Bàn giao vận chuyển', cls: '' };
+                       else if (order.status === 'shipping') primary = { action: 'simulate-delivery', label: 'Đã giao (giả lập)', cls: 'adm-btn--outline' };
+                       menu.push({ type: 'link', href: detailHref, label: 'Chi tiết' });
+                       if (order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid' && order.status !== 'cancelled') {
+                         menu.push({ type: 'action', action: 'mark-paid', label: 'Xác nhận đã thanh toán' });
+                       }
+                       if (order.status === 'pending' || order.status === 'confirmed') {
+                         menu.push({ type: 'action', action: 'cancel-order', label: 'Hủy', danger: true });
+                       }
+                     }
+                     var badgeLabel = isReturn && order.returnStatusLabel ? order.returnStatusLabel : order.statusLabel;
+                     var badgeClass = isReturn ? 'badge-soft' : order.statusClass;
+                %>
+                  <tr
+                    data-order-id="<%= order.id %>"
+                    data-order-code="<%= order.code %>"
+                    data-order-status="<%= order.status %>"
+                    data-payment-status="<%= order.paymentStatus %>"
+                    data-payment-method="<%= order.paymentMethod %>"
+                    data-return-status="<%= returnStatus %>"
+                  >
+                    <td class="adm-td-code"><a class="adm-code adm-code--full" href="<%= detailHref %>" title="<%= order.code %>"><%= order.code %></a></td>
+                    <td class="adm-td-date">
+                      <span class="adm-cell-line"><%= order.createdAtDate || order.createdAtLabel %></span>
+                      <% if (order.createdAtTime) { %><span class="adm-s2"><%= order.createdAtTime %></span><% } %>
+                    </td>
                     <td>
                       <span class="adm-cell-main" title="<%= order.recipient %>"><%= order.recipient %></span>
                       <% if (order.phone) { %><span class="adm-s2" title="<%= order.phone %>"><%= order.phone %></span><% } %>
                     </td>
                     <td class="adm-c"><%= order.itemsCount %></td>
-                    <td>
-                      <span class="adm-cell-main" title="<%= order.paymentMethodLabel %>"><%= order.paymentMethodLabel %></span>
-                      <span class="adm-s2" title="<%= order.paymentStatusLabel %>"><%= order.paymentStatusLabel %></span>
+                    <td class="adm-td-pay">
+                      <span class="adm-cell-line"><%= order.paymentMethodLabel %></span>
+                      <span class="adm-s2"><%= order.paymentStatusLabel %></span>
                     </td>
-                    <td class="adm-r"><span class="adm-cell-main" title="<%= order.totalLabel %>"><%= order.totalLabel %></span></td>
-                    <td><span class="badge <%= order.statusClass %> adm-status-badge" data-status-label="<%= order.status %>" title="<%= order.statusLabel %>"><%= order.statusLabel %></span></td>
-                    <td class="adm-r">
-                      <div class="adm-row-actions adm-row-actions--nowrap">
-                        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/orders/<%= encodeURIComponent(order.code) %>">Chi tiết</a>
-                        <% if (order.status === 'pending') { %>
-                          <button type="button" class="adm-btn adm-btn--sm" data-action="confirm-order" data-order-code="<%= order.code %>">Xác nhận</button>
+                    <td class="adm-r adm-td-total"><span class="adm-cell-line"><%= order.totalLabel %></span></td>
+                    <td><span class="badge <%= badgeClass %> adm-status-badge" data-status-badge title="<%= badgeLabel %>"><%= badgeLabel %></span></td>
+                    <td class="adm-r adm-td-actions">
+                      <div class="adm-row-actions adm-row-actions--nowrap" data-row-actions>
+                        <% if (primary) { %>
+                          <button type="button" class="adm-btn adm-btn--sm <%= primary.cls || '' %>" data-action="<%= primary.action %>" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>"><%= primary.label %></button>
                         <% } %>
-                        <% if (order.status === 'pending' || order.status === 'confirmed') { %>
-                          <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-action="cancel-order" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>">Hủy</button>
-                        <% } %>
-                        <% if (order.hasReturnRequest) { %>
-                          <a class="adm-btn adm-btn--outline adm-btn--sm" href="/admin/returns/<%= encodeURIComponent(order.code) %>">Xử lý</a>
-                        <% } %>
+                        <div class="adm-more" data-more>
+                          <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-more-toggle" data-more-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác khác">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                          </button>
+                          <div class="adm-more-menu" data-more-menu role="menu" hidden>
+                            <% menu.forEach(function (m) { %>
+                              <% if (m.type === 'link') { %>
+                                <a class="adm-more-item" role="menuitem" href="<%= m.href %>"><%= m.label %></a>
+                              <% } else { %>
+                                <button type="button" class="adm-more-item<%= m.danger ? ' is-danger' : '' %>" role="menuitem" data-action="<%= m.action %>" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>"><%= m.label %></button>
+                              <% } %>
+                            <% }) %>
+                          </div>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -156,11 +228,36 @@
         </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
           <span class="adm-label">Đơn vị vận chuyển</span>
-          <input class="adm-input" name="carrier" maxlength="120" placeholder="VD: GHTK, GHN...">
+          <select class="adm-input" name="carrier">
+            <option value="">Chọn đơn vị vận chuyển</option>
+            <% shippingCarriers.forEach(function (c) { %>
+              <option value="<%= c.code %>"><%= c.name %></option>
+            <% }) %>
+          </select>
         </label>
         <label class="adm-field" data-dialog-field="trackingCode" hidden>
           <span class="adm-label">Mã vận đơn</span>
-          <input class="adm-input" name="trackingCode" maxlength="120" placeholder="Nhập mã vận đơn">
+          <div class="adm-inline-row">
+            <input class="adm-input" name="trackingCode" maxlength="40" placeholder="Mã vận đơn" autocomplete="off">
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-generate-tracking>Tạo mã khác</button>
+          </div>
+        </label>
+        <label class="adm-field" data-dialog-field="date" hidden>
+          <span class="adm-label">Ngày lấy hàng</span>
+          <input class="adm-input" name="date" maxlength="40" placeholder="VD: 2026-12-05">
+        </label>
+        <fieldset class="adm-field" data-dialog-field="inspection" hidden style="border:0;padding:0;margin:0;">
+          <legend class="adm-label">Kết quả kiểm tra</legend>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="ok" checked> Còn nguyên vẹn</label>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="damaged"> Hư hỏng</label>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="wrong_item"> Sai hàng</label>
+        </fieldset>
+        <label class="adm-field" data-dialog-field="restock" hidden style="flex-direction:row;align-items:center;gap:8px;">
+          <input type="checkbox" name="restock" checked> Nhập lại kho
+        </label>
+        <label class="adm-field" data-dialog-field="refundAmount" hidden>
+          <span class="adm-label">Số tiền hoàn (để trống = theo đơn)</span>
+          <input class="adm-input" name="amount" type="number" min="0" step="1000" placeholder="">
         </label>
         <p class="adm-dialog-error" data-dialog-error hidden></p>
       </div>

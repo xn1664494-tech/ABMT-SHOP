@@ -13,6 +13,7 @@
       title: 'Bàn giao vận chuyển',
       message: 'Nhập thông tin đơn vị vận chuyển và mã vận đơn.',
       fields: ['carrier', 'trackingCode'],
+      required: ['carrier', 'trackingCode'],
     },
     'cancel-order': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/cancel'; },
@@ -32,7 +33,76 @@
       message: 'Giả lập đơn vị vận chuyển báo đã giao thành công.',
       fields: [],
     },
-
+    'return-approve': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Duyệt yêu cầu hoàn trả',
+      message: 'Duyệt yêu cầu và đặt hạn gửi hàng cho khách.',
+      fields: ['note'],
+      required: [],
+      extraBody: { action: 'approve' },
+      successMessage: 'Đã duyệt yêu cầu hoàn trả',
+    },
+    'return-reject': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Từ chối yêu cầu hoàn trả',
+      message: 'Nhập lý do từ chối (bắt buộc).',
+      fields: ['note'],
+      required: ['note'],
+      extraBody: { action: 'reject' },
+      successMessage: 'Đã từ chối yêu cầu hoàn trả',
+    },
+    'return-confirm-pickup': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Xác nhận lịch lấy hàng',
+      message: 'Nhập đơn vị vận chuyển, mã vận đơn và ngày lấy hàng.',
+      fields: ['carrier', 'trackingCode', 'date', 'note'],
+      required: ['carrier', 'trackingCode', 'date'],
+      extraBody: { action: 'confirm_pickup' },
+      successMessage: 'Đã xác nhận lịch lấy hàng',
+    },
+    'return-mark-shipping': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Shipper đã lấy hàng',
+      message: 'Xác nhận đơn vị vận chuyển và mã vận đơn khi shipper đã lấy hàng.',
+      fields: ['carrier', 'trackingCode', 'note'],
+      required: ['carrier', 'trackingCode'],
+      extraBody: { action: 'mark_shipping' },
+      successMessage: 'Đã cập nhật trạng thái hoàn hàng',
+    },
+    'return-receive': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Đã nhận hàng hoàn',
+      message: 'Chọn kết quả kiểm tra và có nhập lại kho hay không.',
+      fields: ['inspection', 'restock', 'note'],
+      required: [],
+      extraBody: { action: 'receive' },
+      successMessage: 'Đã ghi nhận nhận hàng hoàn',
+    },
+    'return-refund': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Hoàn tiền',
+      message: 'Xác nhận hoàn tiền cho yêu cầu hoàn trả này.',
+      fields: ['refundAmount', 'note'],
+      required: [],
+      extraBody: { action: 'refund' },
+      successMessage: 'Đã hoàn tiền',
+    },
+    'return-reject-inspection': {
+      endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
+      method: 'PATCH',
+      title: 'Từ chối sau kiểm tra',
+      message: 'Nhập lý do từ chối sau kiểm tra (bắt buộc).',
+      fields: ['note'],
+      required: ['note'],
+      extraBody: { action: 'reject_after_inspection' },
+      successMessage: 'Đã từ chối sau kiểm tra',
+    },
   };
 
   var dialog = null;
@@ -43,6 +113,7 @@
   var confirmButton = null;
   var cancelButton = null;
   var pending = null;
+  var trackingManual = false;
 
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -59,7 +130,38 @@
 
   function closeDialog() {
     pending = null;
+    trackingManual = false;
     if (dialog && typeof dialog.close === 'function') dialog.close();
+  }
+
+  function carrierField() {
+    return dialogForm ? dialogForm.querySelector('[name="carrier"]') : null;
+  }
+  function trackingField() {
+    return dialogForm ? dialogForm.querySelector('[name="trackingCode"]') : null;
+  }
+  async function generateTracking(force) {
+    var carrier = carrierField();
+    var tracking = trackingField();
+    if (!carrier || !tracking) return;
+    if (!force && trackingManual && String(tracking.value || '').trim()) return;
+    var code = String(carrier.value || '').trim();
+    if (!code) return;
+    try {
+      var res = await window.ABMT.api.get('/api/admin/shipping/generate-tracking?carrier=' + encodeURIComponent(code));
+      var data = res && (res.data || res);
+      if (data && data.trackingCode) {
+        tracking.value = data.trackingCode;
+        if (force) trackingManual = false;
+      }
+    } catch (err) {
+      // fallback local generation to keep flow usable
+      var prefix = String(code).toLowerCase().slice(0, 3) || 'exp';
+      var digits = '';
+      for (var i = 0; i < 14; i += 1) digits += String(Math.floor(Math.random() * 10));
+      tracking.value = prefix + '-' + digits;
+      if (force) trackingManual = false;
+    }
   }
 
   function openDialog(action, code) {
@@ -71,15 +173,32 @@
     dialogMessage.textContent = config.message;
     dialogError.hidden = true;
     dialogError.textContent = '';
+    trackingManual = false;
 
     Array.prototype.forEach.call(dialogForm.querySelectorAll('[data-dialog-field]'), function (field) {
       var name = field.getAttribute('data-dialog-field');
-      var input = field.querySelector('input, select, textarea');
       field.hidden = config.fields.indexOf(name) === -1;
-      if (input) input.value = '';
     });
+    Array.prototype.forEach.call(dialogForm.querySelectorAll('input, select, textarea'), function (inp) {
+      if (inp.type === 'checkbox') inp.checked = inp.name === 'restock';
+      else if (inp.type === 'radio') inp.checked = inp.value === 'ok';
+      else if (inp.tagName === 'SELECT') inp.value = '';
+      else inp.value = '';
+    });
+    var noteLabel = dialogForm.querySelector('[data-dialog-field="note"] .adm-label');
+    if (noteLabel) noteLabel.textContent = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
+    var noteInput = dialogForm.querySelector('[name="note"]');
+    if (noteInput) noteInput.placeholder = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Nhập lý do (bắt buộc)' : 'Nhập ghi chú (nếu có)';
 
     toggleCancelNote();
+
+    if (config.fields.indexOf('carrier') !== -1 && config.fields.indexOf('trackingCode') !== -1) {
+      var carrier = carrierField();
+      if (carrier && carrier.options && carrier.options.length > 1 && !carrier.value) {
+        carrier.value = carrier.options[1].value;
+      }
+      generateTracking(true);
+    }
 
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
@@ -119,16 +238,66 @@
 
   function readBody() {
     var body = {};
+    var required = pending.config.required || pending.config.fields || [];
     pending.config.fields.forEach(function (name) {
+      if (name === 'inspection') {
+        var checked = dialogForm.querySelector('input[name="result"]:checked');
+        body.result = checked ? checked.value : 'ok';
+        return;
+      }
+      if (name === 'restock') {
+        var cb = dialogForm.querySelector('input[name="restock"]');
+        body.restock = cb ? cb.checked : true;
+        return;
+      }
+      if (name === 'refundAmount') {
+        var amt = dialogForm.querySelector('input[name="amount"]');
+        var v = amt && amt.value ? Number(amt.value) : null;
+        if (v !== null && !isNaN(v)) body.amount = v;
+        return;
+      }
       var input = dialogForm.querySelector('[name="' + name + '"]');
       var value = input ? String(input.value || '').trim() : '';
-      if (!value) {
+      if (!value && required.indexOf(name) !== -1) {
         var label = dialogForm.querySelector('[data-dialog-field="' + name + '"] .adm-label');
         throw new Error(label ? 'Vui lòng nhập ' + label.textContent : 'Vui lòng nhập ' + name);
       }
-      body[name] = value;
+      if (value) body[name] = value;
     });
     return body;
+  }
+
+  async function refreshOrdersTable() {
+    try {
+      var res = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
+      var html = await res.text();
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+
+      var newList = doc.querySelector('[data-orders-list]');
+      var curList = document.querySelector('[data-orders-list]');
+      if (newList && curList) curList.outerHTML = newList.outerHTML;
+
+      var newPag = doc.querySelector('.adm-pagination');
+      var curPag = document.querySelector('.adm-pagination');
+      if (newPag && curPag) curPag.outerHTML = newPag.outerHTML;
+      else if (newPag && !curPag && curList) {
+        var inserted = document.querySelector('[data-orders-list]');
+        if (inserted) inserted.insertAdjacentElement('afterend', newPag);
+      } else if (!newPag && curPag) curPag.remove();
+
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-tab-count]'), function (el) {
+        var key = el.getAttribute('data-tab-count');
+        var cur = document.querySelector('[data-tab-count="' + key + '"]');
+        if (cur) cur.textContent = el.textContent;
+      });
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-return-tab-count]'), function (el) {
+        var key = el.getAttribute('data-return-tab-count');
+        var cur = document.querySelector('[data-return-tab-count="' + key + '"]');
+        if (cur) cur.textContent = el.textContent;
+      });
+    } catch (e) {
+      // fallback: keep UI stable; user can manually refresh
+    }
   }
 
   async function submitAction() {
@@ -159,18 +328,17 @@
       var t = toast();
       if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
       closeDialog();
-      window.location.reload();
+      await refreshOrdersTable();
     } catch (error) {
       dialogError.hidden = false;
       dialogError.textContent = error && error.message ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.';
-      var t = toast();
-      if (t) t.fromError(error);
+      var t2 = toast();
+      if (t2) t2.fromError(error);
       if (error && error.status === 409) {
-        dialogMessage.textContent = 'Trạng thái đơn đã thay đổi. Trang sẽ được tải lại để cập nhật.';
-        window.setTimeout(function () { window.location.reload(); }, 1200);
-      } else {
-        confirmButton.disabled = false;
+        dialogMessage.textContent = 'Trạng thái đơn đã thay đổi. Dữ liệu sẽ được cập nhật.';
+        await refreshOrdersTable();
       }
+      confirmButton.disabled = false;
     }
   }
 
@@ -193,7 +361,31 @@
     confirmButton = dialog.querySelector('[data-dialog-confirm]');
     cancelButton = dialog.querySelector('[data-dialog-cancel]');
 
+    function closeMoreMenus(except) {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-more-menu]'), function (menu) {
+        if (except && menu === except) return;
+        menu.hidden = true;
+        var t = menu.parentNode ? menu.parentNode.querySelector('[data-more-toggle]') : null;
+        if (t) t.setAttribute('aria-expanded', 'false');
+      });
+    }
+
     document.addEventListener('click', function (event) {
+      var toggle = event.target.closest('[data-more-toggle]');
+      if (toggle) {
+        event.preventDefault();
+        var wrap = toggle.closest('[data-more]');
+        var menu = wrap ? wrap.querySelector('[data-more-menu]') : null;
+        if (!menu) return;
+        var willOpen = menu.hidden;
+        closeMoreMenus(menu);
+        menu.hidden = !willOpen;
+        toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        return;
+      }
+
+      if (!event.target.closest('[data-more]')) closeMoreMenus();
+
       var trigger = event.target.closest('[data-action]');
       if (!trigger) return;
 
@@ -208,6 +400,7 @@
       if (!code) return;
 
       event.preventDefault();
+      closeMoreMenus();
       openDialog(action, code);
     });
 
@@ -217,9 +410,21 @@
 
     dialogForm.addEventListener('change', function (event) {
       if (event.target && event.target.name === 'reasonCode') toggleCancelNote();
+      if (event.target && event.target.name === 'carrier' && pending && pending.config && pending.config.fields.indexOf('trackingCode') !== -1) {
+        if (!trackingManual) generateTracking(true);
+        else generateTracking(false);
+      }
     });
     dialogForm.addEventListener('input', function (event) {
       if (event.target && event.target.name === 'cancelNote') toggleCancelNote();
+      if (event.target && event.target.name === 'trackingCode') trackingManual = true;
+    });
+    dialogForm.addEventListener('click', function (event) {
+      var gen = event.target.closest('[data-generate-tracking]');
+      if (!gen) return;
+      event.preventDefault();
+      trackingManual = false;
+      generateTracking(true);
     });
   });
 })();

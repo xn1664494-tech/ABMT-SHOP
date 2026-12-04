@@ -18,7 +18,6 @@ const adminMenu = [
     section: 'CỬA HÀNG',
     items: [
       { key: 'orders', label: 'Đơn hàng', href: '/admin/orders', icon: 'i-order', section: 'orders', badge: 'pending' },
-      { key: 'returns', label: 'Hoàn trả', href: '/admin/returns', icon: 'i-order', section: 'orders', badge: 'returnsPending' },
       { key: 'store', label: 'Xem cửa hàng', href: '/catalog', icon: 'i-store', section: null },
     ],
   },

@@ -8,7 +8,7 @@ const {
 } = require('./tokenService');
 
 const VAULT_COOKIE = 'accountVault';
-const MAX_ACCOUNTS = 4;
+const MAX_ACCOUNTS = Math.max(2, parseInt(process.env.VAULT_MAX_ACCOUNTS, 10) || 6);
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 
@@ -114,10 +114,11 @@ const activeIdFromRequest = (req) => {
 };
 
 /**
- * Thêm/cập nhật tài khoản vào vault. Quá 4 thì bỏ tài khoản cũ nhất,
- * nhưng không bao giờ bỏ tài khoản đang dùng.
+ * Thêm/cập nhật tài khoản vào vault.
+ * - Mặc định: quá MAX_ACCOUNTS thì bỏ tài khoản cũ nhất (không bỏ tài khoản đang dùng).
+ * - rejectIfFull: ném lỗi rõ ràng khi đầy và đang thêm tài khoản mới.
  */
-const saveAccount = (req, res, user, refreshToken) => {
+const saveAccount = (req, res, user, refreshToken, options = {}) => {
   const accounts = readVault(req);
   const id = String(user.id || user._id);
   const existingIndex = accounts.findIndex((item) => item.id === id);
@@ -129,6 +130,14 @@ const saveAccount = (req, res, user, refreshToken) => {
     refreshToken,
     addedAt: existingIndex >= 0 ? accounts[existingIndex].addedAt : Date.now(),
   };
+
+  const isNew = existingIndex < 0;
+  if (isNew && accounts.length >= MAX_ACCOUNTS && options.rejectIfFull) {
+    const err = new Error(`Danh sách tài khoản đã đầy (tối đa ${MAX_ACCOUNTS}). Vui lòng gỡ bớt tài khoản.`);
+    err.statusCode = 409;
+    err.code = 'ACCOUNT_VAULT_FULL';
+    throw err;
+  }
 
   if (existingIndex >= 0) accounts[existingIndex] = entry;
   else accounts.push(entry);

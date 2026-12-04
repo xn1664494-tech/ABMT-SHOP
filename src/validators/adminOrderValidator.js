@@ -55,11 +55,11 @@ const confirmOrderSchema = z
 
 const shipOrderSchema = z
   .object({
-    carrier: z.string({ error: 'carrier là bắt buộc' }).min(1, 'carrier là bắt buộc').max(120),
+    carrier: z.string({ error: 'carrier là bắt buộc' }).trim().min(1, 'carrier là bắt buộc').max(120),
     trackingCode: z
       .string({ error: 'trackingCode là bắt buộc' })
-      .min(1, 'trackingCode là bắt buộc')
-      .max(120),
+      .trim()
+      .regex(/^[A-Za-z0-9-]{6,40}$/, 'Mã vận đơn chỉ gồm chữ, số, dấu gạch ngang và dài 6-40 ký tự'),
     note: z.string().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
   })
   .strict('Chỉ được gửi carrier, trackingCode, note');

@@ -1,0 +1,29 @@
+<%
+  var _bm = (typeof bellMode !== 'undefined' && bellMode) ? bellMode : 'customer';
+  var _cu = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : ((typeof viewLocals !== 'undefined' && viewLocals && viewLocals.currentUser) ? viewLocals.currentUser : null);
+  var _isLoggedIn = !!(_cu && (_cu.id || _cu._id));
+  var _allHref = _bm === 'admin' ? '/admin/notifications' : '/notifications';
+%>
+<% if (_isLoggedIn) { %>
+<div class="notif-bell <%= _bm === 'admin' ? 'notif-bell--admin' : '' %>" data-notif-bell data-notif-mode="<%= _bm %>">
+  <button type="button" class="header-icon-btn notif-bell-btn<%= _bm === 'admin' ? ' adm-icon-btn' : '' %>" data-notif-toggle aria-haspopup="true" aria-expanded="false" aria-label="Thông báo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5"/>
+      <path d="M9 17a3 3 0 006 0"/>
+    </svg>
+    <span class="notif-badge" data-notif-badge hidden>0</span>
+  </button>
+  <div class="notif-dropdown" data-notif-dropdown hidden>
+    <div class="notif-dropdown-head">
+      <strong>Thông báo</strong>
+      <button type="button" class="notif-link-btn" data-notif-read-all>Đánh dấu đã đọc hết</button>
+    </div>
+    <div class="notif-list" data-notif-list>
+      <p class="notif-empty">Đang tải...</p>
+    </div>
+    <div class="notif-dropdown-foot">
+      <a class="notif-view-all" href="<%= _allHref %>">Xem tất cả</a>
+    </div>
+  </div>
+</div>
+<% } %>

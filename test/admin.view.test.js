@@ -142,6 +142,19 @@ const STATUS_FLOW = {
   cancelled: [],
 };
 
+const matchOrderFilter = (order, filter = {}) =>
+  Object.entries(filter).every(([key, value]) => {
+    if (key === '$or' && Array.isArray(value)) return value.some((sub) => matchOrderFilter(order, sub));
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      if ('$in' in value) return value.$in.includes(order[key]);
+      if ('$regex' in value || value instanceof RegExp) {
+        const re = value instanceof RegExp ? value : new RegExp(value.$regex, value.$options || '');
+        return re.test(String(order[key] || ''));
+      }
+    }
+    return order[key] === value;
+  });
+
 const fakeOrderModel = {
   ORDER_STATUSES: [
     'pending',
@@ -158,12 +171,10 @@ const fakeOrderModel = {
     return (STATUS_FLOW[from] || []).includes(to);
   },
   find(filter = {}) {
-    return createOrderQuery(
-      orderRows.filter((order) => !filter.status || order.status === filter.status),
-    );
+    return createOrderQuery(orderRows.filter((order) => matchOrderFilter(order, filter)));
   },
   async countDocuments(filter = {}) {
-    return orderRows.filter((order) => !filter.status || order.status === filter.status).length;
+    return orderRows.filter((order) => matchOrderFilter(order, filter)).length;
   },
   async aggregate(pipeline = []) {
     const match = pipeline.find((stage) => stage.$match)?.$match || {};
@@ -292,56 +303,54 @@ test('trang don hang loc theo trang thai va hien nut huy hop le', async () => {
   assert.match(res.text, /Chờ xác nhận/);
 });
 
-test('chip hoan tra co va don return_requested hien nut Xu ly', async () => {
+test('tab hoan tra gom return_requested va returned, co subtab va hanh dong', async () => {
   const res = await request(app).get('/admin/orders').set('Cookie', adminCookie);
 
   assert.equal(res.status, 200);
-  assert.match(res.text, /status=return_requested"[\s\S]{0,80}?>Hoàn trả</);
-  assert.match(res.text, /status=returned"[\s\S]{0,80}?>Đã hoàn trả</);
+  assert.match(res.text, /status=returns[\s\S]{0,120}?>\s*<span class="adm-tab-label">Hoàn trả<\/span>/);
+  assert.doesNotMatch(res.text, /status=return_requested"/);
 
   const filtered = await request(app)
-    .get('/admin/orders?status=return_requested')
+    .get('/admin/orders?status=returns')
     .set('Cookie', adminCookie);
 
   assert.equal(filtered.status, 200);
   assert.match(filtered.text, /DH-003/);
   assert.doesNotMatch(filtered.text, /DH-001/);
   assert.match(filtered.text, /Chờ duyệt hoàn trả/);
-  assert.match(filtered.text, /Xử lý</);
-  assert.match(
-    filtered.text,
-    /href="\/admin\/returns\/DH-003"[^>]*>Xử lý</,
-  );
+  assert.match(filtered.text, /data-action="return-approve"/);
+  assert.match(filtered.text, /href="\/admin\/orders\/DH-003#return"/);
 });
 
-test('chi tiet don return_requested hien tom tat hoan tra va link xu ly', async () => {
+test('chi tiet don return_requested hien khoi hoan tra va bang xu ly', async () => {
   const res = await request(app)
     .get('/admin/orders/DH-003')
     .set('Cookie', adminCookie);
 
   assert.equal(res.status, 200);
-  assert.match(res.text, /Yêu cầu hoàn trả/);
+  assert.match(res.text, /Hoàn trả/);
   assert.match(res.text, /Sản phẩm bị lỗi/);
-  assert.match(res.text, /Xử lý hoàn trả/);
-  assert.match(res.text, /href="\/admin\/returns\/DH-003"/);
+  assert.match(res.text, /Bảng xử lý/);
+  assert.match(res.text, /data-ret-action="approve"/);
+  assert.doesNotMatch(res.text, /href="\/admin\/returns\/DH-003"/);
 });
 
-test('trang tai khoan hien ket qua tim kiem va selector quyen', async () => {
+test('trang tai khoan hien ket qua tim kiem va CRUD UI', async () => {
   const res = await request(app)
     .get('/admin/accounts?tab=customers&q=Nguyễn')
     .set('Cookie', adminCookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Quản lý khách hàng/);
+  assert.match(res.text, /Quản lý tài khoản/);
   assert.match(res.text, /Nguyễn Văn A/);
-  assert.match(res.text, /class="user-role"/);
+  assert.match(res.text, /acc-list/);
 
   const staff = await request(app)
     .get('/admin/accounts?tab=staff')
     .set('Cookie', adminCookie);
   assert.equal(staff.status, 200);
-  assert.match(staff.text, /Quản lý nhân sự/);
-  assert.match(staff.text, /id="openCreateStaff"/);
-  assert.match(staff.text, /id="staff-form"/);
+  assert.match(staff.text, /Nhân sự/);
+  assert.match(staff.text, /id="btn-open-create-user"/);
+  assert.match(staff.text, /id="acc-create-form"/);
 
   const redirect = await request(app).get('/admin/users');
   assert.equal(redirect.status, 301);
