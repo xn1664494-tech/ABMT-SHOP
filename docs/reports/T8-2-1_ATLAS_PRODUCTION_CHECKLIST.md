@@ -2,6 +2,8 @@
 
 Tài liệu này là checklist vận hành cho production Atlas. **Không tự chạy lệnh có ghi DB thật** nếu chưa có phê duyệt, backup, và xác nhận `MONGODB_URI` trỏ đúng `abmt_shop_prod`.
 
+> **Ngoài phạm vi:** dự án hiện chạy local, không deploy production. Các mục Render/Railway dưới đây chỉ giữ làm tài liệu tham khảo.
+
 ## 1) Tách production
 
 - Dùng cluster hoặc database riêng, ví dụ `abmt_shop_prod`. Không dùng chung với dev/test.

@@ -265,7 +265,7 @@
 ## 7. Nợ kỹ thuật còn lại
 
 1. **Rate limit Memory Store:** không chia sẻ giữa nhiều instance, reset khi restart → chưa phải distributed rate limiting; chỉ thêm Redis khi có hạ tầng/nhu cầu.
-2. **Trust proxy:** đã opt-in qua `TRUST_PROXY`, nhưng chưa xác minh trên môi trường deploy thật (Render/nginx) — cần cấu hình đúng số hop.
+2. **Trust proxy:** đã opt-in qua `TRUST_PROXY`, nhưng chưa xác minh trên môi trường deploy thật (Render/nginx) — cần cấu hình đúng số hop. **Ngoài phạm vi:** dự án chạy local, không deploy production; ghi chú Render/nginx chỉ là tài liệu tham khảo.
 3. **Jest toolchain:** đã xanh nhờ cờ VM modules (experimental). Backlog: cân nhắc port 8 test hạ tầng sang `node:test` để bỏ hẳn Jest.
 4. **Category/Product (Dev 2):** route ghi Category **thiếu CSRF**; `test/category.api.test.js` hỏng (2 lỗi test); `catalog/checkout` integration còn đọc `TEST_MONGODB_URI`.
 5. **Đổi mật khẩu:** chưa có `confirmPassword` (theo convention body tối giản hiện tại); UI Dev 4 cần hiển thị xác nhận nếu muốn.

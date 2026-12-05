@@ -1,5 +1,7 @@
 # T8-1-3 — Tài liệu vận hành: deploy, biến môi trường, xử lý sự cố
 
+> **Ngoài phạm vi:** dự án hiện chạy local, không deploy production. Nội dung deploy trong tài liệu này chỉ giữ làm tài liệu tham khảo.
+
 | Mục | Giá trị |
 |---|---|
 | Mã WBS | `T8-1-3` / `4.8.03` |

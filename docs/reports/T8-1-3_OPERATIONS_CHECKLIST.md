@@ -2,6 +2,8 @@
 
 Đây là bản rút gọn của [`T8-1-3_OPERATIONS_RUNBOOK.md`](T8-1-3_OPERATIONS_RUNBOOK.md). Các ô **không được tự đánh dấu** bởi PR docs-only; người vận hành điền sau khi thực tế kiểm tra.
 
+> **Ngoài phạm vi:** dự án hiện chạy local, không deploy production. Checklist deploy dưới đây chỉ giữ làm tài liệu tham khảo.
+
 ---
 
 ## A. Trước deploy
