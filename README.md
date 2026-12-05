@@ -84,6 +84,8 @@ npm start
 
 Khi chạy sau reverse proxy/TLS termination (ví dụ Render/nginx), cấu hình `TRUST_PROXY` phù hợp hạ tầng (thường `1`) để `req.ip` và secure cookie hoạt động đúng. Không bật trust proxy tuỳ tiện.
 
+> **Ngoài phạm vi:** dự án hiện chạy local, không deploy production. Phần hướng dẫn deploy/proxy và file `vercel.json` chỉ giữ làm tài liệu tham khảo.
+
 ## 10. Chạy unit test
 
 Bộ test `node:test` (Auth/Profile/RBAC/CSRF/rate limit/model/error handling...):
