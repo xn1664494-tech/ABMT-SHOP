@@ -83,5 +83,5 @@
   </aside>
 </div>
 
-<script>window.__ADMIN_INBOX__ = true;</script>
+<script nonce="<%= cspNonce %>">window.__ADMIN_INBOX__ = true;</script>
 <%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/admin-inbox.js'] }) %>
