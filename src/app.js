@@ -7,6 +7,7 @@ const notFound = require('./middleware/404');
 const errorHandler = require('./middleware/errorHandler');
 const { currentUser } = require('./middleware/currentUser');
 const securityHeaders = require('./middleware/securityHeaders');
+const nosqlSanitize = require('./middleware/nosqlSanitize');
 const configViewEngine = require('./config/viewEngine');
 const cancelReasons = require('./config/cancelReasons');
 const htmlSafety = require('./utils/htmlSafety');
@@ -70,6 +71,8 @@ app.locals.cancelReasons = cancelReasons;
 const BODY_LIMIT = '100kb';
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
+// T7-1-2: chan NoSQL operator injection ngay sau khi parse body.
+app.use(nosqlSanitize);
 app.use(cookieParser());
 
 // Routes — API chỉ mount dưới /api, trang HTML mount dưới /
