@@ -120,7 +120,7 @@ async function decrementStock(items) {
     deducted.push({ ...item });
   }
 
-  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed', e && e.message); }
+  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed:', (e && e.name) || 'Error'); }
   return { ok: true };
 }
 
