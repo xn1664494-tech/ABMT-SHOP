@@ -356,3 +356,18 @@ test('trang tai khoan hien ket qua tim kiem va CRUD UI', async () => {
   assert.equal(redirect.status, 301);
   assert.equal(redirect.headers.location, '/admin/accounts?tab=customers');
 });
+
+test('T7-1-2 regression: q chua </script> khong duoc xuat hien tho trong HTML admin-accounts', async () => {
+  const payload = '</script><script>alert(1)</script>';
+  const res = await request(app)
+    .get('/admin/accounts?tab=customers&q=' + encodeURIComponent(payload))
+    .set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  assert.ok(!res.text.includes(payload), 'payload XSS xuat hien tho trong HTML');
+  assert.ok(!res.text.includes('</script><script>'), 'co the dong the script');
+  // Du lieu van con trong JSON nhung da escape '<' thanh \u003c.
+  assert.ok(res.text.includes('\\u003c/script>'), 'JSON chua escape <');
+  // Script duoc gan nonce CSP.
+  assert.match(res.text, /<script nonce="[^"]+">window\.__ACC_PAGE__/);
+});
