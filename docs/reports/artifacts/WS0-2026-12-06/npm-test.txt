@@ -1,0 +1,748 @@
+
+> fashion-shop@1.0.0 test
+> node --require ./scripts/dns-fix.js --test test/auth.register.test.js test/auth.login.test.js test/auth.refresh-logout.test.js test/auth.rbac.test.js test/auth.csrf.test.js test/auth.profile.test.js test/auth.rate-limit.test.js test/auth.admin-route.test.js test/auth.change-password.test.js test/profile.view.test.js test/admin.users.test.js test/admin.audit-event.test.js test/error-handler.test.js test/trust-proxy.test.js test/security-headers.test.js test/user.model.test.js test/category.model.test.js test/product.model.test.js test/order.model.test.js test/cart.model.test.js test/review.model.test.js test/product.validator.test.js test/size-guide.test.js test/product.filter.test.js test/product-detail.view.test.js test/product.pagination.test.js test/product.query-optimization.test.js test/category.cache.test.js test/query.n-plus-one.test.js test/query.explain.test.js test/soft-delete.plugin.test.js test/category.api.test.js test/product.api.test.js test/cart.api.test.js test/cart.merge.test.js test/cart.view.test.js test/checkout.stock.test.js test/checkout.view.test.js test/order.cancel.test.js test/order.return.test.js test/order.state-machine.test.js test/return-service.test.js test/order.view.test.js test/admin.view.test.js test/dashboard.service.test.js test/nav-sanitize.test.js test/nosql-sanitize.test.js test/config-review.test.js
+
+Γ£ö T5-1-3/T6-1-2: buildAuditEvent tra dung contract 7 field (2.7922ms)
+Γ£ö T5-1-3/T6-1-2: publisher mac dinh la no-op va co the thay the (2.0177ms)
+Γ£ö PR6: AUDIT_ACTIONS co action he thong (0.2585ms)
+Γ£ö PR6: publisher loi duoc fail-open va log structured (1.1655ms)
+[ERROR 401] GET /api/admin/users - Chua dang nhap
+Γ£ö T5-1-3: guest goi danh sach nguoi dung bi tu choi 401 (58.2347ms)
+[ERROR 403] GET /api/admin/users - Khong co quyen truy cap
+Γ£ö T5-1-3: customer goi danh sach nguoi dung bi tu choi 403 (29.2996ms)
+[ERROR 403] GET /api/admin/users - Khong co quyen truy cap
+Γ£ö T5-1-3: role khai trong token khong vuot quyen (DB quyet dinh) (12.8723ms)
+Γ£ö T5-1-3: admin goi danh sach nguoi dung thanh cong 200 (15.7841ms)
+Γ£ö T5-1-3: danh sach rong tra response hop le (12.173ms)
+Γ£ö T5-1-3: phan trang hop le tra dung trang du lieu (6.778ms)
+[ERROR 400] GET /api/admin/users?page=0 - Tham sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+[ERROR 400] GET /api/admin/users?limit=abc - Tham sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+Γ£ö T5-1-3: page/limit khong hop le bi validate 400 (21.9806ms)
+Γ£ö T5-1-3: limit vuot nguong bi ep ve toi da (13.2565ms)
+Γ£ö T5-1-3: response danh sach khong lo du lieu nhay cam (8.475ms)
+[ERROR 401] PATCH /api/admin/users/6b14576b6167978342246cc6/role - Chua dang nhap
+Γ£ö T5-1-3: guest doi role bi tu choi 401 (41.2388ms)
+[ERROR 403] PATCH /api/admin/users/6b14576b6167978342246cca/role - Khong co quyen truy cap
+Γ£ö T5-1-3: customer doi role bi tu choi 403 (12.9093ms)
+[ERROR 403] PATCH /api/admin/users/6b14576b6167978342246cce/role - CSRF token khong hop le
+Γ£ö T5-1-3: thieu CSRF token bi tu choi 403 (9.1858ms)
+Γ£ö T5-1-3: admin doi role cua user khac thanh cong (19.1076ms)
+[ERROR 403] PATCH /api/admin/users/6b14576b6167978342246cd4/role - Khong the tu ha quyen cua chinh minh
+Γ£ö T5-1-3: admin khong the tu ha quyen chinh minh (14.9432ms)
+[ERROR 403] PATCH /api/admin/users/6B14576B6167978342246CD6/role - Khong the tu ha quyen cua chinh minh
+Γ£ö T5-1-3: admin khong the tu ha quyen bang ID viet hoa (15.5263ms)
+Γ£ö T5-1-3: admin gui role hien tai cua chinh minh la idempotent (15.3043ms)
+Γ£ö T5-1-3: role moi trung role cu tra 200 changed=false (15.6654ms)
+[ERROR 404] PATCH /api/admin/users/64b000000000000000000000/role - Nguoi dung khong ton tai
+Γ£ö T5-1-3: user id khong ton tai tra 404 (11.9162ms)
+[ERROR 400] PATCH /api/admin/users/not-an-object-id/role - Id nguoi dung khong hop le
+Γ£ö T5-1-3: user id khong hop le tra 400 (9.9544ms)
+[ERROR 400] PATCH /api/admin/users/6b14576b6167978342246ce4/role - Du lieu dau vao khong hop le
+Γ£ö T5-1-3: role khong hop le tra 400 (14.8326ms)
+[ERROR 400] PATCH /api/admin/users/6b14576b6167978342246ce8/role - Du lieu dau vao khong hop le
+Γ£ö T5-1-3: field ngoai pham vi bi tu choi, khong ghi ngoai y muon (10.5805ms)
+Γ£ö cac trang admin yeu cau dang nhap va quyen admin (75.5776ms)
+Γ£ö dashboard va form san pham co du 5 lien ket quan tri (70.704ms)
+Γ£ö trang danh muc hien danh sach tu service va co form quan ly (18.0844ms)
+Γ£ö trang don hang loc theo trang thai va hien nut huy hop le (44.6391ms)
+Γ£ö tab hoan tra gom return_requested va returned, co subtab va hanh dong (38.9465ms)
+Γ£ö chi tiet don return_requested hien khoi hoan tra va bang xu ly (15.4764ms)
+Γ£ö trang tai khoan hien ket qua tim kiem va CRUD UI (43.2857ms)
+Γ£ö T7-1-2 regression: q chua </script> khong duoc xuat hien tho trong HTML admin-accounts (21.5021ms)
+[ERROR 401] GET /api/admin/access-check - Chua dang nhap
+Γ£ö T4-1-1 (route thß║¡t): chua dang nhap tra 401 (50.4454ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+Γ£ö T4-1-1 (route thß║¡t): customer bi chan 403 (22.7339ms)
+Γ£ö T4-1-1 (route thß║¡t): admin duoc phep 200 (12.3804ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+Γ£ö T4-1-1 (route thß║¡t): token tu khai role admin khong vuot quyen (DB quyet dinh) (25.0567ms)
+Γ£ö T4-1-1 (route thß║¡t): token khai role customer nhung DB la admin van duoc phep (20.2947ms)
+[ERROR 401] GET /api/admin/access-check - Token khong hop le
+Γ£ö T4-1-1 (route thß║¡t): token khong hop le tra 401 (9.1833ms)
+[ERROR 401] GET /api/admin/access-check - Token khong hop le
+Γ£ö T4-1-1 (route thß║¡t): refresh token khong dung duoc nhu access token (8.8175ms)
+[ERROR 401] GET /api/admin/access-check - Phien dang nhap da bi thu hoi
+Γ£ö T4-1-1 (route thß║¡t): tokenVersion lech bi thu hoi 401 (31.772ms)
+[ERROR 401] GET /api/admin/access-check - Tai khoan khong ton tai hoac da bi khoa
+Γ£ö T4-1-1 (route thß║¡t): tai khoan bi khoa khong truy cap duoc 401 (7.1451ms)
+[ERROR 401] GET /api/admin/access-check - Tai khoan khong ton tai hoac da bi khoa
+Γ£ö T4-1-1 (route thß║¡t): tai khoan xoa mem khong truy cap duoc 401 (6.3969ms)
+[ERROR 403] GET /api/profile/6b14576ae42734112525e766 - Khong co quyen truy cap tai nguyen nay
+Γ£ö T4-1-1 (IDOR): customer xem profile nguoi khac tra 403 (33.5745ms)
+Γ£ö T4-1-1 (IDOR): customer xem profile cua chinh minh tra 200 (7.8471ms)
+Γ£ö T4-1-1 (IDOR): admin xem profile nguoi khac tra 200 (8.1859ms)
+[ERROR 401] GET /api/profile/6b14576ae42734112525e76a - Phien dang nhap da bi thu hoi
+Γ£ö T4-1-1 (IDOR): user da dang xuat (token bi thu hoi) khong xem duoc profile (6.6479ms)
+[ERROR 401] PATCH /api/profile/me/password - Chua dang nhap
+Γ£ö T4-1-3: doi mat khau khong dang nhap tra 401 (96.9962ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+Γ£ö T4-1-3: doi mat khau thieu CSRF token tra 403 (10300.1848ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+Γ£ö T4-1-3: doi mat khau CSRF token khong hop le tra 403 (10174.5027ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] PATCH /api/profile/me/password - Mat khau hien tai khong chinh xac
+Γ£ö T4-1-3: mat khau hien tai sai tra 401 (10335.0705ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: mat khau moi khong hop le tra 400 (10149.3297ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: mat khau moi trung mat khau hien tai tra 400 (10188.5863ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: khong cho gui truong ngoai scope tra 400 (10202.7696ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: doi mat khau thanh cong (200), hash bcrypt, tokenVersion tang, cookie bi xoa (10445.4772ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+Γ£ö T4-1-3: token cu bi thu hoi sau khi doi mat khau (401) (10270.9773ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: dang nhap bang mat khau moi thanh cong, mat khau cu that bai (20473.5639ms)
+Γ£ö T4-1-2: csrf endpoint cap token va cookie doc duoc boi JS (63.5117ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+Γ£ö T4-1-2: refresh thieu CSRF token tra 403 (10278.2626ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+Γ£ö T4-1-2: CSRF token sai tra 403 (10162.1647ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-2: CSRF token hop le cho phep refresh (10166.4153ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] POST /api/auth/refresh - Origin khong duoc phep
+Γ£ö T4-1-2: Origin khong duoc phep tra 403 du CSRF token dung (10198.6406ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-2: Origin hop le duoc phep (10220.8983ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-2: login khong yeu cau CSRF token (khong dung cookie auth cu) (10221.2867ms)
+[ERROR 403] POST /api/auth/forgot-password - CSRF token khong hop le
+Γ£ö T4-1-2: forgot-password thieu CSRF token tra 403 (production path) (8.405ms)
+Γ£ö T4-1-2: forgot-password co CSRF token hop le duoc xu ly (16.8193ms)
+[ERROR 403] POST /api/auth/reset-password - CSRF token khong hop le
+Γ£ö T4-1-2: reset-password thieu CSRF token tra 403 (production path) (7.1684ms)
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+Γ£ö T4-1-2: reset-password co CSRF token khong bi chan boi CSRF (15.6771ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: login thanh cong tra 200, dat cookie HttpOnly va khong lo token trong body (10372.2459ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: cookie co Secure=true o production (10205.1381ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: response body khong chua bat ky token bao mat nao (10153.9087ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö T3-1-2: sai email tra 401 voi thong bao chung (22.0345ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö T3-1-2: sai password tra 401 voi cung thong bao (194.5728ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+Γ£ö T3-1-2: thieu du lieu tra 400 (4.443ms)
+[ERROR 403] POST /api/auth/login - Tai khoan da bi khoa
+Γ£ö T3-1-2: tai khoan bi khoa tra 403 (117.2519ms)
+Γ£ö T3-1-2: token het han bi tu choi (1.1012ms)
+Γ£ö T3-1-2: token bi chinh sua bi tu choi (0.4134ms)
+[ERROR 500] POST /api/auth/login - Thieu JWT_SECRET trong bien moi truong
+Error: Thieu JWT_SECRET trong bien moi truong
+    at getSecret (D:\ABMT\src\services\tokenService.js:12:11)
+    at signAccessToken (D:\ABMT\src\services\tokenService.js:38:5)
+    at loginUser (D:\ABMT\src\services\authService.js:80:18)
+    at async D:\ABMT\src\controllers\authController.js:43:47
+Γ£ö T3-1-2: khong the dang nhap khi thieu JWT_SECRET (108.7134ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: lay profile cua chinh minh thanh cong (10285.4581ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: cap nhat profile hop le (10156.0405ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: cap nhat email hop le (10162.0326ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: du lieu cap nhat khong hop le tra 400 (10212.4027ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: body rong tra 400 (10229.4366ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: khong the tu thay doi role (10221.6528ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+[ERROR 400] PATCH /api/profile/me - Du lieu dau vao khong hop le
+Γ£ö T4-1-3: khong the cap nhat status hoac passwordHash (10203.7308ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 409] PATCH /api/profile/me - Email da duoc su dung
+Γ£ö T4-1-3: cap nhat email trung voi nguoi khac tra 409 (10218.6174ms)
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+Γ£ö T4-1-3: khong co token tra 401 (7.3993ms)
+[ERROR 401] GET /api/profile/me - Token khong hop le
+Γ£ö T4-1-3: token khong hop le tra 401 (6.2817ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] PATCH /api/profile/me - CSRF token khong hop le
+Γ£ö T4-1-3: cap nhat profile thieu CSRF token tra 403 (10145.7297ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-3: GET /api/profile/addresses khong bi route /:userId bat nham (10223.0453ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 404] PATCH /api/profile/2 - Route not found: /api/profile/2
+Γ£ö T4-1-3: khong the cap nhat profile cua nguoi khac qua URL (20238.7736ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö T4-1-2: vuot rate limit login tra 429 (169.8744ms)
+Γ£ö T4-1-2: rate limit ap dung cho register (37.578ms)
+Γ£ö T4-1-2: endpoint khong nhay cam khong bi anh huong boi auth rate limit (43.2316ms)
+[ERROR 401] GET /api/auth/me - Chua dang nhap
+Γ£ö T4-1-1: /me khong co token tra 401 (59.4783ms)
+[ERROR 401] GET /api/auth/me - Token khong hop le
+Γ£ö T4-1-1: token khong hop le tra 401 (16.4451ms)
+[ERROR 401] GET /api/auth/me - Phien dang nhap da het han
+Γ£ö T4-1-1: access token het han tra 401 (92.614ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-1: customer xem duoc profile cua chinh minh (10172.9459ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] GET /api/profile/6b14577518597b960574eb5d - Khong co quyen truy cap tai nguyen nay
+Γ£ö T4-1-1: customer khong xem duoc profile nguoi khac (IDOR) (10133.8924ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 403] GET /api/profile/6b14577f18597b960574eb60 - Khong co quyen truy cap tai nguyen nay
+Γ£ö T4-1-1: thay doi userId tren URL khong vuot quyen (10136.1847ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-1: admin xem duoc profile nguoi khac (10138.501ms)
+[ERROR 403] GET /api/profile/6b14579318597b960574eb66 - Khong co quyen truy cap tai nguyen nay
+Γ£ö T4-1-1: role trong token khong duoc tin tuong (DB role quyet dinh) (70.6248ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+Γ£ö T4-1-1: token bi thu hoi sau logout khong dung duoc (10179.7365ms)
+Γ£ö T4-1-1: middleware authorize chan customer va cho phep admin (12.4717ms)
+Γ£ö T4-4-3: requireAdmin tra 403 khi chua co req.user (4.8854ms)
+Γ£ö T4-4-3: requireAdmin chan customer va cho phep admin (6.1497ms)
+[ERROR 401] GET /api/admin/dashboard - Chua dang nhap
+Γ£ö T6-2-2: /api/admin/dashboard yeu cau dang nhap (401) (3.9001ms)
+[ERROR 403] GET /api/admin/dashboard - Khong co quyen truy cap
+Γ£ö T6-2-2: /api/admin/dashboard chan customer (403) (70.3059ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-1-1: /me tra thong tin user hien tai, khong lo password (10137.2789ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö T3-1-3: refresh token hop le cap cap token moi va xoay vong token (10324.471ms)
+[ERROR 401] POST /api/auth/refresh - Thieu refresh token
+Γ£ö T3-1-3: refresh khong co cookie tra 401 (12.1331ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le hoac da het han
+Γ£ö T3-1-3: refresh token khong hop le tra 401 (11.5996ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le hoac da het han
+Γ£ö T3-1-3: refresh token het han tra 401 (76.5458ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/refresh - Refresh token khong hop le
+Γ£ö T3-1-3: access token khong duoc dung lam refresh token (10144.1728ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö T3-1-3: tai khoan bi khoa khong the refresh (10143.7242ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+[ERROR 401] POST /api/auth/refresh - Thieu refresh token
+Γ£ö T3-1-3: logout xoa cookie va thu hoi refresh token (10204.7641ms)
+Γ£ö T3-1-3: logout khong co cookie van thanh cong (idempotent) (9.059ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö T3-1-3: khong the refresh sau khi token da bi thu hoi boi logout (10199.5217ms)
+Γ£ö T3-1-1: dang ky thanh cong tra 201 va khong lo password (127.2381ms)
+Γ£ö T3-1-1: password duoc hash bang bcrypt truoc khi luu (120.3019ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+Γ£ö T3-1-1: email da ton tai tra 409 (64.8169ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T3-1-1: email sai dinh dang tra 400 (5.2137ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T3-1-1: password khong dat yeu cau tra 400 (4.8578ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T3-1-1: thieu truong bat buoc tra 400 (3.5902ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T3-1-1: khong the tu dang ky vai tro admin (3.2794ms)
+Γ£ö T3-1-1: role customer duoc chap nhan nhung luon luu la customer (61.8185ms)
+Γ£ö T3-1-1: email duoc chuan hoa lowercase (59.4661ms)
+Γ£ö T5-4-1: cap nhat so luong bang PUT/qty (47.6537ms)
+[ERROR 409] PUT /api/cart/items/6b14576b233e7d81da589b33 - Biß║┐n thß╗â SP-AO-001-M-DEN (M/Den) v╞░ß╗út qu├í tß╗ôn kho (c├▓n 5, y├¬u cß║ºu 9)
+Γ£ö T5-4-1: cap nhat vuot ton kho bi tu choi (6.3658ms)
+Γ£ö T5-4-1: xoa dong gio hang bang item _id (3.8416ms)
+Γ£ö T5-4-3: them san pham lay gia tu DB, bo qua gia client (4.0306ms)
+[ERROR 409] POST /api/cart/items - Biß║┐n thß╗â SP-AO-001-M-DEN (M/Den) chß╗ë c├▓n 5 (bß║ín th├¬m 9)
+Γ£ö T5-4-3: them san pham vuot ton kho bi tu choi (3.7068ms)
+[ERROR 409] POST /api/cart/items - Tß╗òng sß╗æ l╞░ß╗úng v╞░ß╗út tß╗ôn kho cho SKU SP-AO-001-M-DEN (M/Den) ΓÇö c├▓n 5, hiß╗çn c├│ 4, th├¬m 2
+Γ£ö T5-4-3: cong don so luong vuot ton kho bi tu choi (3.2585ms)
+[ERROR 400] PUT /api/cart/items/6b14576b233e7d81da589b33 - Sß╗æ l╞░ß╗úng kh├┤ng hß╗úp lß╗ç
+[ERROR 400] PUT /api/cart/items/6b14576b233e7d81da589b33 - Sß╗æ l╞░ß╗úng kh├┤ng hß╗úp lß╗ç
+[ERROR 400] PUT /api/cart/items/6b14576b233e7d81da589b33 - Sß╗æ l╞░ß╗úng kh├┤ng hß╗úp lß╗ç
+[ERROR 400] PUT /api/cart/items/6b14576b233e7d81da589b33 - Sß╗æ l╞░ß╗úng kh├┤ng hß╗úp lß╗ç
+Γ£ö T5-4-1: qty khong phai so nguyen duong bi tu choi 400 (12.6388ms)
+Γ£ö T5-4-3: GET/PUT lam moi gia tu DB khi gia bien the thay doi (7.1054ms)
+[ERROR 400] POST /api/cart/items - Id sß║ún phß║⌐m kh├┤ng hß╗úp lß╗ç
+[ERROR 400] POST /api/cart/items - Id sß║ún phß║⌐m kh├┤ng hß╗úp lß╗ç
+[ERROR 400] PUT /api/cart/items/not-an-object-id - Id d├▓ng giß╗Å h├áng kh├┤ng hß╗úp lß╗ç
+[ERROR 400] DELETE /api/cart/items/not-an-object-id - Id d├▓ng giß╗Å h├áng kh├┤ng hß╗úp lß╗ç
+Γ£ö B#9: id san pham/dong gio khong hop le tra 400 (11.0996ms)
+Γ£ö B#8: serializer giu co unavailable tren Mongoose subdocument (0.3164ms)
+Γ£ö B#8: san pham isActive=false duoc danh dau unavailable khi GET gio (3.8556ms)
+Γ£ö B#12: response gio hang chi tra field whitelist (4.7588ms)
+[ERROR 404] POST /api/cart/items - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+Γ£ö T5-4-3: khong cho them san pham isActive=false (3.1406ms)
+Γ£ö T5-4-3: gop gio khi dang nhap khong nhan trung SKU va xoa gio guest (28.3476ms)
+[ERROR 409] POST /api/cart/merge - V╞░ß╗út qu├í tß╗ôn kho cho SKU SKU-USER (M/Den) ΓÇö c├▓n 10, giß╗Å kh├ích 9
+Γ£ö T5-2-1: merge vuot kho - API 409, trang /cart clamp va hien flash (10078.2818ms)
+[ERROR 409] POST /api/cart/merge - V╞░ß╗út qu├í tß╗ôn kho cho SKU SKU-GUEST (M/Den) ΓÇö c├▓n 10, giß╗Å kh├ích 11
+Γ£ö T5-2-1: merge item moi vuot kho - API 409 bao dung SKU (26.1746ms)
+Γ£ö T5-2-1: merge item moi trong kho - giu nguyen so luong (20.9228ms)
+Γ£ö T5-2-1: /cart clamp item moi vuot kho va hien flash (10055.5158ms)
+Γ£ö T5-2-1: merge bo qua bien the da xoa (11.8804ms)
+Γ£ö T5-2-1: merge bo qua bien the ngung ban (11.4898ms)
+Γ£ö T5-4-3: gop gio tao user cart neu chua co (14.5329ms)
+Γ£ö T5-2-3: guest cart tu chuyen thanh user cart qua GET /api/cart (10.1774ms)
+[ERROR 401] POST /api/cart/merge - Chua dang nhap
+Γ£ö T5-4-3: gop gio chua dang nhap bi tu choi (12.7686ms)
+Γ£ö T5-4-3: trang /cart gop gio guest vao user khi da dang nhap (10022.9069ms)
+Γ£ö T2-2-1: Cart khai bao day du field va default (0.7271ms)
+Γ£ö T2-2-1: CartItem khai bao day du field (0.1116ms)
+Γ£ö T2-2-1: gio hang phai co dung mot trong user hoac sessionId (10.1995ms)
+Γ£ö T2-2-1: gio khach tu set expiresAt sau 30 ngay (1.5207ms)
+Γ£ö T2-2-1: gio cua user khong co expiresAt (0.8249ms)
+Γ£ö T2-2-1: CartItem thieu field bat buoc bi tu choi (1.623ms)
+Γ£ö T2-2-1: qty va unitPrice phai la so nguyen hop le (1.6583ms)
+Γ£ö T2-2-1: chan SKU trung trong cung gio hang (0.6027ms)
+Γ£ö T2-2-1: Cart co index unique partial va TTL expireAfterSeconds=0 (0.4499ms)
+Γ£ö T5-4-1: moi dong gio hang co _id de cap nhat/xoa (0.3159ms)
+Γ£ö T2-2-1: toJSON an _id, __v va giu du lieu gio hang (1.0626ms)
+Γ£ö T5-4-1: gio rong hien empty state, an thanh toan va khong cache (10051.9572ms)
+Γ£ö T5-4-1/T5-4-3: view hien ten/anh/gia/tong va escape du lieu san pham (10052.9924ms)
+Γùç injected env (13) from .env
+Γùç injected env (0) from .env
+Γ£ö GET /api/categories - danh sach danh muc ban dau trong (639.5088ms)
+[ERROR 401] POST /api/categories - Chua dang nhap
+Γ£ö POST /api/categories chua dang nhap tra 401 (44.5309ms)
+[ERROR 403] POST /api/categories - Khong co quyen truy cap
+Γ£ö POST /api/categories vai khach tra 403 (30.9061ms)
+[ERROR 400] POST /api/categories - Dß╗» liß╗çu ─æß║ºu v├áo kh├┤ng hß╗úp lß╗ç
+Γ£ö POST /api/categories ten trong tra 400 (41.1903ms)
+Γ£ö POST /api/categories admin tao thanh cong (27.6113ms)
+[ERROR 409] POST /api/categories - T├¬n danh mß╗Ñc ─æ├ú tß╗ôn tß║íi
+Γ£ö POST /api/categories ten trung tra 409 (22.0677ms)
+Γ£ö POST /api/categories tao danh muc con (11.3452ms)
+Γ£ö GET /api/categories/tree tra cay danh muc (10.5522ms)
+Γ£ö GET /api/categories list/tree khong lo truong noi bo (13.1534ms)
+Γ£ö GET /api/categories/:id chi tiet (6.4593ms)
+∩╣ú POST /api/categories admin thieu CSRF tra 403 (0.2064ms) # SKIP
+∩╣ú POST /api/categories admin CSRF sai tra 403 (0.08ms) # SKIP
+∩╣ú PUT /api/categories/:id thieu CSRF tra 403 (0.0469ms) # SKIP
+∩╣ú PATCH /api/categories/:id thieu CSRF tra 403 (0.0383ms) # SKIP
+∩╣ú DELETE /api/categories/:id thieu CSRF tra 403 (0.0513ms) # SKIP
+[ERROR 400] GET /api/categories/not-a-valid-id - Id danh mß╗Ñc kh├┤ng hß╗úp lß╗ç
+Γ£ö GET /api/categories/:id id sai dinh dang tra 400 (12.0822ms)
+[ERROR 404] GET /api/categories/6b14576f694c677a15ade8ea - Danh mß╗Ñc kh├┤ng tß╗ôn tß║íi
+Γ£ö GET /api/categories/:id khong tim thay tra 404 (5.7215ms)
+Γ£ö PUT /api/categories/:id cap nhat ten va slug (10.2245ms)
+[ERROR 400] PUT /api/categories/6b14576f694c677a15ade8e8 - Kh├┤ng thß╗â ─æß║╖t danh mß╗Ñc con l├ám cha (v├▓ng lß║╖p cha/con)
+Γ£ö PUT /api/categories/:id dat cha la con bi loi vong lap (10.3411ms)
+[ERROR 409] DELETE /api/categories/6b14576f694c677a15ade8e8 - Kh├┤ng thß╗â x├│a danh mß╗Ñc n├áy v├¼ c├▓n danh mß╗Ñc con
+Γ£ö DELETE /api/categories/:id co con bi chuan tra 409 (10.4413ms)
+Γ£ö DELETE /api/categories/:id xoa muc con thanh cong (19.8539ms)
+Γ£ö DELETE /api/categories/:id xoa cha thanh cong (17.7929ms)
+Γ£ö T7-2-3: tree dung 1 query cho lan doc dau va cache cho lan sau (13.9583ms)
+Γ£ö T7-2-3: API tree van chua danh muc isVisible=false nhu truoc cache (3.1477ms)
+Γ£ö T7-2-3: Mega Menu loai danh muc isVisible=false nhu truoc cache (3.3816ms)
+Γ£ö T7-2-3: invalidate lam tree query lai (2.6125ms)
+Γ£ö T7-2-3: update danh muc goi invalidate cache (3.003ms)
+Γ£ö T7-2-3: cac goi dong thoi chi load 1 snapshot (5.3498ms)
+Γ£ö T7-2-3: query loi khong bi cache (3.7804ms)
+Γ£ö T2-2-1: Category khai bao day du field va default (3.5032ms)
+Γ£ö T2-2-1: slug duoc sinh tu name, lowercase va bo dau (12.5157ms)
+Γ£ö T2-2-1: name la bat buoc (2.7105ms)
+Γ£ö T2-2-1: name toi da 80 ky tu (2.825ms)
+Γ£ö T2-2-1: category khong the la cha cua chinh no (2.5077ms)
+Γ£ö T2-2-1: order phai la so nguyen khong am (2.5336ms)
+Γ£ö T2-2-1: Category co index slug unique va (parentId, order) (1.3011ms)
+Γ£ö T2-2-1: toJSON an _id, isDeleted, deletedAt va giu id (2.9295ms)
+Γ£ö checkout: CAS ─æ├║ng variant, chß╗ë ho├án d├▓ng ─æ├ú trß╗½ khi d├▓ng sau lß╗ùi (3.6443ms)
+[notification] low stock hook failed: MongooseError
+[notification] notifyStaff failed: Operation `users.find()` buffering timed out after 10000ms
+Γ£ö checkout: th├ánh c├┤ng th├¼ trß╗½ kho, tß║ío ─æ╞ín v├á x├│a giß╗Å (20030.807ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö checkout: Order.create lß╗ùi th├¼ ho├án kho, kh├┤ng x├│a giß╗Å (10014.247ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö checkout: x├│a giß╗Å thß║Ñt bß║íi th├¼ x├│a ─æ╞ín pending v├á ho├án kho (10011.8269ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö B#4: xoa don compensation that bai thi khong hoan kho (10008.0489ms)
+[notification] low stock hook failed: MongooseError
+[checkout] don=6b1457741e1d5711dc5c86da khong xoa duoc nen khong hoan kho
+Γ£ö B#4: deletedCount=0 thi khong hoan kho (10017.9601ms)
+Γ£ö checkout: CAS lß╗ùi th├¼ kh├┤ng tß║ío ─æ╞ín v├á kh├┤ng ho├án thß╗½a (1.4853ms)
+Γ£ö checkout: qty kh├┤ng hß╗úp lß╗ç bß╗ï chß║╖n tr╞░ß╗¢c khi trß╗½ kho (0.8002ms)
+Γ£ö low-stock: nhiß╗üu d├▓ng c├╣ng product c├╣ng SKU d├╣ng tß╗ôn sau khi trß╗½ (2.1836ms)
+Γ£ö low-stock: nhiß╗üu d├▓ng c├╣ng product kh├íc SKU so ng╞░ß╗íng tr├¬n tß╗ôn sau khi trß╗½ (0.6108ms)
+Γ£ö low-stock: ng╞░ß╗íng bi├¬n 5 b├ío sß║»p hß║┐t, 6 th├¼ kh├┤ng b├ío (0.3772ms)
+Γ£ö T-phone: checkout chua xac minh hien banner, 2 nut va modal (10354.8556ms)
+Γ£ö T-phone: REQUIRE_PHONE_VERIFIED=false khong hien banner (10138.6283ms)
+Γ£ö T-phone: admin duoc mien khong hien banner (10177.4937ms)
+Γ£ö T-header: checkout da dang nhap tro account va hien badge gio hang dung (10226.7954ms)
+[ERROR 413] POST /api/auth/register - Payload too large
+Γ£ö T7-1-3: body JSON vuot nguong tra 413, khong tra 500 (64.9329ms)
+[ERROR 413] POST /api/auth/register - Payload too large
+Γ£ö T7-1-3: body form-urlencoded vuot nguong cung tra 413 (21.5059ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T7-1-3: body nho nguong van duoc parse (khong bi chan boi limit) (23.5823ms)
+Γ£ö T7-1-3: cookie access/refresh co HttpOnly + SameSite=Strict (0.2791ms)
+Γ£ö T7-1-3: Secure bat len o production va tat o test (0.1674ms)
+Γ£ö T7-1-3: cookie CSRF khong HttpOnly la ngoai le co chu dich, van SameSite=Strict (6.2807ms)
+Γ£ö T7-1-3: cau hinh body limit va xu ly 413 duoc khai bao ro trong ma nguon (0.7383ms)
+Γ£ö B#5: seed guard doc dbName tu URI va tu choi database production (0.8281ms)
+Γ£ö B#5: seed dev/staff khong hardcode password va dung seed guard (0.8033ms)
+Γ£ö B#5: seed categories dung guard va khong log URI (0.6068ms)
+Γ£ö B#5: seed dev dung bien uri va khong in URI (0.49ms)
+Γ£ö doanh thu theo tuan: gom nhom day vao bucket ISO va dien 0 (1.9063ms)
+Γ£ö doanh thu 7 ngay: khong co don hop le van tra du 7 cot bang 0 theo Asia/Ho_Chi_Minh (0.3053ms)
+Γ£ö doanh thu theo thang: cac bucket khong co don van tra 0 (0.238ms)
+Γ£ö top danh mß╗Ñc: group theo category, sort doanh thu, gioi han limit (0.3643ms)
+Γ£ö ton kho: lay ca bien the stock = 0 va map day du thong tin (0.361ms)
+Γ£ö getDashboard gom ca 3 payload va meta clamped (0.37ms)
+Γ£ö from lon hon to tra 400 (0.4335ms)
+[ERROR 404] GET /trang-khong-ton-tai - Route not found: /trang-khong-ton-tai
+Γ£ö T5: Request HTML gap 404 nhan error page (10052.1489ms)
+[ERROR 404] GET /api/khong-ton-tai - Route not found: /api/khong-ton-tai
+Γ£ö T5: Request API gap 404 nhan JSON (10026.9971ms)
+[ERROR 400] POST /api/auth/register - Du lieu dau vao khong hop le
+Γ£ö T5: loi validation tra 400 JSON (80.8642ms)
+[ERROR 401] GET /api/profile/me - Chua dang nhap
+Γ£ö T5: loi unauthorized tra 401 JSON (19.3919ms)
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+Γ£ö T5: loi forbidden tra 403 JSON (22.6932ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+Γ£ö T5: loi conflict tra 409 JSON (9.6334ms)
+[ERROR 500] GET /boom
+Γ£ö T5: loi 500 production (API JSON) khong lo error.message hoac stack trace (14.7668ms)
+[ERROR 500] GET /boom
+Γ£ö T5: loi 500 production (HTML) khong lo error.message hoac stack trace (25.3597ms)
+Γ£ö T7-1-2: XSS payload trong ten danh muc duoc escape tai diem render (11.7859ms)
+Γ£ö T7-1-2: XSS payload trong tieu de cot va ten lien ket duoc escape (3.1957ms)
+Γ£ö T7-1-2: ky tu HTML hop le van hien thi dang da escape (1.8889ms)
+Γ£ö T7-1-2: slug doc hai duoc ma hoa truoc khi vao href (2.1054ms)
+Γ£ö T7-1-2: tu choi scheme nguy hiem va duong dan protocol-relative (0.1807ms)
+Γ£ö T7-1-2: giu nguyen href hop le va escape attribute (0.1019ms)
+Γ£ö T7-1-2: moi raw <%- %> trong src/views nam trong danh sach phan loai (3.8648ms)
+Γ£ö T7-1-2: renderMega dung escapeHtml/safeHref cho moi truong du lieu (0.6398ms)
+Γ£ö T7-1-2: loai bo toan tu $ va key chua dau cham trong body (1.302ms)
+Γ£ö T7-1-2: loai bo toan tu trong query (Express 5 getter read-only) (0.1608ms)
+Γ£ö T7-1-2: lam sach params va validatedQuery, giu du lieu hop le (0.1512ms)
+Γ£ö T7-1-2: khong loi khi body/params/query undefined (0.2233ms)
+Γ£ö T7-1-2: request that qua Express loai bo operator trong body (27.1089ms)
+[order-restock] hoan kho mot dong that bai: Error
+[order-restock] hoan kho mot dong that bai: Error
+[order-restock] hoan kho mot dong that bai: Error
+Γ£ö T6-2-1: owner huy pending - hoan kho roi moi gan marker (6.6087ms)
+Γ£ö T6-2-1: customer khong phai owner bi tu choi, khong ghi DB (0.4754ms)
+Γ£ö T6-2-1: customer khong duoc huy confirmed, admin duoc (0.6989ms)
+Γ£ö T6-2-1: trang thai terminal bi tu choi, khong hoan kho (0.3807ms)
+Γ£ö T6-2-1: CAS that bai tra 409 va khong hoan kho (1.5471ms)
+Γ£ö B#3: 2 dong - dong 1 thanh cong, dong 2 that bai, retry chi hoan dong 2 (6.4884ms)
+Γ£ö B#3: hoan kho xong nhung ghi marker that bai thi retry khong hoan lai (1.0186ms)
+Γ£ö B#3: reconciliation bo qua don cu da co stockRestoredAt (0.7618ms)
+Γ£ö B#3: reconciliation lay toi da 50 don cancelled chua co marker (0.549ms)
+Γ£ö B#3: don cancelled khong co item van duoc danh dau hoan kho (0.932ms)
+Γ£ö B#14: restoreStock bo qua dong khong hop le va san pham khong ton tai (0.9281ms)
+Γ£ö B#14: unavailable khong bi danh dau da hoan va log khong lo SKU (0.5295ms)
+Γ£ö T6-2-2: customer huy luu dung reasonCode cho tung lua chon (0.9991ms)
+Γ£ö T6-2-2: admin huy luu dung reasonCode cho tung lua chon (0.8112ms)
+Γ£ö T6-2-2: other thieu note bi tu choi truoc khi ghi DB (0.3309ms)
+Γ£ö T6-2-2: admin other thieu note cung bi tu choi (0.2466ms)
+Γ£ö T6-2-2: reasonCode khong hop le bi tu choi (0.2577ms)
+Γ£ö T6-2-1: transition huy don tra ve stockRestoredAt sau khi hoan kho (1.0636ms)
+Γ£ö B#15: huy don roi chay job doi soat khong cong kho lan hai (0.4453ms)
+Γ£ö B#15: marker ghi loi roi job doi soat retry khong cong kho lan hai (1.4407ms)
+Γ£ö T2-2-1: Order khai bao day du field va default (1.2568ms)
+Γ£ö T2-2-1: OrderItem la snapshot day du field (0.1787ms)
+Γ£ö T2-2-1: code duoc sinh dung format ORD-YYYYMMDD-XXXXXX (11.8862ms)
+Γ£ö T2-2-1: code sai format bi tu choi (1.8847ms)
+Γ£ö T2-2-1: don hang phai co it nhat mot san pham (0.9152ms)
+Γ£ö T2-2-1: OrderItem thieu field bat buoc bi tu choi (1.3114ms)
+Γ£ö T2-2-1: tu tinh lineTotal, subtotal, shippingFee va total (1.2494ms)
+Γ£ö T2-2-1: phi ship 30.000 khi duoi 500.000 va ap dung discount (2.8435ms)
+Γ£ö T2-2-1: shippingFee truyen vao duoc giu nguyen (snapshot) (1.699ms)
+Γ£ö T2-2-1: enum status, paymentMethod, paymentStatus (8.7335ms)
+Γ£ö T2-2-1: statusHistory co entry dau tien khi tao don (1.4712ms)
+Γ£ö T2-2-1: static canTransition chi cho phep chuyen tien (0.0998ms)
+Γ£ö T2-2-1: calculateShippingFee theo nguong 500.000 (0.0383ms)
+Γ£ö T7-1: ORDER_STATUSES va flow co trang thai hoan tra (0.539ms)
+Γ£ö T7-1: returnRequest mac dinh null va khong bat buoc voi don legacy (1.3933ms)
+Γ£ö T7-1: returnRequest validate ly do va trang thai (13.2198ms)
+Γ£ö T7-1: index tren returnRequest.status dung cho loc yeu cau hoan tra (0.2917ms)
+Γ£ö T2-2-1: Order co day du index theo data dictionary (0.1892ms)
+Γ£ö T2-2-1: toJSON an _id, __v va giu du lieu audit (0.9831ms)
+[ERROR 401] POST /api/orders/6b145786459135556cb2a438/return - Chua dang nhap
+Γ£ö T7-2: guest yeu cau hoan tra bi 401 (41.4621ms)
+[ERROR 403] POST /api/orders/6b145786459135556cb2a442/return - Kh├┤ng c├│ quyß╗ün y├¬u cß║ºu ho├án trß║ú ─æ╞ín n├áy
+Γ£ö T7-2: khong phai owner bi 403 (47.4131ms)
+[ERROR 400] POST /api/orders/6b145786459135556cb2a449/return - Vui l├▓ng nhß║¡p l├╜ do ho├án trß║ú
+Γ£ö T7-2: thieu ly do bi 400 ORDER_RETURN_REASON_REQUIRED (31.2854ms)
+Γ£ö T7-2: owner gui ly do hop le -> 200, returnRequest pending + audit (18.5629ms)
+[ERROR 409] POST /api/orders/6b145786459135556cb2a457/return - ─É├ú qu├í thß╗¥i hß║ín ho├án trß║ú 7 ng├áy
+Γ£ö T7-2: don qua 7 ngay bi 409 ORDER_RETURN_WINDOW_EXPIRED (20.1848ms)
+[ERROR 409] POST /api/orders/6b145786459135556cb2a45e/return - Kh├┤ng thß╗â chuyß╗ân ─æ╞ín tß╗½ pending sang return_requested
+Γ£ö T7-2: don pending khong duoc yeu cau hoan tra (409) (7.4201ms)
+Γ£ö T7-3: admin duyet yeu cau -> returned, hoan kho 1 lan, paid -> refunded (12.6447ms)
+Γ£ö T7-3: admin duyet don chua thu tien giu nguyen paymentStatus (6.8958ms)
+Γ£ö T7-3: admin duyet khi da co stockRestoredAt thi khong hoan kho lan 2 (7.7154ms)
+[ERROR 400] PATCH /api/admin/orders/ORD-20261201-000001/return - Tß╗½ chß╗æi y├¬u cß║ºu ho├án trß║ú phß║úi c├│ ghi ch├║
+Γ£ö T7-3: admin tu choi thieu note bi 400 ORDER_RETURN_NOTE_REQUIRED (8.5994ms)
+Γ£ö T7-3: admin tu choi co note -> completed, returnRequest rejected (8.7611ms)
+[ERROR 403] PATCH /api/admin/orders/ORD-20261201-000001/return - Khong co quyen truy cap
+Γ£ö T7-3: customer khong duoc duyet/tu choi (403) (7.637ms)
+[ERROR 400] PATCH /api/admin/orders/ORD-20261201-000001/return - Du lieu dau vao khong hop le
+[ERROR 400] PATCH /api/admin/orders/ORD-20261201-000001/return - Du lieu dau vao khong hop le
+Γ£ö T7-3: action khong hop le / field ngoai pham vi bi 400 (15.6635ms)
+[ERROR 409] PATCH /api/admin/orders/ORD-20261201-000001/return - Trß║íng th├íi ─æ╞ín ─æ├ú thay ─æß╗òi
+Γ£ö T7-3: CAS conflict tra 409, khong audit (7.5908ms)
+[ERROR 404] PATCH /api/admin/orders/6b145787459135556cb2a4a7/return - ─É╞ín h├áng kh├┤ng tß╗ôn tß║íi
+Γ£ö T7-3: don khong ton tai tra 404 (11.5183ms)
+[ERROR 422] POST /api/orders/6b145787459135556cb2a4ac/return - Vui l├▓ng th├¬m ├¡t nhß║Ñt 1 ß║únh bß║▒ng chß╗⌐ng
+Γ£ö T7-5: gui reasonCode nhung thieu anh bi 422 (12.4938ms)
+[ERROR 422] POST /api/orders/6b145787459135556cb2a4b3/return - Vui l├▓ng th├¬m ├¡t nhß║Ñt 1 ß║únh bß║▒ng chß╗⌐ng
+Γ£ö T7-5: gui reasonCode khong kem truong images cung bi 422 (17.3549ms)
+[ERROR 422] POST /api/orders/6b145787459135556cb2a4ba/return - Chß╗ë ─æ╞░ß╗úc gß╗¡i tß╗æi ─æa 6 ß║únh bß║▒ng chß╗⌐ng
+Γ£ö T7-5: qua 6 anh bi 422 (8.5438ms)
+[ERROR 422] POST /api/orders/6b145787459135556cb2a4c1/return - ß║ónh bß║▒ng chß╗⌐ng kh├┤ng hß╗úp lß╗ç cho ─æ╞ín h├áng n├áy
+Γ£ö T7-5: anh sai duong dan cua don/khach bi 422 (7.7187ms)
+Γ£ö T7-5: gui kem anh hop le luu returnRequest.images (5.1728ms)
+[ERROR 422] POST /api/orders/ORD-20261201-000001/return/images - Chß╗ë chß║Ñp nhß║¡n ß║únh JPG, PNG, GIF hoß║╖c WEBP
+Γ£ö T7-5: upload sai MIME bi 422 (13.827ms)
+[ERROR 413] POST /api/orders/ORD-20261201-000001/return/images - ß║ónh v╞░ß╗út qu├í dung l╞░ß╗úng tß╗æi ─æa 0MB
+Γ£ö T7-5: upload qua dung luong bi 413 (6.3996ms)
+[ERROR 403] POST /api/orders/ORD-20261201-000001/return/images - Kh├┤ng c├│ quyß╗ün tß║úi ß║únh cho ─æ╞ín h├áng n├áy
+Γ£ö T7-5: nguoi khong phai chu don khong upload duoc (7.8384ms)
+Γ£ö T7-5: upload anh hop le tra URL dung dinh dang va luu file (10.6881ms)
+Γ£ö T5-1-2: service dung lai static flow/canTransition cua Order (1.0362ms)
+Γ£ö T5-1-2: admin chuyen hop le theo moi canh cua flow (2.6664ms)
+Γ£ö T5-1-2: skip, backward va trang thai khong hop le tra 409, khong CAS (0.6078ms)
+Γ£ö T5-1-2: customer/system chi duoc pending -> cancelled (0.5509ms)
+Γ£ö T5-1-2: order khong ton tai tra 404 (0.1902ms)
+Γ£ö T5-1-2: CAS tra null -> 409 conflict va khong ghi history gia (0.3608ms)
+Γ£ö T5-1-2: concurrent 2 request chi 1 thang CAS (0.3573ms)
+Γ£ö T5-1-2: history co by/note/at, role marker va actorRole trong payload (0.3464ms)
+Γ£ö T7-1: customer gui yeu cau hoan tra tu delivered/completed (0.5972ms)
+Γ£ö T7-1: admin duoc phep tren state machine, customer/system thi khong (0.3785ms)
+Γ£ö T7-1: khong phai owner khong duoc yeu cau hoan tra (0.3779ms)
+Γ£ö T6-4-1: guest bi chuyen ve login khi xem danh sach va chi tiet (20075.2778ms)
+Γ£ö T6-4-1: danh sach hien dung nhan status va chi nut huy khi hop le (10229.7987ms)
+Γ£ö T6-4-1: chi tiet hien dung status, lich su, tong tien va escape XSS (10175.608ms)
+Γ£ö T6-4-1: don pending hien nut huy, don khong phai cua khach bi tu choi (20321.1188ms)
+Γ£ö T6-4-1: admin xem don cua khach va thay nut huy o trang thai confirmed (10249.9933ms)
+Γ£ö T6-4-1: id khong hop le va don khong ton tai tra 404 (20207.1894ms)
+Γ£ö T7-1: chi tiet don delivered trong thoi han hien nut yeu cau hoan tra (10145.406ms)
+Γ£ö T7-1: don delivered qua 7 ngay an nut va hien cau da qua han (10165.9294ms)
+Γ£ö T7-1: don co yeu cau hoan tra hien khoi thong tin ly do va trang thai (10157.7199ms)
+Γ£ö T7-1: don da huy hien thong tin ai huy, luc nao va ly do (10165.1908ms)
+Γ£ö T7-1: danh sach don hien nut yeu cau hoan tra va nhan trang thai hoan tra (10186.1945ms)
+Γ£ö T7-5: trang yeu cau hoan tra hien form, ly do va gioi han anh (10155.1689ms)
+Γ£ö T7-5: trang hoan tra tu choi nguoi khong phai chu don (404) (10152.9187ms)
+Γ£ö T7-5: trang hoan tra chuyen ve chi tiet khi da qua han (10137.5529ms)
+Γ£ö chi tiß║┐t sß║ún phß║⌐m: thay bß║úng tß╗ôn kho bß║▒ng h╞░ß╗¢ng dß║½n chß╗ìn size (40.806ms)
+Γùç injected env (13) from .env
+Γùç injected env (0) from .env
+Γ£ö GET /api/products - danh sach cong khai (116.3122ms)
+[ERROR 401] POST /api/products - Chua dang nhap
+Γ£ö POST /api/products chua dang nhap tra 401 (14.0862ms)
+[ERROR 403] POST /api/products - Khong co quyen truy cap
+Γ£ö POST /api/products vai khach tra 403 (8.9666ms)
+∩╣ú POST /api/products thieu CSRF tra 403 (0.1738ms) # SKIP
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products thieu truong bat buoc tra 400 (7.6065ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products id danh muc sai dinh dang tra 400 (5.5215ms)
+[ERROR 404] POST /api/products - Danh mß╗Ñc kh├┤ng tß╗ôn tß║íi
+Γ£ö POST /api/products danh muc khong ton tai tra 404 (5.868ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products ton kho am tra 400 (5.1256ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products anh khong phai URL tra 400 (5.593ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products trung cap Size-Mau tra 400 (5.7858ms)
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+Γ£ö POST /api/products SKU sai dinh dang tra 400 (4.5468ms)
+Γ£ö POST /api/products admin tao thanh cong (11.0706ms)
+[ERROR 409] POST /api/products - Duplicate fields value entered: slug
+Γ£ö POST /api/products ten trung tra 409 (8.185ms)
+[ERROR 409] POST /api/products - Duplicate fields value entered: variants.sku
+Γ£ö POST /api/products SKU trung toan cuc tra 409 (11.101ms)
+Γ£ö GET /api/products tra san pham vua tao (5.7953ms)
+Γ£ö GET /api/products/:id tra chi tiet (5.3936ms)
+[ERROR 404] GET /api/products/6b14578dab5cf0f12af14999 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+Γ£ö GET /api/products an san pham inactive voi khach (30.1906ms)
+Γ£ö PUT /api/products/:id cap nhat ten, slug va gia (9.8629ms)
+Γ£ö PATCH /api/products/:id cap nhat ton kho (8.1518ms)
+[ERROR 400] PUT /api/products/6b14578dab5cf0f12af14990 - Du lieu dau vao khong hop le
+Γ£ö PUT /api/products/:id trung cap Size-Mau tra 400 (4.4082ms)
+[ERROR 400] PUT /api/products/6b14578dab5cf0f12af14990 - Du lieu dau vao khong hop le
+Γ£ö PUT /api/products/:id body rong tra 400 (4.1433ms)
+[ERROR 400] GET /api/products/not-a-valid-id - Id sß║ún phß║⌐m kh├┤ng hß╗úp lß╗ç
+[ERROR 404] GET /api/products/6b14578dab5cf0f12af149a2 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+Γ£ö GET /api/products/:id sai dinh dang tra 400 va khong ton tai tra 404 (9.7059ms)
+Γ£ö GET /api/products loc size+color chi khop cung mot bien the (16.6201ms)
+[ERROR 400] GET /api/products?minPrice=500000&maxPrice=100000 - Tham sß╗æ lß╗ìc kh├┤ng hß╗úp lß╗ç
+Γ£ö GET /api/products loc theo category, khoang gia, keyword, inStock (43.7922ms)
+[ERROR 400] GET /api/products?keyword=prodapitest%20Pagination&category=6b14578dab5cf0f12af1498e&page=0 - Tham sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+[ERROR 400] GET /api/products?keyword=prodapitest%20Pagination&category=6b14578dab5cf0f12af1498e&sort=khong_hop_le - Tham sß╗æ sß║»p xß║┐p kh├┤ng hß╗úp lß╗ç
+Γ£ö T4-2-2: phan trang, gioi han limit va sap xep qua API (49.7149ms)
+Γ£ö GET /catalog render trang danh sach khong loi (49.3022ms)
+Γ£ö GET /products/:slug render trang chi tiet khong loi (26.7288ms)
+[ERROR 409] DELETE /api/categories/6b14578dab5cf0f12af1498e - Kh├┤ng thß╗â x├│a danh mß╗Ñc n├áy v├¼ c├▓n sß║ún phß║⌐m
+Γ£ö T3-2-1: khong xoa duoc danh muc khi con san pham (20.1707ms)
+[ERROR 401] DELETE /api/products/6b14578dab5cf0f12af14990 - Chua dang nhap
+Γ£ö T4-4-3: DELETE /api/products/:id chua dang nhap tra 401 (3.9297ms)
+[ERROR 403] DELETE /api/products/6b14578dab5cf0f12af14990 - Khong co quyen truy cap
+Γ£ö T4-4-3: DELETE /api/products/:id vai khach tra 403 (5.9006ms)
+[ERROR 403] DELETE /api/products/6b14578dab5cf0f12af14990 - Khong co quyen truy cap
+Γ£ö T4-4-3: DELETE /api/products/:id khong tin role tu khai trong token (5.877ms)
+[ERROR 404] GET /api/products/6b14578dab5cf0f12af14990 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+[ERROR 404] DELETE /api/products/6b14578dab5cf0f12af14990 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+Γ£ö DELETE /api/products/:id xoa mem thanh cong (48.4383ms)
+Γ£ö T4-2-1: escapeRegex thoat ky tu dieu khien regex (0.7318ms)
+Γ£ö T4-2-1: query rong tra filter rong, khong dung toi isActive/isDeleted (0.6116ms)
+Γ£ö T4-2-1: loc theo category ObjectId (0.3051ms)
+Γ£ö T4-2-1: category do service resolve (categoryId) duoc uu tien (0.1118ms)
+Γ£ö T4-2-1: category sai dinh dang bao 400 (0.2465ms)
+Γ£ö T4-2-1: khoang gia hop le tao $gte/$lte tren basePrice (0.1738ms)
+Γ£ö T4-2-1: khoang gia sai bao 400 (0.1967ms)
+Γ£ö T4-2-1: keyword duoc escape, tim tren name va description (0.1493ms)
+Γ£ö T4-2-1: keyword rong bi bo qua, qua dai bao 400 (0.1471ms)
+Γ£ö T4-2-1: size + color dung mot $elemMatch kem stock > 0 (0.2489ms)
+Γ£ö T4-2-1: chi color hoac chi inStock van yeu cau ton kho > 0 (0.13ms)
+Γ£ö T4-2-1: nhieu size/color dung $in trong cung $elemMatch (0.1697ms)
+Γ£ö T4-2-1: ghep nhieu bo loc (0.1225ms)
+Γ£ö T4-4-3: chi size cung tao mot $elemMatch kem stock > 0 (0.0838ms)
+Γ£ö T4-4-3: inStock=false khong tao dieu kien variants (0.0541ms)
+Γ£ö T4-4-3: gia tri mang chi dung phan tu dau tien (0.1224ms)
+Γ£ö T4-4-3: nhieu tham so sai tra 400 kem day du details (0.1452ms)
+Γ£ö T2-2-1: Product khai bao day du field va default (7.3242ms)
+Γ£ö T2-2-1: Variant khai bao day du field theo data dictionary (0.3359ms)
+Γ£ö T2-2-1: slug duoc sinh tu name va bo dau (28.0226ms)
+Γ£ö T2-2-1: cac field bat buoc cua Product (10.515ms)
+Γ£ö T2-2-1: basePrice phai la so nguyen khong am (4.3039ms)
+Γ£ö T2-2-1: images phai la URL hop le (4.726ms)
+Γ£ö T2-2-1: san pham phai co it nhat mot bien the (2.3128ms)
+Γ£ö T2-2-1: size, color, sku cua bien the la bat buoc (4.5853ms)
+Γ£ö T2-2-1: SKU dung dinh dang duoc chap nhan va tu viet hoa (2.5154ms)
+Γ£ö T2-2-1: SKU sai dinh dang bi tu choi (7.3367ms)
+Γ£ö T2-2-1: mau ma colorCode phai co dang #RRGGBB (1.8627ms)
+Γ£ö T2-2-1: stock phai la so nguyen khong am (3.7433ms)
+Γ£ö T2-2-1: price bien the null hoac so nguyen khong am (8.8286ms)
+Γ£ö T2-2-1: chan trung cap size + color trong cung san pham (1.2754ms)
+Γ£ö T2-2-1: chan trung SKU trong cung san pham (0.7653ms)
+Γ£ö T2-2-1: Product co day du index theo data dictionary (0.5011ms)
+Γ£ö T2-2-1: virtual totalStock va inStock (0.5368ms)
+Γ£ö T2-2-1: toJSON an _id, isDeleted, deletedAt va giu id (2.7674ms)
+Γ£ö T4-2-2: phan trang mac dinh page 1, limit 20 (1.0655ms)
+Γ£ö T4-2-2: tinh skip dung theo page/limit (0.1713ms)
+Γ£ö T4-2-2: limit vuot toi da bi ep ve MAX_PAGE_SIZE (0.0967ms)
+Γ£ö T4-2-2: page/limit khong hop le tra 400 (0.2642ms)
+Γ£ö T4-2-2: sort mac dinh la moi nhat kem tie-breaker _id (0.1373ms)
+Γ£ö T4-2-2: sort gia tang/giam va khong phan biet hoa thuong (0.0974ms)
+Γ£ö T4-2-2: sort la tra 400 tai field sort (0.0884ms)
+Γ£ö T4-2-2: buildSort tra ban sao, khong lam thay doi hang so (0.0864ms)
+Γ£ö T4-2-3: sort mac dinh newest khop index compound (903.3104ms)
+Γ£ö T4-2-3: danh sach tra plain object dung shape, khong co description (16.845ms)
+Γ£ö T4-2-3: serializer tinh totalStock/inStock khi variants rong hoac thieu (0.4498ms)
+Γ£ö T4-2-3: bo loc size + color van chinh xac khi dung lean (40.8893ms)
+Γ£ö T4-2-3: explain dung index compound cho danh sach mac dinh (4.6299ms)
+Γ£ö T4-2-3: index prefix cu da duoc loai bo khoi collection (1.823ms)
+Γ£ö T3-2-2: validate create chuan hoa du lieu hop le (1.156ms)
+Γ£ö T3-2-2: thieu truong bat buoc cua Product (0.4497ms)
+Γ£ö T3-2-2: basePrice phai la so nguyen khong am (0.3171ms)
+Γ£ö T3-2-2: images phai la URL http/https hop le (0.2366ms)
+Γ£ö T3-2-2: san pham phai co it nhat mot bien the (0.2391ms)
+Γ£ö T3-2-2: size, color, sku cua bien the la bat buoc (0.1523ms)
+Γ£ö T3-2-2: ton kho va gia bien the phai la so nguyen khong am (0.2106ms)
+Γ£ö T3-2-2: SKU sai dinh dang bi tu choi (0.1536ms)
+Γ£ö T3-2-2: colorCode phai co dang #RRGGBB (0.2059ms)
+Γ£ö T3-2-2: chan trung cap Size-Mau (khong phan biet hoa thuong) (0.4192ms)
+Γ£ö T3-2-2: chan trung SKU trong cung san pham (0.198ms)
+Γ£ö T3-2-2: validate update tu choi body rong hoac chi co field la (0.1975ms)
+Γ£ö T3-2-2: validate update chi lay field duoc phep (0.5887ms)
+Γ£ö T3-2-2: validate update van chan trung Size-Mau khi thay variants (0.1317ms)
+Γ£ö T4-4-2: khach truy cap /profile bi chuyen ve login voi next (10046.2176ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T4-4-2: user dang nhap xem duoc view profile va khong lo thong tin nhay cam (20248.8372ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T-phone: /profile?verify=1&next=... tß╗▒ mß╗ƒ modal v├á giß╗» next nß╗Öi bß╗Ö an to├án (20165.9666ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T-phone: next kh├┤ng phß║úi ─æ╞░ß╗¥ng dß║½n nß╗Öi bß╗Ö bß╗ï bß╗Å qua (20179.169ms)
+Γ£ö T7-2-2: Order.schema khai bao index moi (1350.2059ms)
+Γ£ö T7-2-2: admin order list khong COLLSCAN va khong SORT (5.5712ms)
+Γ£ö T7-2-2: status count theo user dung IXSCAN (3.8667ms)
+Γ£ö T7-2-2: admin user list khong COLLSCAN va khong SORT (4.0744ms)
+Γ£ö T7-2-2: PhoneVerification latest khong COLLSCAN va khong SORT (9.3214ms)
+Γ£ö T7-2-2: product category list dung IXSCAN va khong COLLSCAN (2.9364ms)
+Γ£ö T7-2-2: khong con index prefix (isActive, isDeleted) (0.4898ms)
+Γ£ö T7-2-2: loc visibility dung compound index va khong SORT (3.4946ms)
+Γ£ö T7-2-2: refreshItemPrices doc 5 san pham bang 1 query (1331.599ms)
+Γ£ö T7-2-2: mergeGuestIntoUser doc 5 san pham bang 1 query (17.3799ms)
+Γ£ö T7-2-2: resolve category descendants bang 1 query (6.4209ms)
+Γ£ö T7-2-2: countOrdersByStatus dung 1 aggregate, khong countDocuments (4.0948ms)
+Γ£ö T7-2-2: POST /api/orders khong goi Product.findById cho tung item (53.101ms)
+Γ£ö T7-2-2: notify low-stock doc nhieu san pham bang 1 query, dedupe dong trung (16.7888ms)
+Γ£ö return-service: luß╗ông ─æß║ºy ─æß╗º pending -> approved -> shipping_back -> received -> refunded (6.3004ms)
+Γ£ö return-service: tß╗½ chß╗æi/hß╗ºy ─æ╞░a ─æ╞ín vß╗ü completed, kh├┤ng ho├án kho (0.9928ms)
+Γ£ö return-service: chß╗ë ho├án kho mß╗Öt lß║ºn khi restock=true (0.8107ms)
+Γ£ö return-service: qu├í hß║ín gß╗¡i h├áng chuyß╗ân expired (lazy) vß╗ü completed (0.5497ms)
+Γ£ö return-service: chß║╖n chuyß╗ân tr├╣ng trß║íng th├íi v├á dß╗» liß╗çu c┼⌐ approved+returned l├á refunded (1.0783ms)
+Γ£ö T2-2-1: Review khai bao day du field va default (5.3349ms)
+Γ£ö T2-2-1: user, product, order, rating la bat buoc (28.7955ms)
+Γ£ö T2-2-1: rating phai la so nguyen tu 1 den 5 (6.1706ms)
+Γ£ö T2-2-1: rating hop le 1-5 duoc chap nhan (0.631ms)
+Γ£ö T2-2-1: comment toi da 1000 ky tu (0.4114ms)
+Γ£ö T2-2-1: Review co index unique (user, product) va index hien thi (0.3944ms)
+Γ£ö T2-2-1: toJSON an _id, __v va giu du lieu danh gia (0.7677ms)
+Γ£ö T7-1-1: CSP co nonce rieng cho moi request (78.2594ms)
+Γ£ö T7-1-1: nonce trong HTML khop header va script-src khong co unsafe-inline/unsafe-eval (39.5029ms)
+Γ£ö T7-1-1: CSP cho phep CDN hien co, font self-host va style-src-attr duoc khai bao ro (22.1833ms)
+Γ£ö T7-1-1: moi inline script/style trong EJS deu co nonce cspNonce (6.8662ms)
+Γ£ö size-guide: c├│ 5 nh├│m, ─æß╗º 5 size theo thß╗⌐ tß╗▒ S -> XXL (2.7617ms)
+Γ£ö size-guide: resolve theo slug danh mß╗Ñc cha/con cß╗ºa seedCategories (1.8577ms)
+Γ£ö size-guide: v├íy/─æß║ºm kh├íc sß╗æ ─æo giß╗»a nam v├á nß╗» (1.1346ms)
+Γ£ö size-guide: fallback theo giß╗¢i t├¡nh khi kh├┤ng r├╡ loß║íi danh mß╗Ñc (0.492ms)
+Γ£ö size-guide: lß╗ìc theo size sß║ún phß║⌐m c├│ v├á giß╗» thß╗⌐ tß╗▒ S -> XXL (0.8616ms)
+Γ£ö mac dinh loai ban ghi da xoa khoi find, findOne, findById va countDocuments (770.2859ms)
+Γ£ö truy van isDeleted ro rang duoc giu nguyen (32.3558ms)
+Γ£ö includeDeleted tra ca ban ghi da xoa (38.2636ms)
+Γ£ö aggregate mac dinh loai ban ghi da xoa va co the opt-out (38.2305ms)
+Γ£ö findOneAndUpdate khong sua ban ghi da xoa neu khong opt-out (24.8536ms)
+Γ£ö ban ghi cu thieu isDeleted van duoc xem la chua xoa (18.1525ms)
+Γ£ö plugin duoc ap dung cho User va Product (75.3721ms)
+Γ£ö homeService chi tra danh muc chua xoa (48.4794ms)
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:403:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:728:22)
+    at Object.keyGenerator (D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:838:20)
+    at D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:928:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async D:\ABMT\node_modules\express-rate-limit\dist\index.cjs:881:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+Γ£ö T4-1-2 trust proxy: khi khong tin proxy, X-Forwarded-For khong lam thay doi req.ip/rate-limit key (52.2701ms)
+Γ£ö T4-1-2 trust proxy: khi tin dung 1 hop proxy, req.ip va rate-limit key lay tu client IP duoc forward (25.5529ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+Γ£ö T4-1-2: auth rate limit tren app that van hoat dong (1765.2314ms)
+Γ£ö T2-2-1: User model khai bao day du field theo data dictionary (1.4428ms)
+Γ£ö T2-2-1: toJSON loai bo password, isDeleted va __v, giu id (6.1727ms)
+Γ£ö T2-2-1: role ngoai enum bi tu choi (3.136ms)
+Γ£ö T2-2-1: status ngoai enum bi tu choi (0.8897ms)
+Γ£ö T2-2-1: email duoc chuan hoa lowercase va trim (0.269ms)
+Γ£ö T2-2-1: email sai dinh dang bi tu choi (0.5926ms)
+Γ£ö T2-2-1: phone sai dinh dang bi tu choi (0.9972ms)
+Γ£ö T2-2-1: phone hop le duoc chap nhan (0.8162ms)
+Γ£ö T2-2-1: toi da 3 dia chi (4.0441ms)
+Γ£ö T2-2-1: 3 dia chi hop le duoc chap nhan (0.9857ms)
+Γ£ö T2-2-1: virtual passwordHash tuong thich voi code cu (0.4697ms)
+Γ£ö T2-2-1: status co index (0.7442ms)
+Γä╣ tests 501
+Γä╣ suites 0
+Γä╣ pass 495
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 6
+Γä╣ todo 0
+Γä╣ duration_ms 207959.748

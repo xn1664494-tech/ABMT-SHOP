@@ -1,0 +1,33 @@
+WS3 - Bo sung test view (2026-12-06)
+====================================
+
+Muc tieu
+- Phu DoD con thieu o WS2: hien thi loi login/register (T3-4-1), render du lieu
+  trang chu (T3-4-2), render + filter + phan trang catalog (T4-4-1).
+
+File test them moi
+- test/auth.view.test.js    : 4 test (login form/error/next, register form)
+- test/home.view.test.js    : 1 test (GET / render cac khoi + san pham + voucher)
+- test/catalog.view.test.js : 2 test (catalog filter/pagination, category 404)
+- package.json              : them 3 file tren vao script "test"
+
+Khong thay doi src/
+- git diff --stat -- src/ rong tai thoi diem chay.
+
+Moi truong
+- MongoDB test rieng tai 127.0.0.1:27017, DB abmt_shop_test.
+- MONGODB_URI_TEST = TEST_MONGODB_URI = mongodb://127.0.0.1:27017/abmt_shop_test
+
+Ket qua chay that
+- npm test:
+  tests 508 | pass 502 | fail 0 | skipped 6 | duration_ms 226047.9737
+- npm test -- --test-concurrency=1:
+  tests 508 | pass 502 | fail 0 | skipped 6 | duration_ms 231221.3326
+- Baseline truoc WS3: tests 501 | pass 495 | fail 0 | skipped 6
+  => +7 test moi, khong hoi quy.
+- 6 skip van la CSRF co y (5 o category.api, 1 o product.api), da phu boi
+  auth.csrf.test.js va integration/security.integration.test.js.
+
+File trong thu muc nay
+- npm-test.txt                : log day du npm test (song song).
+- npm-test-concurrency1.txt   : log day du npm test -- --test-concurrency=1.
