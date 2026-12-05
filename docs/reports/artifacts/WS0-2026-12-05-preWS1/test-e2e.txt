@@ -1,0 +1,16 @@
+﻿
+> fashion-shop@1.0.0 test:e2e
+> node --test --test-concurrency=1 test/integration/customer-order-e2e.integration.test.js
+
+[notification] low stock hook failed notificationService is not defined
+(node:16800) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Γ£ö T7-4-1 E2E: dang ky khach -> loc/mua -> admin xac nhan -> kiem tra ton kho va trang thai (436.8627ms)
+Γä╣ tests 1
+Γä╣ suites 0
+Γä╣ pass 1
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 2486.8534

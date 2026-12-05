@@ -1,0 +1,38 @@
+WS0 pre-WS1 verification - 2026-12-05
+=====================================
+
+Scope: run integration / e2e / security suites against a temporary local MongoDB.
+Production code (src/) was reverted to HEAD 951421c; no production changes included.
+Test fixture fix kept: test/order.view.test.js.
+New test added: multi-line low-stock cases in test/checkout.stock.test.js.
+
+Environment
+-----------
+- MongoDB: mongod-x64-win32-8.2.6.exe (node_modules/.cache/mongodb-memory-server)
+- Bind: 127.0.0.1:27017 (temporary dbpath)
+- Overrides: MONGODB_URI_TEST = TEST_MONGODB_URI = mongodb://127.0.0.1:27017/abmt_shop_test
+
+Results
+-------
+test-integration.txt : 69 tests, 67 pass, 2 fail, 0 skipped
+  FAIL T6-4-3 (test/integration/checkout.order.integration.test.js:256)
+       cancel API returns 400 ORDER_CANCEL_REASON_INVALID
+       ("Vui lòng nhập chi tiết lý do khác") because the helper sends a
+       legacy free-text reason without the required "other" detail.
+  FAIL IT-T6-2-1 (test/integration/create-order.integration.test.js:263)
+       same cancel-reason validation mismatch (400 !== 200).
+  Both are pre-existing test/validation drift at HEAD, unrelated to this change.
+
+test-e2e.txt        : 1 test, 1 pass, 0 fail
+test-security.txt   : 6 tests, 6 pass, 0 fail
+
+Known issues observed (not fixed, production out of scope)
+--------------------------------------------------------
+1. N+1 on order creation: notifyLowStockForItems calls Product.findOne per line.
+   test/query.n-plus-one.test.js T7-2-2 is red (5 findOne vs expected 0), same as WS0 baseline.
+2. Missing require in src/services/ProductsServices.js: uses notificationService
+   without importing it, so the low-stock notification throws ReferenceError and is
+   swallowed. Reproduced in test-e2e.txt:
+   "[notification] low stock hook failed notificationService is not defined".
+3. 54 unit tests skipped in category.api.test.js (22) + product.api.test.js (32)
+   because no MongoDB on localhost:27017 / invalid .env.test URI. Same as WS0 baseline.
