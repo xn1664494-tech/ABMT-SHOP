@@ -48,7 +48,7 @@
     <div class="adm-bd">
       <% if (roleMatrix) { %>
         <div class="adm-tw" role="region" tabindex="0">
-          <table class="adm-table" id="perm-matrix" data-matrix='<%- JSON.stringify(roleMatrix) %>'>
+          <table class="adm-table" id="perm-matrix" data-matrix='<%- JSON.stringify(roleMatrix).replace(/</g, '\\u003c').replace(/'/g, '\\u0027') %>'>
             <thead>
               <tr>
                 <th>Section</th>
@@ -203,5 +203,5 @@
   </form>
 </dialog>
 
-<script>window.__ACC_PAGE__ = <%- JSON.stringify({ tab, q, currentUserId, currentUserRole, canManage }) %>;</script>
+<script nonce="<%= cspNonce %>">window.__ACC_PAGE__ = <%- JSON.stringify({ tab, q, currentUserId, currentUserRole, canManage }).replace(/</g, '\\u003c') %>;</script>
 <%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-accounts.js'] }) %>
