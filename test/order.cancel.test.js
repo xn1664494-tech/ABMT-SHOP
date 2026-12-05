@@ -110,6 +110,7 @@ test('T6-2-1: owner huy pending - hoan kho roi moi gan marker', async () => {
   );
   assert.deepEqual(cas[1], { _id: orderId, status: 'pending', stockRestoredAt: null });
   assert.equal(cas[2].$set.stockRestoredAt, undefined);
+  assert.equal(cas[2].$set.stockRestorePending, true);
   assert.equal(cas[2].$push.statusHistory.status, 'cancelled');
 
   const restore = calls.find((call) => call[0] === 'restore');
@@ -127,6 +128,7 @@ test('T6-2-1: owner huy pending - hoan kho roi moi gan marker', async () => {
     (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
   );
   assert.equal(finalMarker[1].stockRestoreLines.$size, 1);
+  assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
 });
 
 test('T6-2-1: customer khong phai owner bi tu choi, khong ghi DB', async () => {
@@ -744,6 +746,14 @@ test('T6-2-1: transition huy don tra ve stockRestoredAt sau khi hoan kho', async
 
       assert.equal(result.status, 'cancelled');
       assert.ok(result.stockRestoredAt instanceof Date);
+      const cas = calls.find(
+        (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.status === 'cancelled',
+      );
+      assert.equal(cas[2].$set.stockRestorePending, true);
+      const finalMarker = calls.find(
+        (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+      );
+      assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
       assert.ok(
         calls.some(
           (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
@@ -818,7 +828,7 @@ test('B#15: huy don roi chay job doi soat khong cong kho lan hai', async () => {
 });
 
 test('B#15: marker ghi loi roi job doi soat retry khong cong kho lan hai', async () => {
-  const cancelledOrder = makeOrder({ status: 'cancelled' });
+  const cancelledOrder = makeOrder({ status: 'cancelled', stockRestorePending: true });
   const firstCalls = [];
 
   await withPatches(
@@ -885,6 +895,10 @@ test('B#15: marker ghi loi roi job doi soat retry khong cong kho lan hai', async
   assert.equal(retryRestores.length, 1);
   assert.ok(retryRestores[0][1].restockMarkers.$ne);
   assert.ok(retryRestores[0][2].$inc['variants.$.stock'] > 0);
+  const finalMarker = retryCalls.find(
+    (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+  );
+  assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
   const existsCall = retryCalls.find((call) => call[0] === 'exists');
   assert.ok(existsCall);
   assert.equal(existsCall[1].restockMarkers, retryRestores[0][1].restockMarkers.$ne);

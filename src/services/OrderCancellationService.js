@@ -139,6 +139,7 @@ async function cancelOrder({
     {
       $set: {
         status: 'cancelled',
+        stockRestorePending: true,
         cancel: {
           reasonCode: cancelReasonCode,
           note: cancelNote.slice(0, 300),

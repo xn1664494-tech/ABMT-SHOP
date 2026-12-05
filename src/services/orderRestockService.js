@@ -101,7 +101,7 @@ const restoreCancelledOrderStock = async (order) => {
 
   const marked = await Order.findOneAndUpdate(
     markFilter,
-    { $set: { stockRestoredAt: new Date() } },
+    { $set: { stockRestoredAt: new Date() }, $unset: { stockRestorePending: 1 } },
     { new: true },
   );
 
@@ -118,6 +118,7 @@ const restoreCancelledOrderStock = async (order) => {
 
 const cancelledNeedingRestockFilter = () => ({
   status: 'cancelled',
+  stockRestorePending: true,
   $or: [{ stockRestoredAt: null }, { stockRestoredAt: { $exists: false } }],
 });
 

@@ -475,6 +475,11 @@ const orderSchema = new mongoose.Schema(
       default: null,
       description: 'Yêu cầu hoàn trả gần nhất; null với đơn chưa yêu cầu',
     },
+    stockRestorePending: {
+      type: Boolean,
+      description:
+        'Đánh dấu đơn cancelled cần hoàn kho cho job đối soát; chỉ set trong CAS hủy chuẩn',
+    },
     stockRestoredAt: {
       type: Date,
       default: null,
@@ -498,6 +503,7 @@ const orderSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret._id;
         delete ret.__v;
+        delete ret.stockRestorePending;
         return ret;
       },
     },

@@ -190,6 +190,7 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
       by: isValidObjectId(userId) ? userId : null,
       at,
     };
+    $set.stockRestorePending = true;
 
     // Đơn đã thu tiền thì chỉ đổi trạng thái "đã hoàn tiền", không gọi cổng TT.
     if (order.paymentStatus === 'paid') {
