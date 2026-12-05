@@ -118,6 +118,9 @@ test('T7-1-2: moi raw <%- %> trong src/views nam trong danh sach phan loai', () 
         expr.startsWith('include(') ||
         expr.startsWith('navActive ===') ||
         expr.startsWith('tab.isActive ?') ||
+        // admin-accounts (Dev 3) trả về attribute tĩnh 'aria-current="page"' hoặc ''
+        // từ biến server-side đã validate — không chứa dữ liệu người dùng.
+        expr.startsWith('tab === t.key ?') ||
         (expr.startsWith('JSON.stringify(') && expr.includes('replace(')) ||
         expr.startsWith('renderMega(');
 
