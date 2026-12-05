@@ -1,0 +1,94 @@
+node.exe : npm notice run fashion-shop@1.0.0 test:postman
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\nguye\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ....0 test:postman:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run node scripts/run-postman-test.js
+Γùç injected env (18) from .env
+Γùç injected env (0) from .env
+(node:9048) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[postman-test] Server chay tai http://localhost:3099
+[postman-test][Category] Chay newman...
+[ERROR 401] POST /api/categories - Chua dang nhap
+[ERROR 403] POST /api/categories - Khong co quyen truy cap
+[ERROR 409] POST /api/categories - T├¬n danh mß╗Ñc ─æ├ú tß╗ôn tß║íi
+[ERROR 409] DELETE /api/categories/6b13d32cb0c5167a73864e32 - Kh├┤ng thß╗â x├│a danh mß╗Ñc n├áy v├¼ c├▓n danh mß╗Ñc con
+[ERROR 400] GET /api/categories/not-a-valid-id - Id danh mß╗Ñc kh├┤ng hß╗úp lß╗ç
+[postman-test][Category] Ket qua: 38/38 assertions, 0 yeu cau that bai
+[postman-test][Product] Chay newman...
+[ERROR 401] POST /api/products - Chua dang nhap
+[ERROR 403] POST /api/products - Khong co quyen truy cap
+[ERROR 403] POST /api/products - CSRF token khong hop le
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/products - Du lieu dau vao khong hop le
+[ERROR 409] POST /api/products - Duplicate fields value entered: variants.sku
+[ERROR 400] GET /api/products/not-a-valid-id - Id sß║ún phß║⌐m kh├┤ng hß╗úp lß╗ç
+[ERROR 404] GET /api/products/6b13d32eb0c5167a73864e35 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+[ERROR 404] DELETE /api/products/6b13d32eb0c5167a73864e35 - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+[postman-test][Product] Ket qua: 44/44 assertions, 0 yeu cau that bai
+[postman-test][QueryHelper] Chay newman...
+[ERROR 404] GET /api/products/6b13d330b0c5167a73864e4f - Sß║ún phß║⌐m kh├┤ng tß╗ôn tß║íi
+[ERROR 404] GET /api/categories/6b13d330b0c5167a73864e4e - Danh mß╗Ñc kh├┤ng tß╗ôn tß║íi
+[ERROR 404] GET /api/categories/6b13d32fb0c5167a73864e4d - Danh mß╗Ñc kh├┤ng tß╗ôn tß║íi
+[postman-test][QueryHelper] Ket qua: 36/36 assertions, 0 yeu cau that bai
+[postman-test][ProductFilter] Chay newman...
+[ERROR 400] GET /api/products?minPrice=500000&maxPrice=100000 - Tham sß╗æ lß╗ìc kh├┤ng hß╗úp lß╗ç
+[postman-test][ProductFilter] Ket qua: 40/40 assertions, 0 yeu cau that bai
+[postman-test][ProductPagination] Chay newman...
+[ERROR 400] GET /api/products?page=0&category=6b13d333b0c5167a73864e66&keyword=PP%20Pagination%201796461363185 - Tham 
+sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+[ERROR 400] GET 
+/api/products?sort=khong_hop_le&category=6b13d333b0c5167a73864e66&keyword=PP%20Pagination%201796461363185 - Tham sß╗æ 
+sß║»p xß║┐p kh├┤ng hß╗úp lß╗ç
+[postman-test][ProductPagination] Ket qua: 27/27 assertions, 0 yeu cau that bai
+[postman-test][Cart] Chay newman...
+[ERROR 409] PUT /api/cart/items/6b13d334b0c5167a73864e78 - Biß║┐n thß╗â SP-AO-950-M-DEN (M/Den) v╞░ß╗út qu├í tß╗ôn kho 
+(c├▓n 10, y├¬u cß║ºu 9999)
+[postman-test][Cart] Ket qua: 21/21 assertions, 0 yeu cau that bai
+[postman-test][AdminUsers] Chay newman...
+[ERROR 401] GET /api/admin/users - Chua dang nhap
+[ERROR 403] GET /api/admin/users - Khong co quyen truy cap
+[ERROR 400] GET /api/admin/users?page=0&limit=abc - Tham sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+[ERROR 401] PATCH /api/admin/users/6b13d335b0c5167a73864e82/role - Chua dang nhap
+[ERROR 403] PATCH /api/admin/users/6b13d335b0c5167a73864e82/role - Khong co quyen truy cap
+[ERROR 403] PATCH /api/admin/users/6b13d335b0c5167a73864e82/role - CSRF token khong hop le
+[ERROR 400] PATCH /api/admin/users/6b13d335b0c5167a73864e82/role - Du lieu dau vao khong hop le
+[ERROR 400] PATCH /api/admin/users/6b13d335b0c5167a73864e82/role - Du lieu dau vao khong hop le
+[ERROR 403] PATCH /api/admin/users/6b13d32bb0c5167a73864e2e/role - Khong the tu ha quyen cua chinh minh
+(node:9048) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is 
+deprecated. Use `returnDocument: 'after'` instead.
+[postman-test][AdminUsers] Ket qua: 24/24 assertions, 0 yeu cau that bai
+[postman-test][AdminOrders] Chay newman...
+[ERROR 401] PATCH /api/admin/orders/6b13d32bb0c5167a73864e30/status - Chua dang nhap
+[ERROR 403] PATCH /api/admin/orders/6b13d32bb0c5167a73864e30/status - Khong co quyen truy cap
+[ERROR 400] PATCH /api/admin/orders/6b13d32bb0c5167a73864e30/status - Du lieu dau vao khong hop le
+(node:9048) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is 
+deprecated. Use `returnDocument: 'after'` instead.
+[ERROR 409] PATCH /api/admin/orders/6b13d32bb0c5167a73864e30/status - Kh├┤ng thß╗â chuyß╗ân ─æ╞ín tß╗½ confirmed sang 
+delivered
+(node:9048) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is 
+deprecated. Use `returnDocument: 'after'` instead.
+[postman-test][AdminOrders] Ket qua: 11/11 assertions, 0 yeu cau that bai
+[postman-test][AdminAuditLogs] Chay newman...
+[ERROR 401] GET /api/admin/audit-logs - Chua dang nhap
+[ERROR 403] GET /api/admin/audit-logs - Khong co quyen truy cap
+[ERROR 400] GET /api/admin/audit-logs?page=0&limit=abc - Tham sß╗æ ph├ón trang kh├┤ng hß╗úp lß╗ç
+(node:9048) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is 
+deprecated. Use `returnDocument: 'after'` instead.
+[ERROR 404] DELETE /api/admin/audit-logs/6b13d338b0c5167a73864e87 - Route not found: 
+/api/admin/audit-logs/6b13d338b0c5167a73864e87
+[postman-test][AdminAuditLogs] Ket qua: 16/16 assertions, 0 yeu cau that bai
+[postman-test][OrderCancel] Chay newman...
+[ERROR 401] POST /api/orders/6b13d32bb0c5167a73864e31/cancel - Chua dang nhap
+[ERROR 400] POST /api/orders/6b13d32bb0c5167a73864e31/cancel - Vui l├▓ng nhß║¡p chi tiß║┐t l├╜ do kh├íc
+[ERROR 400] POST /api/orders/6b13d32bb0c5167a73864e31/cancel - Vui l├▓ng chß╗ìn l├╜ do hß╗ºy ─æ╞ín
+[postman-test][OrderCancel] Ket qua: 4/7 assertions, 0 yeu cau that bai
+[postman-test][OrderCancel] THAT BAI: OrderCancel - Owner huy don pending (200) | expected response to have status code 200 but got 400
+[postman-test][OrderCancel] THAT BAI: OrderCancel - Owner huy don pending (200) | Cannot read properties of undefined (reading 'status')
+[postman-test][OrderCancel] THAT BAI: OrderCancel - Huy lap (409) | expected response to have status code 409 but got 400
+[postman-test] TONG: 261/264 assertions, 0 yeu cau that bai

@@ -1,0 +1,21 @@
+Minh chứng Postman cho T3-2-1, T3-2-2, T3-2-3, T4-2-2
+=====================================================
+
+Nguồn log đầy đủ: docs/reports/artifacts/postman/postman-test.log
+Ngày chạy: 2026-12-05
+Lệnh: npm run test:postman
+Môi trường: MongoMemoryServer (không dùng DB thật), server nội bộ http://localhost:3099
+
+Kết quả các collection thuộc phạm vi 4 task:
+- Category (T3-2-1):          38/38 assertions, 0 request thất bại
+- Product (T3-2-2):           44/44 assertions, 0 request thất bại
+- QueryHelper (T3-2-3):       36/36 assertions, 0 request thất bại
+- ProductFilter (T4-2-2):     40/40 assertions, 0 request thất bại
+- ProductPagination (T4-2-2): 27/27 assertions, 0 request thất bại
+
+Tổng 5 collection thuộc phạm vi: 185/185 assertions, 0 request thất bại.
+
+Ghi chú: log đầy đủ còn chạy thêm các collection ngoài phạm vi (Cart, AdminUsers,
+AdminOrders, AdminAuditLogs, OrderCancel). Riêng OrderCancel có 3 assertion thất bại
+(4/7) do collection gửi payload hủy đơn không khớp validator hiện tại; không liên quan
+đến 4 task trên và không do thay đổi của nhánh này.
