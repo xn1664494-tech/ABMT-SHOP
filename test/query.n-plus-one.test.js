@@ -236,7 +236,63 @@ test('T7-2-2: POST /api/orders khong goi Product.findById cho tung item', async 
       .expect(201),
   );
 
-  assert.equal(countOf('products.find'), 1);
+  // 2 find batch: (1) route nap san pham cho don, (2) notify low-stock nap
+  // mot lan cho toan bo SKU. Khong con findOne theo tung item (N+1).
+  assert.equal(countOf('products.find'), 2);
   assert.equal(countOf('products.findOne'), 0);
   assert.ok(response.body.data.id);
+});
+
+test('T7-2-2: notify low-stock doc nhieu san pham bang 1 query, dedupe dong trung', async () => {
+  const notificationService = require('../src/services/notificationService');
+  const lowMarker = `${MARKER}-low`;
+  const lowSkus = Array.from(
+    { length: 5 },
+    (_, index) => `SP-AO-${String(801 + index).padStart(3, '0')}-M-DEN`,
+  );
+
+  const lowProducts = await Product.create(
+    lowSkus.map((sku, index) => ({
+      name: `${lowMarker} Product ${index}`,
+      slug: `${lowMarker}-product-${index}`,
+      category: rootCategory._id,
+      basePrice: 100000,
+      images: ['https://cdn.example.com/low.jpg'],
+      variants: [{ size: 'M', color: 'Den', sku, stock: 6, price: 100000 }],
+    })),
+  );
+
+  // Có 1 dòng trùng (cùng product + sku) để xác nhận dedupe cảnh báo.
+  const deductions = [
+    { productId: lowProducts[0]._id, variantSku: lowSkus[0], qty: 1 },
+    { productId: lowProducts[0]._id, variantSku: lowSkus[0], qty: 1 },
+    ...lowProducts.slice(1).map((product, index) => ({
+      productId: product._id,
+      variantSku: lowSkus[index + 1],
+      qty: 1,
+    })),
+  ];
+
+  const originalNotify = notificationService.notifyStaff;
+  const notifications = [];
+  notificationService.notifyStaff = async (payload) => {
+    notifications.push(payload);
+  };
+
+  try {
+    await withQueryCount(() => productService.decrementStock(deductions));
+  } finally {
+    notificationService.notifyStaff = originalNotify;
+    await Product.deleteMany({ slug: { $regex: `^${lowMarker}` } });
+  }
+
+  assert.equal(countOf('products.find'), 1);
+  assert.equal(countOf('products.findOne'), 0);
+  assert.equal(countOf('products.updateOne'), deductions.length);
+  // 6 dòng nhưng chỉ 5 (product, sku) duy nhất -> 5 cảnh báo.
+  assert.equal(notifications.length, 5);
+  assert.equal(new Set(notifications.map((n) => n.data.sku)).size, 5);
+  assert.ok(notifications.every((n) => n.type === 'stock_low'));
+  // Ton kho giam xuong <= 5 (nguong canh bao): canh bao thuc su duoc goi voi stock hien tai.
+  assert.ok(notifications.every((n) => n.data.stock <= 5));
 });

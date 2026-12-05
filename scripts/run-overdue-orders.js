@@ -1,9 +1,10 @@
 /**
  * PR-5 / T6-1-3 — chạy job hủy đơn pending/quá hạn.
  *
- *   node scripts/run-overdue-orders.js --dry-run     # chỉ đếm, không ghi
- *   node scripts/run-overdue-orders.js               # chạy thật
- *   node scripts/run-overdue-orders.js --batch=500
+ *   node scripts/run-overdue-orders.js               # dry-run (mặc định), chỉ đếm
+ *   node scripts/run-overdue-orders.js --apply       # chạy thật, có ghi DB
+ *   node scripts/run-overdue-orders.js --batch=500   # dry-run với batch 500
+ *   node scripts/run-overdue-orders.js --apply --batch=500
  *
  * Cron đề xuất: 5 phút/lần — xem docs/reports/PR5_T6-1-3_OVERDUE_ORDERS.md.
  * Không dùng setInterval trong app.js, không tự chạy migration.
@@ -11,10 +12,15 @@
 const { cancelOverdueOrders, findOverdueOrders } = require('../src/jobs/cancelOverdueOrders');
 
 const parseArgs = (argv = []) => {
-  let dryRun = false;
+  let dryRun = true;
   let batchSize = 100;
 
   for (const arg of argv) {
+    if (arg === '--apply') {
+      dryRun = false;
+      continue;
+    }
+
     if (arg === '--dry-run') {
       dryRun = true;
       continue;

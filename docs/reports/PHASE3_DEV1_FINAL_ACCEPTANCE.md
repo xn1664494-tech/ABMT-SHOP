@@ -84,7 +84,7 @@ Không dùng `test.skip` làm bằng chứng PASS. Không chạy DB thật, migr
 |---|---|---|
 | Audit outbox/retry | Chốt compliance; nếu bắt buộc thì approve model + worker + retry policy | **Backlog — limitation đã chấp nhận** |
 | T7-1-3 shared rate-limit store | Chọn Redis/Mongo + approve dependency + wire `authLimiter`, test lại | **Backlog** |
-| Cron `*/5 * * * *` cho `scripts/run-overdue-orders.js` | Cấp phép hạ tầng; không tự chạy tại máy | **Ops — runbook** |
+| Cron `*/5 * * * *` cho `scripts/run-overdue-orders.js --apply` | Cấp phép hạ tầng; không tự chạy tại máy | **Ops — runbook** |
 | Migration `expiresAt --apply` | Dry-run → approve/backup → apply trong môi trường có DB | **Ops — runbook** |
 
 Xem `docs/reports/DEV1_OPS_RUNBOOK_HANDOFF.md`.

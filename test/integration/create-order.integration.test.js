@@ -108,7 +108,7 @@ const cancelOrder = (user, id) =>
   request(app)
     .post(`/api/orders/${id}/cancel`)
     .set('Cookie', cookieFor(user))
-    .send({ reason: 'IT-T6-2-1' });
+    .send({ reasonCode: 'changed_mind' });
 
 const adminCancelOrder = (user, id) =>
   request(app)

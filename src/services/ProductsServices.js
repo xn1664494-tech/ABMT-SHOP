@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../model/Products');
 const Category = require('../model/Category');
 const ErrorResponse = require('../utils/appError');
+const notificationService = require('./notificationService');
 const {
   validateCreateProduct,
   validateUpdateProduct,
@@ -119,17 +120,31 @@ async function decrementStock(items) {
     deducted.push({ ...item });
   }
 
-  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed', e && e.message); }
+  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed:', (e && e.name) || 'Error'); }
   return { ok: true };
 }
 
 async function notifyLowStockForItems(items) {
-  const seen = new Set();
+  // Khử trùng theo (productId, sku): hai dòng đơn trùng sản phẩm chỉ cảnh báo một lần.
+  const unique = new Map();
   for (const item of items || []) {
     const key = String(item.productId) + ':' + String(item.variantSku);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const product = await Product.findOne({ _id: item.productId, isDeleted: false }).select('name variants').lean();
+    if (unique.has(key)) continue;
+    unique.set(key, item);
+  }
+  if (!unique.size) return;
+
+  // Một query duy nhất cho toàn bộ sản phẩm liên quan (trước đây là findOne/lần).
+  const productIds = [...new Set([...unique.values()].map((item) => item.productId))];
+  const products = await Product.find({ _id: { $in: productIds }, isDeleted: false })
+    .select('name variants')
+    .lean();
+  const productsById = new Map(
+    products.map((product) => [String(product._id), product]),
+  );
+
+  for (const item of unique.values()) {
+    const product = productsById.get(String(item.productId));
     if (!product || !Array.isArray(product.variants)) continue;
     const variant = product.variants.find((v) => String(v.sku) === String(item.variantSku));
     if (!variant) continue;

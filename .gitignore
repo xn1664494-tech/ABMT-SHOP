@@ -23,6 +23,8 @@ Thumbs.db
 ~$*
 
 # evidence logs are committed artifacts
+!docs/reports/artifacts/T1-2-3/connect-db.log
+!docs/reports/artifacts/postman/postman-test.log
 !docs/reports/artifacts/T7-2-1/terminal.log
 !docs/reports/artifacts/T7-4-3/terminal.log
 !docs/reports/artifacts/T8-2-2/terminal.log

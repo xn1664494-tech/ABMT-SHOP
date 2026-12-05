@@ -11,6 +11,7 @@ const {
   ADMIN_CANCEL_REASONS,
 } = require('../src/config/cancelReasons');
 const { cancelOrder } = require('../src/services/OrderCancellationService');
+const { transition } = require('../src/services/orderStatusService');
 const { restoreCancelledOrderStock } = require('../src/services/orderRestockService');
 const { restoreStock } = require('../src/services/ProductsServices');
 const { reconcileCancelledOrders } = require('../src/jobs/cancelOverdueOrders');
@@ -109,6 +110,7 @@ test('T6-2-1: owner huy pending - hoan kho roi moi gan marker', async () => {
   );
   assert.deepEqual(cas[1], { _id: orderId, status: 'pending', stockRestoredAt: null });
   assert.equal(cas[2].$set.stockRestoredAt, undefined);
+  assert.equal(cas[2].$set.stockRestorePending, true);
   assert.equal(cas[2].$push.statusHistory.status, 'cancelled');
 
   const restore = calls.find((call) => call[0] === 'restore');
@@ -126,6 +128,7 @@ test('T6-2-1: owner huy pending - hoan kho roi moi gan marker', async () => {
     (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
   );
   assert.equal(finalMarker[1].stockRestoreLines.$size, 1);
+  assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
 });
 
 test('T6-2-1: customer khong phai owner bi tu choi, khong ghi DB', async () => {
@@ -722,4 +725,181 @@ test('T6-2-2: reasonCode khong hop le bi tu choi', async () => {
       assert.match(error.message, /không hợp lệ/i);
     },
   );
+});
+
+test('T6-2-1: transition huy don tra ve stockRestoredAt sau khi hoan kho', async () => {
+  const calls = [];
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder()],
+      [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
+      [Product, 'updateOne', async () => ({ modifiedCount: 1, matchedCount: 1 })],
+      [Product, 'exists', async () => ({ _id: productIdA })],
+    ],
+    async () => {
+      const result = await transition(orderId, 'cancelled', {
+        actor: 'customer',
+        userId,
+        note: 'Không còn nhu cầu',
+        extra: { reasonCode: 'changed_mind' },
+      });
+
+      assert.equal(result.status, 'cancelled');
+      assert.ok(result.stockRestoredAt instanceof Date);
+      const cas = calls.find(
+        (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.status === 'cancelled',
+      );
+      assert.equal(cas[2].$set.stockRestorePending, true);
+      const finalMarker = calls.find(
+        (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+      );
+      assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
+      assert.ok(
+        calls.some(
+          (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+        ),
+      );
+    },
+  );
+});
+
+test('B#15: huy don roi chay job doi soat khong cong kho lan hai', async () => {
+  const restoreCalls = [];
+  const cancelledHolder = { order: null };
+
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder()],
+      [Order, 'findOneAndUpdate', orderUpdateMock([])],
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          restoreCalls.push(['restore', filter, update]);
+          return { modifiedCount: 1, matchedCount: 1 };
+        },
+      ],
+    ],
+    async () => {
+      cancelledHolder.order = await cancel({
+        note: 'Không còn nhu cầu',
+        reasonCode: 'changed_mind',
+      });
+    },
+  );
+
+  assert.ok(cancelledHolder.order.stockRestoredAt instanceof Date);
+  const afterCancel = restoreCalls.length;
+  assert.equal(afterCancel, 1);
+
+  const reconcileRestores = [];
+  await withPatches(
+    [
+      [
+        Order,
+        'find',
+        () => ({
+          limit: async (size) => {
+            assert.equal(size, 50);
+            return [cancelledHolder.order];
+          },
+        }),
+      ],
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          reconcileRestores.push([filter, update]);
+          return { modifiedCount: 1, matchedCount: 1 };
+        },
+      ],
+    ],
+    async () => {
+      const summary = await reconcileCancelledOrders();
+      assert.equal(summary.found, 1);
+      assert.equal(summary.skipped, 1);
+      assert.equal(summary.restored, 0);
+      assert.equal(summary.failed, 0);
+    },
+  );
+
+  assert.equal(reconcileRestores.length, 0);
+  assert.equal(restoreCalls.length, afterCancel);
+});
+
+test('B#15: marker ghi loi roi job doi soat retry khong cong kho lan hai', async () => {
+  const cancelledOrder = makeOrder({ status: 'cancelled', stockRestorePending: true });
+  const firstCalls = [];
+
+  await withPatches(
+    [
+      [Order, 'findOneAndUpdate', orderUpdateMock(firstCalls, { failAddToSetOnce: true })],
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          firstCalls.push(['restore', filter, update]);
+          return { modifiedCount: 1, matchedCount: 1 };
+        },
+      ],
+      [console, 'error', () => {}],
+    ],
+    async () => {
+      const error = await restoreCancelledOrderStock(cancelledOrder).catch((err) => err);
+      assert.equal(error.code, 'ORDER_RESTOCK_FAILED');
+    },
+  );
+
+  assert.equal(firstCalls.filter((call) => call[0] === 'restore').length, 1);
+
+  const retryCalls = [];
+  await withPatches(
+    [
+      [
+        Order,
+        'find',
+        () => ({
+          limit: async (size) => {
+            assert.equal(size, 50);
+            return [cancelledOrder];
+          },
+        }),
+      ],
+      [Order, 'findOneAndUpdate', orderUpdateMock(retryCalls)],
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          retryCalls.push(['restore', filter, update]);
+          return { modifiedCount: 0, matchedCount: 0 };
+        },
+      ],
+      [
+        Product,
+        'exists',
+        async (filter) => {
+          retryCalls.push(['exists', filter]);
+          return { _id: productIdA };
+        },
+      ],
+    ],
+    async () => {
+      const summary = await reconcileCancelledOrders();
+      assert.equal(summary.found, 1);
+      assert.equal(summary.restored, 1);
+      assert.equal(summary.failed, 0);
+    },
+  );
+
+  const retryRestores = retryCalls.filter((call) => call[0] === 'restore');
+  assert.equal(retryRestores.length, 1);
+  assert.ok(retryRestores[0][1].restockMarkers.$ne);
+  assert.ok(retryRestores[0][2].$inc['variants.$.stock'] > 0);
+  const finalMarker = retryCalls.find(
+    (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+  );
+  assert.equal(finalMarker[2].$unset.stockRestorePending, 1);
+  const existsCall = retryCalls.find((call) => call[0] === 'exists');
+  assert.ok(existsCall);
+  assert.equal(existsCall[1].restockMarkers, retryRestores[0][1].restockMarkers.$ne);
 });

@@ -11,6 +11,7 @@ const Cart = require('../src/model/Cart');
 const ErrorResponse = require('../src/utils/appError');
 const { createOrder } = require('../src/services/CheckoutService');
 const { decrementStock } = require('../src/services/ProductsServices');
+const notificationService = require('../src/services/notificationService');
 
 const productId = new mongoose.Types.ObjectId();
 const userId = new mongoose.Types.ObjectId();
@@ -356,8 +357,8 @@ test('checkout: qty không hợp lệ bị chặn trước khi trừ kho', async
   assert.equal(error.statusCode, 400);
 });
 
-const findOneReturning = (doc) => ({
-  select: () => ({ lean: async () => doc }),
+const findReturning = (docs) => ({
+  select: () => ({ lean: async () => docs }),
 });
 
 test('low-stock: nhiều dòng cùng product cùng SKU dùng tồn sau khi trừ', async () => {
@@ -376,18 +377,20 @@ test('low-stock: nhiều dòng cùng product cùng SKU dùng tồn sau khi trừ
       ],
       [
         Product,
-        'findOne',
+        'find',
         () =>
-          findOneReturning({
-            _id: productId,
-            name: 'Ao Thun Basic',
-            variants: [{ sku: 'SP-AO-001-M-DEN', stock }],
-          }),
+          findReturning([
+            {
+              _id: productId,
+              name: 'Ao Thun Basic',
+              variants: [{ sku: 'SP-AO-001-M-DEN', stock }],
+            },
+          ]),
       ],
       [
-        global,
-        'notificationService',
-        { notifyStaff: async (payload) => notifications.push(payload) },
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
       ],
     ],
     async () => {
@@ -420,21 +423,23 @@ test('low-stock: nhiều dòng cùng product khác SKU so ngưỡng trên tồn 
       ],
       [
         Product,
-        'findOne',
+        'find',
         () =>
-          findOneReturning({
-            _id: productId,
-            name: 'Ao Thun Basic',
-            variants: [
-              { sku: 'SP-AO-001-M-DEN', stock: stocks['SP-AO-001-M-DEN'] },
-              { sku: 'SP-AO-001-M-XANH', stock: stocks['SP-AO-001-M-XANH'] },
-            ],
-          }),
+          findReturning([
+            {
+              _id: productId,
+              name: 'Ao Thun Basic',
+              variants: [
+                { sku: 'SP-AO-001-M-DEN', stock: stocks['SP-AO-001-M-DEN'] },
+                { sku: 'SP-AO-001-M-XANH', stock: stocks['SP-AO-001-M-XANH'] },
+              ],
+            },
+          ]),
       ],
       [
-        global,
-        'notificationService',
-        { notifyStaff: async (payload) => notifications.push(payload) },
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
       ],
     ],
     async () => {
@@ -467,20 +472,23 @@ test('low-stock: ngưỡng biên 5 báo sắp hết, 6 thì không báo', async 
       [Product, 'updateOne', async () => ({ modifiedCount: 1 })],
       [
         Product,
-        'findOne',
+        'find',
         (filter) => {
-          const id = String(filter._id);
-          return findOneReturning({
-            _id: filter._id,
-            name: 'San pham ' + id,
-            variants: [{ sku: 'SKU-' + id, stock: stocks[id] }],
+          const docs = filter._id.$in.map((id) => {
+            const key = String(id);
+            return {
+              _id: id,
+              name: 'San pham ' + key,
+              variants: [{ sku: 'SKU-' + key, stock: stocks[key] }],
+            };
           });
+          return findReturning(docs);
         },
       ],
       [
-        global,
-        'notificationService',
-        { notifyStaff: async (payload) => notifications.push(payload) },
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
       ],
     ],
     async () => {

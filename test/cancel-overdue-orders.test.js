@@ -152,6 +152,9 @@ const makeOrderStore = () => {
 
       const current = state.orders[index];
       const next = { ...current, ...(update.$set || {}) };
+      for (const key of Object.keys(update.$unset || {})) {
+        delete next[key];
+      }
       for (const [key, value] of Object.entries(update.$push || {})) {
         next[key] = [...(Array.isArray(current[key]) ? current[key] : []), value];
       }
@@ -227,6 +230,7 @@ const {
 const {
   cancelOverdueOrders,
   overdueFilter,
+  reconcileCancelledOrders,
 } = require('../src/jobs/cancelOverdueOrders');
 const { createOrder } = require('../src/services/CheckoutService');
 const {
@@ -349,6 +353,7 @@ test('PR5: order qua han unpaid bi huy va hoan kho dung 1 lan', async () => {
   assert.ok(summary.reconciled);
   assert.equal(orders.state.orders[0].status, 'cancelled');
   assert.ok(orders.state.orders[0].stockRestoredAt instanceof Date);
+  assert.equal(orders.state.orders[0].stockRestorePending, undefined);
   assert.equal(products.state.calls.length, 1);
   assert.equal(products.state.calls[0].update.$inc['variants.$.stock'], 2);
 
@@ -357,6 +362,7 @@ test('PR5: order qua han unpaid bi huy va hoan kho dung 1 lan', async () => {
   assert.equal(cas.filter.status, 'pending');
   assert.equal(cas.filter.paymentStatus, 'unpaid');
   assert.equal(cas.filter.stockRestoredAt, null);
+  assert.equal(cas.update.$set.stockRestorePending, true);
   assert.equal(cas.update.$push.statusHistory.actorRole, 'system');
   assert.equal(cas.update.$push.statusHistory.note, 'Huy don qua han');
 });
@@ -444,6 +450,114 @@ test('PR5: chay job 2 lan khong double-restock', async () => {
   assert.equal(products.state.calls.length, 1);
   const cancelAttempts = orders.state.calls.cas.filter((c) => c.update && c.update.$push && c.update.$push.statusHistory);
   assert.equal(cancelAttempts.length, 1);
+});
+
+test('PR5: reconcile chi chon don cancelled co co stockRestorePending', async () => {
+  const legacy = makeOrder({
+    status: 'cancelled',
+    stockRestorePending: undefined,
+    stockRestoredAt: null,
+  });
+  const flagged = makeOrder({
+    status: 'cancelled',
+    stockRestorePending: true,
+    stockRestoredAt: null,
+  });
+  orders.state.orders.push(legacy, flagged);
+
+  const summary = await reconcileCancelledOrders();
+
+  assert.equal(summary.found, 1);
+  assert.equal(summary.restored, 1);
+  assert.equal(products.state.calls.length, 1);
+  assert.equal(orders.state.orders[0].stockRestoredAt, null);
+  assert.equal(orders.state.orders[0].stockRestorePending, undefined);
+  assert.ok(orders.state.orders[1].stockRestoredAt instanceof Date);
+  assert.equal(orders.state.orders[1].stockRestorePending, undefined);
+});
+
+test('PR5: don completed co returnRequest cancelled khong bi reconcile chon', async () => {
+  const returned = makeOrder({
+    status: 'completed',
+    stockRestorePending: true,
+    stockRestoredAt: null,
+    returnRequest: { status: 'cancelled' },
+  });
+  orders.state.orders.push(returned);
+
+  const summary = await reconcileCancelledOrders();
+
+  assert.equal(summary.found, 0);
+  assert.equal(products.state.calls.length, 0);
+  assert.equal(returned.stockRestoredAt, null);
+});
+
+test('PR5: reconcile hoan kho xong tat co va chay lai khong cong them', async () => {
+  orders.state.orders.push(
+    makeOrder({
+      status: 'cancelled',
+      stockRestorePending: true,
+      stockRestoredAt: null,
+    })
+  );
+
+  const first = await reconcileCancelledOrders();
+  assert.equal(first.restored, 1);
+  assert.equal(products.state.calls.length, 1);
+  assert.equal(orders.state.orders[0].stockRestorePending, undefined);
+  assert.ok(orders.state.orders[0].stockRestoredAt instanceof Date);
+
+  const second = await reconcileCancelledOrders();
+  assert.equal(second.found, 0);
+  assert.equal(second.restored, 0);
+  assert.equal(products.state.calls.length, 1);
+});
+
+test('PR5: marker loi giu co de retry khong cong kho lan hai', async () => {
+  orders.state.orders.push(
+    makeOrder({
+      status: 'cancelled',
+      stockRestorePending: true,
+      stockRestoredAt: null,
+    })
+  );
+  const original = orders.model.findOneAndUpdate;
+  let markerAttempts = 0;
+
+  await withPatches(
+    [
+      [
+        orders.model,
+        'findOneAndUpdate',
+        async (filter, update, options) => {
+          if (update.$set && update.$set.stockRestoredAt) {
+            markerAttempts += 1;
+            if (markerAttempts === 1) throw new Error('marker down');
+          }
+          return original.call(orders.model, filter, update, options);
+        },
+      ],
+    ],
+    async () => {
+      const first = await silent(() => reconcileCancelledOrders());
+      assert.equal(first.found, 1);
+      assert.equal(first.restored, 0);
+      assert.equal(first.failed, 1);
+    }
+  );
+
+  assert.equal(products.state.calls.length, 1);
+  assert.equal(orders.state.orders[0].stockRestorePending, true);
+  assert.equal(orders.state.orders[0].stockRestoredAt, null);
+  assert.equal(orders.state.orders[0].stockRestoreLines.length, 1);
+
+  const retry = await reconcileCancelledOrders();
+  assert.equal(retry.found, 1);
+  assert.equal(retry.restored, 1);
+  assert.equal(retry.failed, 0);
+  assert.equal(products.state.calls.length, 1);
+  assert.equal(orders.state.orders[0].stockRestorePending, undefined);
+  assert.ok(orders.state.orders[0].stockRestoredAt instanceof Date);
 });
 
 test('PR5: hai worker cung thay mot order thi chi 1 thang CAS', async () => {
@@ -642,12 +756,32 @@ test('PR5: runner dry-run chi dem, khong goi execute', async () => {
   assert.match(lines[0], /daHuy=0/);
 });
 
+test('PR5: runner mac dinh dry-run, khong goi execute', async () => {
+  let executeCalls = 0;
+  const lines = [];
+
+  const summary = await runCli({
+    argv: [],
+    find: async () => [makeOrder()],
+    execute: async () => {
+      executeCalls += 1;
+      throw new Error('khong duoc goi');
+    },
+    now: NOW,
+    log: (line) => lines.push(line),
+  });
+
+  assert.deepEqual(summary, { found: 1, cancelled: 0, skipped: 0, failed: 0, errors: [] });
+  assert.equal(executeCalls, 0);
+  assert.match(lines[0], /DRY-RUN/);
+});
+
 test('PR5: runner apply chay that va in cac so', async () => {
   const lines = [];
   let received = null;
 
   const summary = await runCli({
-    argv: ['--batch=3'],
+    argv: ['--apply', '--batch=3'],
     find: async () => {
       throw new Error('khong duoc goi');
     },
@@ -667,9 +801,13 @@ test('PR5: runner apply chay that va in cac so', async () => {
 });
 
 test('PR5: parse args cua runner va migration', () => {
-  assert.deepEqual(parseJobArgs([]), { dryRun: false, batchSize: 100 });
+  assert.deepEqual(parseJobArgs([]), { dryRun: true, batchSize: 100 });
   assert.deepEqual(parseJobArgs(['--dry-run', '--batch=25']), {
     dryRun: true,
+    batchSize: 25,
+  });
+  assert.deepEqual(parseJobArgs(['--apply', '--batch=25']), {
+    dryRun: false,
     batchSize: 25,
   });
   assert.deepEqual(parseMigrationArgs([]), { apply: false });

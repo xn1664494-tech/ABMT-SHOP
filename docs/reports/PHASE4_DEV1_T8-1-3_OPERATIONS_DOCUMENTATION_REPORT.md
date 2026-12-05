@@ -101,7 +101,7 @@ Dữ liệu được đối chiếu trực tiếp từ: `.env.example`, `README.
 | Việc | Lý do chưa làm |
 |---|---|
 | Chạy `node scripts/migrate-order-expires-at.js --apply` | Cần Lead phê duyệt + backup + dry-run (handoff §2) |
-| Bật cron cho `scripts/run-overdue-orders.js` | Cần quyết định hạ tầng; T8-1-3 không thêm cron |
+| Bật cron cho `scripts/run-overdue-orders.js --apply` | Cần quyết định hạ tầng; T8-1-3 không thêm cron |
 | Rate-limit store dùng chung (Redis/Mongo) | Cần phê duyệt dependency mới; giữ `MemoryStore` + cảnh báo đã ghi runbook §7.11 |
 | Outbox/retry audit, SMS provider thật | Backlog riêng; runbook đã nêu rủi ro (§7.7–7.8) |
 
