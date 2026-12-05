@@ -45,7 +45,7 @@ npm start  →  src/server.js
 - `app.js` cài audit-log publisher khi `NODE_ENV !== 'test'`; khi chạy test thì không cài.
 - `autoIndex: process.env.NODE_ENV !== 'production'` (`src/config/db.js:11`). **Production KHÔNG tự tạo index** — xem lỗi hay gặp ở §7.6.
 - `TRUST_PROXY` chỉ được áp dụng khi khai báo rõ; mặc định không bật để tránh tin `X-Forwarded-For` giả mạo (`src/app.js:31-43`).
-- **Chưa có endpoint `/health`**. Dùng các smoke check ở §6 thay vì đợi health route.
+- Endpoint `/health` trả `200 {"status":"ok"}` (`src/app.js:87`), dùng được cho monitor/smoke check; vẫn nên chạy thêm các smoke check ở §6.
 - Job tự hoàn tất đơn `delivered` sau `AUTO_COMPLETE_DAYS` chạy ngay trong process web (`src/jobs/autoCompleteOrders.js`); không phải cron riêng. Job hủy đơn quá hạn là script CLI riêng, **không** tự chạy lúc khởi động.
 
 ---
@@ -180,17 +180,20 @@ Xem §6. Chỉ chuyển trạng thái "deploy thành công" khi cả 3 check PAS
 Thay `$BASE` bằng origin thực tế (`http://localhost:3000` khi local). Không dán token/secret vào lệnh.
 
 ```bash
-# 1) Trang chủ EJS render được
+# 1) Health check (monitor/uptime)
+curl -s -o /dev/null -w '%{http_code}\n' "$BASE/health"           # kỳ vọng 200
+
+# 2) Trang chủ EJS render được
 curl -s -o /dev/null -w '%{http_code}\n' "$BASE/"                 # kỳ vọng 200
 
-# 2) API công khai trả JSON có phân trang
+# 3) API công khai trả JSON có phân trang
 curl -s -o /dev/null -w '%{http_code}\n' "$BASE/api/products"     # kỳ vọng 200
 
-# 3) Endpoint cấp CSRF token (cookie + JSON)
+# 4) Endpoint cấp CSRF token (cookie + JSON)
 curl -s -o /dev/null -w '%{http_code}\n' "$BASE/api/auth/csrf"    # kỳ vọng 200
 ```
 
-Log khởi động phải có dòng `MongoDB Connected: <host>`. Thiếu dòng này hoặc process exit → xem §7.1. Với môi trường production, kiểm tra thêm `Set-Cookie` có `Secure` và `req.ip` đúng sau proxy (§7.3). Không có endpoint `/health` nên không dùng path đó cho monitor.
+Log khởi động phải có dòng `MongoDB Connected: <host>`. Thiếu dòng này hoặc process exit → xem §7.1. Với môi trường production, kiểm tra thêm `Set-Cookie` có `Secure` và `req.ip` đúng sau proxy (§7.3). Endpoint `/health` trả `200 {"status":"ok"}` — dùng được cho monitor.
 
 ---
 
