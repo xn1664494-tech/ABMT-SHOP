@@ -1,5 +1,4 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -23,6 +22,7 @@ const {
 } = require('../services/ReturnService');
 const { createOrder } = require('../services/CheckoutService');
 const { ORDER_SUMMARY_FIELDS } = require('../utils/orderFields');
+const { isValidObjectId, buildPagination } = require('../utils/requestValidation');
 const { transition } = require('../services/orderStatusService');
 const {
   AUDIT_ACTIONS,
@@ -32,8 +32,6 @@ const {
 } = require('../services/auditEvent');
 
 const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted isActive';
-
-const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 const findOrderByIdOrCode = async (value) => {
   const key = String(value || '').trim();
