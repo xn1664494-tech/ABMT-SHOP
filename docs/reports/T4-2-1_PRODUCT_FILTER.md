@@ -11,7 +11,7 @@
 
 | Query | Kiểu | Quy tắc | Lỗi |
 |---|---|---|---|
-| `category` | ObjectId 24 hex **hoặc** slug | Slug được service tra sang `_id` (`isDeleted: false`); slug không tồn tại → danh sách rỗng | ObjectId không hợp lệ khi gọi trực tiếp `buildFilter` → 400 `category` |
+| `category` | ObjectId 24 hex **hoặc** slug | Slug được service tra sang danh sách `_id` của danh mục và **toàn bộ danh mục con** (`isDeleted: false`); slug không tồn tại → danh sách rỗng | ObjectId không hợp lệ khi gọi trực tiếp `buildFilter` → 400 `category` |
 | `minPrice` | số nguyên ≥ 0 | `basePrice.$gte` | 400 `minPrice` |
 | `maxPrice` | số nguyên ≥ 0 | `basePrice.$lte` | 400 `maxPrice` |
 | `minPrice` + `maxPrice` | — | `minPrice <= maxPrice` | 400 `minPrice` |

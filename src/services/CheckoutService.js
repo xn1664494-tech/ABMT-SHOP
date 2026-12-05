@@ -65,7 +65,7 @@ async function createOrder({ userId, orderPayload, selectedItemId }) {
         link: '/admin/orders/' + encodeURIComponent(order.code || String(order._id)),
         data: { orderCode: order.code || '' },
       });
-    } catch (e) { console.warn('[notification] new order hook failed', e && e.message); }
+    } catch (e) { console.warn('[notification] new order hook failed:', (e && e.name) || 'Error'); }
     return order;
   } catch (error) {
     shouldCompensate = true;
@@ -85,7 +85,7 @@ async function createOrder({ userId, orderPayload, selectedItemId }) {
         }
       } catch (cleanupError) {
         console.error(
-          `[checkout] compensation that bai don=${order ? String(order._id) : 'none'}`,
+          `[checkout] compensation that bai don=${order ? String(order._id) : 'none'} loi=${(cleanupError && cleanupError.name) || 'Error'}`,
         );
       }
     }

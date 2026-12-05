@@ -293,4 +293,6 @@ test('T7-2-2: notify low-stock doc nhieu san pham bang 1 query, dedupe dong trun
   assert.equal(notifications.length, 5);
   assert.equal(new Set(notifications.map((n) => n.data.sku)).size, 5);
   assert.ok(notifications.every((n) => n.type === 'stock_low'));
+  // Ton kho giam xuong <= 5 (nguong canh bao): canh bao thuc su duoc goi voi stock hien tai.
+  assert.ok(notifications.every((n) => n.data.stock <= 5));
 });

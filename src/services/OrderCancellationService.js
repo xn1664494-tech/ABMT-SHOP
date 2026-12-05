@@ -37,6 +37,10 @@ const canCancelOrder = ({ actorRole, isOwner, from }) => {
   try {
     return canActorCancel({ actorRole, isOwner, from });
   } catch (error) {
+    // Lỗi nghiệp vụ (ErrorResponse) là luồng từ chối bình thường; chỉ log lỗi bất ngờ.
+    if (!(error instanceof ErrorResponse)) {
+      console.warn('[order-cancel] canActorCancel loi khong mong doi:', (error && error.name) || 'Error');
+    }
     return false;
   }
 };

@@ -1,0 +1,6 @@
+◇ injected env (17) from .env
+T1-2-3: kiem tra ket noi MongoDB (database="abmt_shop_test").
+MongoDB Connected: [REDACTED_HOST]
+PASS: ket noi thanh cong. readyState=1.
+MongoDB disconnected
+PASS: da ngat ket noi sach.

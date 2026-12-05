@@ -18,6 +18,13 @@ const request = require('supertest');
 const app = require('../src/app');
 const { authorize } = require('../src/middleware/authenticate');
 const requireAdmin = require('../src/middleware/requireAdmin');
+const {
+  getDefaultRoleSections,
+  setRoleSectionsCache,
+} = require('../src/config/permissions');
+
+// Nạp sẵn cache quyền mặc định để requireSection không truy vấn DB trong test HTTP.
+setRoleSectionsCache(getDefaultRoleSections());
 
 const PASSWORD = 'Secret123';
 
@@ -203,6 +210,25 @@ test('T4-4-3: requireAdmin chan customer va cho phep admin', async () => {
     .set('x-test-role', 'admin');
   assert.equal(allowed.status, 200);
   assert.equal(allowed.body.success, true);
+});
+
+test('T6-2-2: /api/admin/dashboard yeu cau dang nhap (401)', async () => {
+  const res = await request(app).get('/api/admin/dashboard');
+
+  assert.equal(res.status, 401);
+  assert.equal(res.body.success, false);
+});
+
+test('T6-2-2: /api/admin/dashboard chan customer (403)', async () => {
+  const { customer } = await seedUsers();
+  const token = signTestToken({ sub: customer._id, role: 'customer', ver: 0 });
+
+  const res = await request(app)
+    .get('/api/admin/dashboard')
+    .set('Cookie', `accessToken=${token}`);
+
+  assert.equal(res.status, 403);
+  assert.equal(res.body.success, false);
 });
 
 test('T4-1-1: /me tra thong tin user hien tai, khong lo password', async () => {

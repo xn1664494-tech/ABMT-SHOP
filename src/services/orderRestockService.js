@@ -70,6 +70,7 @@ const restoreCancelledOrderStock = async (order) => {
         { new: true },
       );
     } catch (error) {
+      console.warn('[order-restock] hoan kho mot dong that bai:', (error && error.name) || 'Error');
       failures.push({
         key: line.key,
         reason: 'error',
