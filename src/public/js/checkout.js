@@ -15,6 +15,38 @@
   var submitting = false;
   var autocompleteReady = false;
 
+  var requirePhoneVerified = document.body && document.body.getAttribute('data-require-phone-verified') === 'true';
+  var phoneVerified = document.body && document.body.getAttribute('data-phone-verified') === 'true';
+  var pendingOrder = false;
+  var phoneBanner = document.getElementById('phoneVerifyBanner');
+  var phoneModalApi = window.ABMT && window.ABMT.phoneVerify ? window.ABMT.phoneVerify : window.ABMTPhoneVerify;
+
+  function isPhoneNotVerifiedError(error) {
+    if (!error) return false;
+    var code = error.code || (error.data && error.data.code) || '';
+    if (code === 'PHONE_NOT_VERIFIED') return true;
+    var message = String(error.message || '');
+    return /chưa xác minh số điện thoại|chua xac minh so dien thoai/i.test(message);
+  }
+
+  function recipientPhone() {
+    return textValue('co-phone');
+  }
+
+  function openPhoneModal() {
+    if (!phoneModalApi || typeof phoneModalApi.open !== 'function') return;
+    phoneModalApi.open({ phone: recipientPhone() });
+  }
+
+  function handleUnauthorized(error) {
+    if (error && (error.status === 401 || error.code === 401)) {
+      var next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.replace('/login?next=' + next);
+      return true;
+    }
+    return false;
+  }
+
   function getAddressRadios() {
     return aList.querySelectorAll('input[name="addressId"]');
   }
@@ -45,6 +77,7 @@
     var useNew = isNewAddress(selected);
     if (addressForm) addressForm.hidden = !useNew;
     if (useNew) ensureAutocomplete();
+    updateRecipientPreview();
   }
 
   function updateNoteCount() {
@@ -59,7 +92,47 @@
     if (!payInfo) return;
     var info = checked && checked.dataset ? checked.dataset.info : '';
     payInfo.textContent = info || '';
+    payInfo.style.whiteSpace = 'pre-line';
     payInfo.hidden = !info;
+  }
+
+  function textValue(id) {
+    var el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  }
+
+  function updateRecipientPreview() {
+    var empty = document.getElementById('shipPreviewEmpty');
+    var list = document.getElementById('shipPreviewList');
+    var nameEl = document.getElementById('shipPreviewName');
+    var phoneEl = document.getElementById('shipPreviewPhone');
+    var addrEl = document.getElementById('shipPreviewAddr');
+    if (!empty || !list) return;
+
+    var selected = getSelectedAddress();
+    var name = '';
+    var phone = '';
+    var address = '';
+
+    if (isNewAddress(selected)) {
+      name = textValue('co-name');
+      phone = textValue('co-phone');
+      var ward = addressForm ? (addressForm.querySelector('[name="ward"]') || {}).value || '' : '';
+      var province = addressForm ? (addressForm.querySelector('[name="province"]') || {}).value || '' : '';
+      var street = textValue('co-street');
+      address = [street, ward, province].filter(function (v) { return String(v || '').trim(); }).join(', ');
+    } else if (selected) {
+      name = selected.dataset.recipient || '';
+      phone = selected.dataset.phone || '';
+      address = selected.dataset.address || '';
+    }
+
+    var hasAny = !!(name || phone || address);
+    empty.hidden = hasAny;
+    list.hidden = !hasAny;
+    if (nameEl) nameEl.textContent = name || '—';
+    if (phoneEl) phoneEl.textContent = phone || '—';
+    if (addrEl) addrEl.textContent = address || '—';
   }
 
   function getPaymentMethod() {
@@ -100,6 +173,12 @@
   }
 
   function redirectAfterSuccess(response) {
+    var checkoutForm = document.getElementById('checkoutForm');
+    if (checkoutForm) {
+      var event = document.createEvent('Event');
+      event.initEvent('checkout:success', true, true);
+      checkoutForm.dispatchEvent(event);
+    }
     var data = response && response.data ? response.data : response || {};
     if (window.ABMT && window.ABMT.toast) {
       window.ABMT.toast.success('Đặt hàng thành công.');
@@ -114,9 +193,57 @@
     }, 450);
   }
 
+  function sendOrder(payload, button) {
+    if (submitting) return;
+    submitting = true;
+
+    var request = function () {
+      return window.ABMT.api.post('/api/orders', payload);
+    };
+    var action = button && window.ABMT.loading
+      ? window.ABMT.loading.wrap(button, request)
+      : request();
+
+    Promise.resolve(action)
+      .then(function (response) {
+        redirectAfterSuccess(response);
+      })
+      .catch(function (error) {
+        submitting = false;
+        if (isPhoneNotVerifiedError(error)) {
+          phoneVerified = false;
+          showBanner();
+          pendingOrder = true;
+          openPhoneModal();
+          return;
+        }
+        if (handleUnauthorized(error)) return;
+        if (window.ABMT && window.ABMT.toast) {
+          window.ABMT.toast.fromError(error);
+        }
+      });
+  }
+
+  function showBanner() {
+    if (phoneBanner && requirePhoneVerified && !phoneVerified) phoneBanner.hidden = false;
+  }
+
+  function hideBanner() {
+    if (phoneBanner) phoneBanner.hidden = true;
+  }
+
   function handleSubmit(event) {
     if (event) event.preventDefault();
     if (submitting) return;
+
+    var agree = document.getElementById('agreePolicy');
+    var agreeErr = document.getElementById('agreePolicyError');
+    if (agree && !agree.checked) {
+      if (agreeErr) agreeErr.textContent = 'Vui lòng đồng ý với chính sách mua bán để tiếp tục.';
+      if (agree.focus) agree.focus();
+      return;
+    }
+    if (agreeErr) agreeErr.textContent = '';
 
     var payload;
     try {
@@ -139,31 +266,39 @@
       document.getElementById('placeOrder') ||
       (checkoutForm ? checkoutForm.querySelector('[type="submit"]') : null);
 
-    submitting = true;
+    if (requirePhoneVerified && !phoneVerified) {
+      pendingOrder = true;
+      openPhoneModal();
+      return;
+    }
 
-    var request = function () {
-      return window.ABMT.api.post('/api/orders', payload);
-    };
-    var action = button && window.ABMT.loading
-      ? window.ABMT.loading.wrap(button, request)
-      : request();
+    sendOrder(payload, button);
+  }
 
-    Promise.resolve(action)
-      .then(function (response) {
-        redirectAfterSuccess(response);
-      })
-      .catch(function (error) {
-        submitting = false;
-        if (error && error.code === "PHONE_NOT_VERIFIED") {
-          if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.error("Ban can xac minh so dien thoai truoc khi dat hang.");
-          }
-          return;
-        }
+  function onPhoneVerified(event) {
+    var detail = (event && event.detail) || {};
+    phoneVerified = detail.phoneVerified !== false;
+    hideBanner();
+    if (pendingOrder) {
+      // Người dùng đã bấm "Đặt hàng" trước đó: tiếp tục đúng một lần với form hiện tại.
+      pendingOrder = false;
+      var payload;
+      try {
+        payload = buildPayload();
+      } catch (error) {
         if (window.ABMT && window.ABMT.toast) {
-          window.ABMT.toast.fromError(error);
+          window.ABMT.toast.error(error && error.message && error.message !== '__validation__'
+            ? error.message
+            : 'Vui lòng kiểm tra lại địa chỉ giao hàng.');
         }
-      });
+        return;
+      }
+      sendOrder(payload, document.getElementById('placeOrder'));
+      return;
+    }
+    if (window.ABMT && window.ABMT.toast) {
+      window.ABMT.toast.success('Đã xác minh, bạn có thể đặt hàng.');
+    }
   }
 
   aList.addEventListener('change', function (event) {
@@ -187,10 +322,40 @@
     addressForm.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') event.preventDefault();
     });
+    addressForm.addEventListener('input', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('change', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('address:selected', function () {
+      updateRecipientPreview();
+    });
+    addressForm.addEventListener('address:changed', function () {
+      updateRecipientPreview();
+    });
   }
 
   if (checkoutForm) {
     checkoutForm.addEventListener('submit', handleSubmit);
+  }
+
+  window.addEventListener('abmt:phone-verified', onPhoneVerified);
+
+  var bannerOpen = document.querySelector('[data-phone-banner-open]');
+  if (bannerOpen) {
+    bannerOpen.addEventListener('click', function (e) {
+      e.preventDefault();
+      openPhoneModal();
+    });
+  }
+
+  var agreePolicy = document.getElementById('agreePolicy');
+  if (agreePolicy) {
+    agreePolicy.addEventListener('change', function () {
+      var agreeErr = document.getElementById('agreePolicyError');
+      if (agreePolicy.checked && agreeErr) agreeErr.textContent = '';
+    });
   }
 
   syncAddressMode();

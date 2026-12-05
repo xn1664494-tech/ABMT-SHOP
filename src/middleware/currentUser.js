@@ -1,5 +1,6 @@
 const User = require('../model/User');
 const { verifyToken } = require('../services/tokenService');
+const { STAFF_ROLES } = require('../config/permissions');
 
 /**
  * Middleware nhẹ: gán res.locals.currentUser cho các view trang (không chặn, không lỗi).
@@ -7,6 +8,10 @@ const { verifyToken } = require('../services/tokenService');
  * - Không có / token sai / hết hạn: res.locals.currentUser = null
  */
 function currentUser(req, res, next) {
+  // Dùng cho header: biết đường dẫn hiện tại và nhóm role nhân sự (STAFF_ROLES).
+  res.locals.currentPath = req.originalUrl || '/';
+  res.locals.staffRoles = STAFF_ROLES;
+
   try {
     const token = req.cookies ? req.cookies.accessToken : undefined;
     if (!token) {
@@ -29,7 +34,7 @@ function currentUser(req, res, next) {
 
     // Lấy tên từ DB (như authenticate làm) nhưng không ném lỗi nếu thất bại
     User.findById(payload.sub)
-      .select('name role isDeleted status')
+      .select('name email role isDeleted status')
       .lean()
       .then((user) => {
         if (!user || user.isDeleted || user.status !== 'active') {
@@ -38,6 +43,7 @@ function currentUser(req, res, next) {
           res.locals.currentUser = {
             id: String(user._id || user.id),
             name: user.name || '',
+            email: user.email || '',
             role: user.role,
           };
         }

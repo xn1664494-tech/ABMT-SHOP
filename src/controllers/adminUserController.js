@@ -3,39 +3,99 @@ const sendResponse = require('../utils/sendResponse');
 const adminUserService = require('../services/adminUserService');
 
 const AdminUserController = {
-  /**
-   * GET /api/admin/users
-   */
   list: asyncHandler(async (req, res) => {
-    const data = await adminUserService.listUsers(
-      req.validatedQuery || req.query,
-    );
-    return sendResponse(
-      res,
-      200,
-      true,
-      'Lay danh sach nguoi dung thanh cong',
-      data,
-    );
+    const data = await adminUserService.listUsers(req.validatedQuery || req.query);
+    return sendResponse(res, 200, true, 'Lay danh sach nguoi dung thanh cong', data);
   }),
 
-  /**
-   * PATCH /api/admin/users/:userId/role
-   */
+  counts: asyncHandler(async (req, res) => {
+    const data = await adminUserService.getUserCounts();
+    return sendResponse(res, 200, true, 'Lay so luong tai khoan thanh cong', data);
+  }),
+
+  detail: asyncHandler(async (req, res) => {
+    const reveal = String(req.query.reveal || '') === '1' || String(req.query.reveal || '') === 'true';
+    const data = await adminUserService.getUserDetail({
+      targetUserId: req.params.userId,
+      actor: req.user,
+      reveal,
+    });
+    return sendResponse(res, 200, true, 'Lay chi tiet tai khoan thanh cong', data);
+  }),
+
+  summary: asyncHandler(async (req, res) => {
+    const data = await adminUserService.getUserSummary(req.params.userId);
+    return sendResponse(res, 200, true, 'Lay thong ke tai khoan thanh cong', data);
+  }),
+
+  create: asyncHandler(async (req, res) => {
+    const data = await adminUserService.createUser({
+      ...req.body,
+      actor: req.user,
+    });
+    return sendResponse(res, 201, true, 'Tao tai khoan thanh cong', data);
+  }),
+
+  update: asyncHandler(async (req, res) => {
+    const data = await adminUserService.updateUser({
+      targetUserId: req.params.userId,
+      payload: req.body,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Cap nhat tai khoan thanh cong', data);
+  }),
+
+  softDelete: asyncHandler(async (req, res) => {
+    const data = await adminUserService.softDeleteUser({
+      targetUserId: req.params.userId,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Xoa tai khoan thanh cong', data);
+  }),
+
+  restore: asyncHandler(async (req, res) => {
+    const data = await adminUserService.restoreUser({
+      targetUserId: req.params.userId,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Khoi phuc tai khoan thanh cong', data);
+  }),
+
+  resetPassword: asyncHandler(async (req, res) => {
+    const data = await adminUserService.resetUserPassword({
+      targetUserId: req.params.userId,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Dat lai mat khau thanh cong', data);
+  }),
+
   updateRole: asyncHandler(async (req, res) => {
     const data = await adminUserService.updateUserRole({
       targetUserId: req.params.userId,
       role: req.body.role,
       actor: req.user,
     });
+    return sendResponse(res, 200, true, 'Cap nhat vai tro nguoi dung thanh cong', data);
+  }),
 
-    return sendResponse(
-      res,
-      200,
-      true,
-      'Cap nhat vai tro nguoi dung thanh cong',
-      data,
-    );
+  updateStatus: asyncHandler(async (req, res) => {
+    const data = await adminUserService.setStatus({
+      targetUserId: req.params.userId,
+      status: req.body.status,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Cap nhat trang thai nguoi dung thanh cong', data);
+  }),
+
+  createStaff: asyncHandler(async (req, res) => {
+    const data = await adminUserService.createStaff({
+      name: req.body.name,
+      email: req.body.email,
+      role: req.body.role,
+      password: req.body.password,
+      actor: req.user,
+    });
+    return sendResponse(res, 201, true, 'Them nhan su thanh cong', data);
   }),
 };
 

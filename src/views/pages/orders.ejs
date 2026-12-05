@@ -14,7 +14,16 @@
     .orders-code { color: var(--ink-strong); font-weight: 600; text-decoration: none; }
     .orders-code:hover { text-decoration: underline; }
     .orders-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .orders-return-note { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .orders-return-note.is-pending { color: #9A6715; }
     @media (max-width: 575.98px) { .orders-actions { flex-direction: column; align-items: stretch; } }
+    .cancel-reasons { display: grid; gap: 8px; margin: 2px 0 4px; }
+    .cancel-radio { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.45; }
+    .cancel-radio:hover { border-color: var(--accent); }
+    .cancel-radio:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .cancel-radio input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); flex: 0 0 auto; }
+    .cancel-other[hidden] { display: none; }
+    .cancel-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -26,13 +35,16 @@
   %>
   <main id="main-content" class="main-content">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <a href="/account">Tài khoản</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Đơn hàng của tôi</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account">Tài khoản</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Đơn hàng của tôi</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="page-head">
         <div>
@@ -67,12 +79,22 @@
                     <td><a class="orders-code" href="/orders/<%= encodeURIComponent(order.id) %>"><%= order.code %></a></td>
                     <td><%= order.createdAtLabel %></td>
                     <td><%= order.totalLabel %></td>
-                    <td><span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span></td>
+                    <td>
+                      <span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span>
+                      <% if (order.returnStatus) { %>
+                        <span class="orders-return-note<%= order.returnStatus === 'pending' ? ' is-pending' : '' %>" data-return-status="<%= order.returnStatus %>"><%= order.returnStatusLabel %></span>
+                      <% } else if (order.returnExpired) { %>
+                        <span class="orders-return-note" data-return-expired>Đã quá thời hạn hoàn trả</span>
+                      <% } %>
+                    </td>
                     <td>
                       <div class="orders-actions">
                         <a href="/orders/<%= encodeURIComponent(order.id) %>" class="btn btn-ghost btn-sm">Chi tiết</a>
                         <% if (order.canCancel) { %>
                           <button type="button" class="btn btn-danger btn-sm" data-action="cancel-order" data-order-id="<%= order.id %>">Hủy</button>
+                        <% } %>
+                        <% if (order.canReturn) { %>
+                          <a class="btn btn-ghost btn-sm" data-action="request-return" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
                         <% } %>
                       </div>
                     </td>
@@ -86,6 +108,48 @@
     </div>
   </main>
   <%- include('../partials/footer') %>
+
+  <dialog id="cancelOrderDialog" class="acc-dialog" aria-labelledby="cancelOrderDialogTitle">
+    <form id="cancelOrderForm" class="acc-dialog-form" data-cancel-form novalidate>
+      <h2 class="acc-dialog-title" id="cancelOrderDialogTitle">Hủy đơn hàng</h2>
+      <p class="acc-dialog-message">Vui lòng chọn lý do hủy đơn. Hành động này không thể hoàn tác.</p>
+      <div class="cancel-reasons" role="radiogroup" aria-label="Lý do hủy đơn">
+        <% cancelReasons.getCancelReasons('customer').forEach(function (reason) { %>
+          <label class="cancel-radio">
+            <input type="radio" name="reasonCode" value="<%= reason.code %>">
+            <span><%= reason.label %></span>
+          </label>
+        <% }) %>
+      </div>
+      <div class="acc-field cancel-other" data-cancel-other hidden>
+        <label for="list-cancel-other-note">Chi tiết lý do khác</label>
+        <textarea class="input" id="list-cancel-other-note" name="note" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
+        <div class="cancel-meta"><span>Tối thiểu 10 ký tự</span><span data-cancel-note-counter>0/300</span></div>
+      </div>
+      <p class="acc-dialog-error" data-cancel-error hidden></p>
+      <div class="acc-dialog-actions">
+        <button type="button" class="btn btn-ghost" data-cancel-dialog-close>Hủy bỏ</button>
+        <button type="submit" class="btn btn-danger" data-cancel-submit disabled>Xác nhận hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="returnOrderDialog" class="acc-dialog" aria-labelledby="returnOrderDialogTitle">
+    <form id="returnOrderForm" class="acc-dialog-form" novalidate>
+      <h2 class="acc-dialog-title" id="returnOrderDialogTitle">Yêu cầu hoàn trả</h2>
+      <p class="acc-dialog-message">Mô tả lý do hoàn trả. Yêu cầu sẽ được quản trị viên duyệt trước khi áp dụng.</p>
+      <div class="acc-field">
+        <label for="list-return-order-reason">Lý do hoàn trả</label>
+        <input class="input" type="text" id="list-return-order-reason" name="reason" maxlength="500" placeholder="VD: Sản phẩm bị lỗi" required>
+      </div>
+      <p class="acc-dialog-error" data-return-error hidden></p>
+      <div class="acc-dialog-actions">
+        <button type="button" class="btn btn-ghost" data-return-dialog-close>Hủy bỏ</button>
+        <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/orders.js"></script>

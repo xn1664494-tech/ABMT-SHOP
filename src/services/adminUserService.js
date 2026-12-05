@@ -1,4 +1,7 @@
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const User = require('../model/User');
+const Order = require('../model/Order');
 const ErrorResponse = require('../utils/appError');
 const {
   AUDIT_ACTIONS,
@@ -11,14 +14,28 @@ const {
   escapeRegex,
   isObjectId,
 } = require('../utils/productFilter');
+const { STAFF_ROLES } = require('../config/permissions');
 
-// Chỉ các trường cần cho giao diện quản trị. Không bao giờ select password,
-// reset token, tokenVersion hay các field nội bộ khác.
-const ADMIN_USER_FIELDS = 'name email role status phone createdAt';
+const ADMIN_USER_FIELDS =
+  'name email role status phone phoneVerified phoneVerifiedAt createdAt lastLoginAt addresses isDeleted deletedAt';
 
-/**
- * Chuẩn hóa user cho response admin. Dùng whitelist thay vì trả document thô.
- */
+const maskEmail = (email) => {
+  const raw = String(email || '').trim();
+  const at = raw.indexOf('@');
+  if (at <= 0) return '***';
+  const name = raw.slice(0, at);
+  const domain = raw.slice(at + 1);
+  const head = name.slice(0, 2);
+  return `${head}${'*'.repeat(Math.max(3, name.length - head.length))}@${domain}`;
+};
+
+const maskPhone = (phone) => {
+  const raw = String(phone || '').replace(/\D/g, '');
+  if (!raw) return null;
+  if (raw.length <= 4) return '*'.repeat(raw.length);
+  return `${raw.slice(0, 3)}*****${raw.slice(-3)}`;
+};
+
 const toAdminUser = (user) => ({
   id: String(user._id || user.id),
   name: user.name,
@@ -26,17 +43,71 @@ const toAdminUser = (user) => ({
   role: user.role,
   status: user.status,
   phone: user.phone || null,
+  phoneVerified: Boolean(user.phoneVerified),
   createdAt: user.createdAt,
+  lastLoginAt: user.lastLoginAt || null,
+  isDeleted: Boolean(user.isDeleted),
+  deletedAt: user.deletedAt || null,
 });
 
-/**
- * Danh sách người dùng có phân trang và tìm kiếm theo name/email.
- * Soft-delete plugin của User tự loại bản ghi đã xóa; filter isDeleted:false
- * được khai báo tường minh để hành vi rõ ràng và dễ test.
- */
+const toAdminUserMasked = (user) => ({
+  ...toAdminUser(user),
+  email: maskEmail(user.email),
+  phone: maskPhone(user.phone),
+  addresses: Array.isArray(user.addresses)
+    ? user.addresses.map((a) => ({
+        _id: a._id,
+        label: a.label || '',
+        isDefault: Boolean(a.isDefault),
+        city: a.city || a.province || '',
+      }))
+    : [],
+});
+
+const toAdminUserFull = (user) => ({
+  ...toAdminUser(user),
+  addresses: Array.isArray(user.addresses) ? user.addresses : [],
+});
+
+const generateTempPassword = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  let out = '';
+  const bytes = crypto.randomBytes(12);
+  for (let i = 0; i < 12; i += 1) out += chars[bytes[i] % chars.length];
+  return out;
+};
+
+const tabFilter = (tab) => {
+  switch (tab) {
+    case 'deleted':
+      return { isDeleted: true };
+    case 'blocked':
+      return { isDeleted: false, status: 'blocked' };
+    case 'staff':
+      return { isDeleted: false, status: { $ne: 'blocked' }, role: { $in: STAFF_ROLES } };
+    case 'customers':
+      return { isDeleted: false, status: { $ne: 'blocked' }, role: 'customer' };
+    default:
+      return { isDeleted: false };
+  }
+};
+
 const listUsers = async (query = {}) => {
   const { page, limit, skip } = buildPagination(query);
-  const filter = { isDeleted: false };
+  const tab = typeof query.tab === 'string' ? query.tab.trim() : '';
+  let filter = { isDeleted: false };
+
+  if (tab) {
+    filter = tabFilter(tab);
+  } else {
+    const roles = Array.isArray(query.roles)
+      ? query.roles.filter(Boolean)
+      : typeof query.role === 'string' && query.role
+        ? [query.role]
+        : [];
+    if (roles.length === 1) filter.role = roles[0];
+    else if (roles.length > 1) filter.role = { $in: roles };
+  }
 
   const keyword = typeof query.q === 'string' ? query.q.trim() : '';
   if (keyword) {
@@ -44,21 +115,21 @@ const listUsers = async (query = {}) => {
     filter.$or = [
       { name: { $regex: pattern, $options: 'i' } },
       { email: { $regex: pattern, $options: 'i' } },
+      { phone: { $regex: pattern, $options: 'i' } },
     ];
   }
 
+  const includeDeleted = filter.isDeleted === true;
   const findQuery = User.find(filter)
+    .setOptions({ includeDeleted })
     .select(ADMIN_USER_FIELDS)
     .sort({ createdAt: -1, _id: -1 })
     .skip(skip)
     .limit(limit)
     .lean();
+  const countQuery = User.countDocuments(filter);
 
-  const [total, users] = await Promise.all([
-    User.countDocuments(filter),
-    findQuery,
-  ]);
-
+  const [total, users] = await Promise.all([countQuery, findQuery]);
   const items = (users || []).map(toAdminUser);
 
   return {
@@ -73,49 +144,93 @@ const listUsers = async (query = {}) => {
   };
 };
 
-/**
- * Đổi role của một user.
- * - Chỉ admin gọi được (route đã chặn bằng authorize('admin')).
- * - Admin không được tự hạ quyền chính mình.
- * - Role trùng role hiện tại: trả 200, changed=false (idempotent).
- */
+const getUserCounts = async () => {
+  const [customers, staff, blocked, deleted] = await Promise.all([
+    User.countDocuments(tabFilter('customers')),
+    User.countDocuments(tabFilter('staff')),
+    User.countDocuments(tabFilter('blocked')),
+    User.countDocuments(tabFilter('deleted')),
+  ]);
+  return { customers, staff, blocked, deleted };
+};
+
+const getUserById = async (targetUserId, { includeDeleted = true } = {}) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const user = await User.findById(targetUserId)
+    .setOptions({ includeDeleted })
+    .select(ADMIN_USER_FIELDS)
+    .lean();
+  if (!user) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+  return user;
+};
+
+const getUserDetail = async ({ targetUserId, actor, reveal = false }) => {
+  const user = await getUserById(targetUserId, { includeDeleted: true });
+  if (reveal) {
+    await publishAuditEvent(
+      buildAuditEvent({
+        actorId: actor._id || actor.id,
+        actorRole: actor.role,
+        action: AUDIT_ACTIONS.ADMIN_USER_REVEALED,
+        targetType: TARGET_TYPES.USER,
+        targetId: targetUserId,
+        before: {},
+        after: { revealed: true },
+      }),
+    );
+    return { user: toAdminUserFull(user), revealed: true };
+  }
+  return { user: toAdminUserMasked(user), revealed: false };
+};
+
+const getUserSummary = async (targetUserId) => {
+  const user = await getUserById(targetUserId, { includeDeleted: true });
+  const [stats] = await Order.aggregate([
+    { $match: { user: user._id, status: { $in: ['delivered', 'completed'] } } },
+    {
+      $group: {
+        _id: null,
+        orderCount: { $sum: 1 },
+        totalSpent: { $sum: '$total' },
+        lastOrderAt: { $max: '$createdAt' },
+      },
+    },
+  ]);
+  return {
+    userId: String(user._id),
+    orderCount: (stats && stats.orderCount) || 0,
+    totalSpent: (stats && stats.totalSpent) || 0,
+    lastOrderAt: (stats && stats.lastOrderAt) || null,
+  };
+};
+
+const ensureNotLastActiveAdmin = async (user, { changingRole, changingStatus, deleting }) => {
+  if (user.role !== 'admin' || user.status !== 'active') return;
+  const willLoseAdmin =
+    deleting ||
+    changingStatus === 'blocked' ||
+    (changingRole && changingRole !== 'admin');
+  if (!willLoseAdmin) return;
+  const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active', isDeleted: false });
+  if (activeAdmins <= 1) {
+    throw new ErrorResponse('Phai luon giu it nhat mot quan tri vien hoat dong', 409);
+  }
+};
+
 const updateUserRole = async ({ targetUserId, role, actor }) => {
-  if (!isObjectId(targetUserId)) {
-    throw new ErrorResponse('Id nguoi dung khong hop le', 400);
-  }
-
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
-  // ObjectId hex không phân biệt hoa/thường nên phải chuẩn hóa trước khi so
-  // sánh, tránh lách guard tự hạ quyền bằng ID viết hoa.
   const isSelf = actorId === String(targetUserId).trim().toLowerCase();
+  if (isSelf && role !== actor.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
 
-  if (isSelf && role !== actor.role) {
-    throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
-  }
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (existing.isDeleted) throw new ErrorResponse('Khong the doi vai tro tai khoan da xoa', 400);
+  if (existing.role === role) return { user: toAdminUser(existing), changed: false };
+  await ensureNotLastActiveAdmin(existing, { changingRole: role });
 
-  const existing = await User.findById(targetUserId).select(ADMIN_USER_FIELDS);
-  if (!existing) {
-    throw new ErrorResponse('Nguoi dung khong ton tai', 404);
-  }
+  const updated = await User.findByIdAndUpdate(targetUserId, { $set: { role } }, { new: true, runValidators: true });
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
 
-  if (existing.role === role) {
-    return {
-      user: toAdminUser(existing),
-      changed: false,
-    };
-  }
-
-  const updated = await User.findByIdAndUpdate(
-    targetUserId,
-    { $set: { role } },
-    { new: true, runValidators: true },
-  );
-
-  if (!updated) {
-    throw new ErrorResponse('Nguoi dung khong ton tai', 404);
-  }
-
-  // Audit publish fail-open: loi ghi log khong rollback viec doi role da luu.
   await publishAuditEvent(
     buildAuditEvent({
       actorId: actor._id || actor.id,
@@ -127,16 +242,250 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
       after: { role },
     }),
   );
-
-  return {
-    user: toAdminUser(updated),
-    changed: true,
-  };
+  return { user: toAdminUser(updated), changed: true };
 };
+
+const updateUserStatus = async ({ targetUserId, status, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  const isSelf = actorId === String(targetUserId).trim().toLowerCase();
+  if (isSelf) throw new ErrorResponse('Khong the tu khoa chinh minh', 403);
+
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (existing.isDeleted) throw new ErrorResponse('Khong the doi trang thai tai khoan da xoa', 400);
+  if (existing.role === 'admin' && status === 'blocked') {
+    await ensureNotLastActiveAdmin(existing, { changingStatus: status });
+  }
+  if (existing.status === status) return { user: toAdminUser(existing), changed: false };
+
+  const updated = await User.findByIdAndUpdate(targetUserId, { $set: { status } }, { new: true, runValidators: true });
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_STATUS_CHANGED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { status: existing.status },
+      after: { status },
+    }),
+  );
+  return { user: toAdminUser(updated), changed: true };
+};
+
+const createStaff = async ({ name, email, role, password, actor }) => {
+  if (!STAFF_ROLES.includes(role)) throw new ErrorResponse('Role nhan su khong hop le', 400);
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const existed = await User.findOne({ email: normalizedEmail }).setOptions({ includeDeleted: true });
+  if (existed) throw new ErrorResponse('Email da ton tai', 409);
+  const passwordHash = await bcrypt.hash(password, 10);
+  const created = await User.create({
+    name: String(name || '').trim(),
+    email: normalizedEmail,
+    password: passwordHash,
+    role,
+    status: 'active',
+    phoneVerified: true,
+    tokenVersion: 0,
+  });
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_STAFF_CREATED,
+      targetType: TARGET_TYPES.USER,
+      targetId: String(created._id || created.id),
+      before: {},
+      after: { role, email: normalizedEmail },
+    }),
+  );
+  return { user: toAdminUser(created), changed: true };
+};
+
+const createUser = async ({ name, email, phone, role, password, actor }) => {
+  const allowed = ['customer', ...STAFF_ROLES];
+  if (!allowed.includes(role)) throw new ErrorResponse('Role khong hop le', 400);
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const existed = await User.findOne({ email: normalizedEmail }).setOptions({ includeDeleted: true });
+  if (existed) throw new ErrorResponse('Email da ton tai', 409);
+  const tempPassword = password ? String(password) : generateTempPassword();
+  if (tempPassword.length < 8) throw new ErrorResponse('Mat khau toi thieu 8 ky tu', 400);
+  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const created = await User.create({
+    name: String(name || '').trim(),
+    email: normalizedEmail,
+    phone: phone ? String(phone).trim() : undefined,
+    password: passwordHash,
+    role,
+    status: 'active',
+    tokenVersion: 0,
+  });
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_STAFF_CREATED,
+      targetType: TARGET_TYPES.USER,
+      targetId: String(created._id || created.id),
+      before: {},
+      after: { role, email: normalizedEmail },
+    }),
+  );
+  return { user: toAdminUser(created), tempPassword, changed: true };
+};
+
+const updateUser = async ({ targetUserId, payload, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (existing.isDeleted) throw new ErrorResponse('Khong the sua tai khoan da xoa', 400);
+
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  const isSelf = actorId === String(targetUserId).trim().toLowerCase();
+  const next = {};
+  if (payload.name !== undefined) next.name = String(payload.name).trim();
+  if (payload.phone !== undefined) next.phone = String(payload.phone).trim();
+  if (payload.email !== undefined) {
+    const normalizedEmail = String(payload.email).trim().toLowerCase();
+    if (normalizedEmail !== existing.email) {
+      const dup = await User.findOne({ email: normalizedEmail, _id: { $ne: targetUserId } }).setOptions({ includeDeleted: true });
+      if (dup) throw new ErrorResponse('Email da ton tai', 409);
+      next.email = normalizedEmail;
+    }
+  }
+  if (payload.role !== undefined) {
+    if (isSelf && payload.role !== existing.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
+    await ensureNotLastActiveAdmin(existing, { changingRole: payload.role });
+    next.role = payload.role;
+  }
+  if (payload.status !== undefined) {
+    if (isSelf && payload.status === 'blocked') throw new ErrorResponse('Khong the tu khoa chinh minh', 403);
+    await ensureNotLastActiveAdmin(existing, { changingStatus: payload.status });
+    next.status = payload.status;
+  }
+
+  const updated = await User.findByIdAndUpdate(targetUserId, { $set: next }, { new: true, runValidators: true });
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_UPDATED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { role: existing.role, status: existing.status, email: existing.email, name: existing.name },
+      after: { role: updated.role, status: updated.status, email: updated.email, name: updated.name },
+    }),
+  );
+  return { user: toAdminUser(updated), changed: true };
+};
+
+const softDeleteUser = async ({ targetUserId, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  if (actorId === String(targetUserId).trim().toLowerCase()) {
+    throw new ErrorResponse('Khong the tu xoa chinh minh', 403);
+  }
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (existing.isDeleted) return { user: toAdminUser(existing), changed: false };
+  await ensureNotLastActiveAdmin(existing, { deleting: true });
+
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    { $set: { isDeleted: true, deletedAt: new Date(), status: 'blocked' } },
+    { new: true },
+  ).setOptions({ includeDeleted: true });
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_DELETED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { isDeleted: false, status: existing.status },
+      after: { isDeleted: true, status: 'blocked' },
+    }),
+  );
+  return { user: toAdminUser(updated), changed: true };
+};
+
+const restoreUser = async ({ targetUserId, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (!existing.isDeleted) return { user: toAdminUser(existing), changed: false };
+
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    { $set: { isDeleted: false, deletedAt: null, status: 'active' } },
+    { new: true },
+  ).setOptions({ includeDeleted: true });
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_RESTORED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { isDeleted: true },
+      after: { isDeleted: false, status: 'active' },
+    }),
+  );
+  return { user: toAdminUser(updated), changed: true };
+};
+
+const resetUserPassword = async ({ targetUserId, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (existing.isDeleted) throw new ErrorResponse('Khong the dat lai mat khau tai khoan da xoa', 400);
+
+  const tempPassword = generateTempPassword();
+  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    { $set: { password: passwordHash }, $inc: { tokenVersion: 1 } },
+    { new: true },
+  );
+  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_PASSWORD_RESET,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: {},
+      after: { tokenVersion: updated.tokenVersion },
+    }),
+  );
+  return { user: toAdminUser(updated), tempPassword, changed: true };
+};
+
+const setStatus = (input) => updateUserStatus(input);
 
 module.exports = {
   ADMIN_USER_FIELDS,
   listUsers,
+  getUserCounts,
+  getUserById,
+  getUserDetail,
+  getUserSummary,
   toAdminUser,
+  toAdminUserMasked,
+  toAdminUserFull,
   updateUserRole,
+  updateUserStatus,
+  setStatus,
+  createStaff,
+  createUser,
+  updateUser,
+  softDeleteUser,
+  restoreUser,
+  resetUserPassword,
 };

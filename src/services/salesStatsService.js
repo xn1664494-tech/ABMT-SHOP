@@ -88,7 +88,63 @@ async function recordCompletedOrder(order) {
   await ProductSalesDaily.bulkWrite(operations, { ordered: false });
 }
 
+/**
+ * Ghi ngược doanh số của đơn đã completed nhưng sau đó bị duyệt hoàn trả.
+ * Chỉ gọi khi đơn đã từng ghi doanh số (đã completed trước đó) và request này
+ * chính là request đầu tiên hoàn kho, để mỗi đơn chỉ trừ một lần.
+ */
+async function revertCompletedOrder(order) {
+  if (!order || !Array.isArray(order.items) || order.items.length === 0) {
+    return;
+  }
+
+  const completedAt = resolveCompletedAt(order);
+  const day = toSalesDay(completedAt || new Date());
+  if (!day) return;
+
+  const byProduct = new Map();
+
+  for (const item of order.items) {
+    if (!item || !item.product) continue;
+
+    const key = String(item.product);
+    const qty = Number(item.qty) || 0;
+    const lineTotal = Number(item.lineTotal);
+    const revenue = Number.isFinite(lineTotal)
+      ? lineTotal
+      : (Number(item.unitPrice) || 0) * qty;
+
+    const current = byProduct.get(key) || {
+      product: item.product,
+      units: 0,
+      revenue: 0,
+    };
+
+    current.units += qty;
+    current.revenue += revenue;
+    byProduct.set(key, current);
+  }
+
+  if (byProduct.size === 0) return;
+
+  const operations = Array.from(byProduct.values()).map((entry) => ({
+    updateOne: {
+      filter: { product: entry.product, day },
+      update: {
+        $inc: {
+          units: -entry.units,
+          revenue: -entry.revenue,
+          orders: -1,
+        },
+      },
+    },
+  }));
+
+  await ProductSalesDaily.bulkWrite(operations, { ordered: false });
+}
+
 module.exports = {
   recordCompletedOrder,
+  revertCompletedOrder,
   resolveCompletedAt,
 };

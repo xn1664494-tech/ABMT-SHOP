@@ -127,6 +127,7 @@
     var provinceCodeField = root.querySelector('[name="provinceCode"]');
     var wardField = root.querySelector('[name="ward"]');
     var wardCodeField = root.querySelector('[name="wardCode"]');
+    var addressLabelField = root.querySelector('[name="addressLabel"]');
 
     autocompleteSeq += 1;
     var uid = 'addr-' + autocompleteSeq;
@@ -179,6 +180,7 @@
       if (provinceCodeField) provinceCodeField.value = '';
       if (wardField) wardField.value = '';
       if (wardCodeField) wardCodeField.value = '';
+      if (addressLabelField) addressLabelField.value = '';
       if (chip) chip.hidden = true;
       if (chipLabel) chipLabel.textContent = '';
     }
@@ -204,20 +206,23 @@
       var item = items[index];
       if (!item) return;
 
+      var label = item.label || ((item.wardName || '') + ', ' + (item.provinceName || ''));
       if (provinceField) provinceField.value = item.provinceName || '';
       if (provinceCodeField) provinceCodeField.value = item.provinceCode || '';
       if (wardField) wardField.value = item.wardName || '';
       if (wardCodeField) wardCodeField.value = item.wardCode || '';
+      if (addressLabelField) addressLabelField.value = label;
 
       if (chipLabel) {
-        chipLabel.textContent = item.label || item.wardName + ', ' + item.provinceName;
+        chipLabel.textContent = label;
       }
       if (chip) chip.hidden = false;
 
-      search.value = item.wardName || item.label || '';
+      search.value = item.wardName || label || '';
       setFieldError(search, '');
       clearList();
       closeList();
+      root.dispatchEvent(new Event('address:selected', { bubbles: true }));
     }
 
     function makeOption(item, index) {
@@ -308,6 +313,7 @@
     function onInput() {
       if (wardCodeField && wardCodeField.value) {
         clearSelection();
+        root.dispatchEvent(new Event('address:changed', { bubbles: true }));
       }
 
       var query = search.value.trim();
@@ -373,13 +379,49 @@
         search.value = '';
         closeList();
         search.focus();
+        root.dispatchEvent(new Event('address:changed', { bubbles: true }));
       });
     }
+
+    function syncFromFields() {
+      var wardCode = wardCodeField ? wardCodeField.value.trim() : '';
+      var provinceName = provinceField ? provinceField.value.trim() : '';
+      var wardName = wardField ? wardField.value.trim() : '';
+      var label = addressLabelField ? addressLabelField.value.trim() : '';
+      if (!label && (wardName || provinceName)) {
+        label = [wardName, provinceName].filter(Boolean).join(', ');
+        if (addressLabelField) addressLabelField.value = label;
+      }
+      if (wardCode && label) {
+        if (chipLabel) chipLabel.textContent = label;
+        if (chip) chip.hidden = false;
+        // Giữ ô tìm kiếm đồng bộ để người dùng thấy giá trị đã chọn; chip vẫn hiển thị.
+        if (!search.value.trim()) search.value = wardName || label;
+        setFieldError(search, '');
+      }
+    }
+
+    // Đồng bộ sau khi FormDraft khôi phục hidden fields.
+    [provinceField, provinceCodeField, wardField, wardCodeField, addressLabelField].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('change', function () {
+        syncFromFields();
+      });
+    });
+    var ownerForm = root.closest ? root.closest('form') : null;
+    if (ownerForm) {
+      ownerForm.addEventListener('formdraft:restored', function () {
+        syncFromFields();
+        root.dispatchEvent(new Event('address:changed', { bubbles: true }));
+      });
+    }
+    syncFromFields();
   }
 
   function initForm() {
     var form = document.getElementById('aForm');
     if (!form) return;
+    // Auto-attached by form-draft.js (data-draft-key="address-new")
 
     var combo = form.querySelector('[data-addr-combo]');
     if (combo) initAutocomplete(combo);

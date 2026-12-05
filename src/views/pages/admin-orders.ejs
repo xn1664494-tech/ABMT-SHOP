@@ -1,99 +1,32 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <style nonce="<%= cspNonce %>">
-    .admin-table { width: 100%; border-collapse: collapse; }
-    .admin-table th, .admin-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--line); }
-    .admin-table th { color: var(--ink-strong); font-weight: 600; white-space: nowrap; }
-    .admin-table td { color: var(--ink); vertical-align: middle; }
-    .admin-table tbody tr:last-child td { border-bottom: none; }
-    .admin-code { color: var(--ink-strong); font-weight: 600; text-decoration: none; }
-    .admin-code:hover { text-decoration: underline; }
-    .admin-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-    .status-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
-    .status-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font-size: 14px; text-decoration: none; }
-    .status-tab:hover { border-color: var(--accent); }
-    .status-tab.is-active { background: var(--ink-strong); color: #fff; border-color: var(--ink-strong); }
-    .status-count { font-size: 12px; opacity: .75; }
-    @media (max-width: 575.98px) { .admin-actions { flex-direction: column; align-items: stretch; } }
-  </style>
-</head>
-<body class="shop">
-  <div data-flash data-type="info" hidden></div>
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Đơn hàng'], stylesFile: 'styles-orders' }) %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
-    var active = L.active || 'orders';
     var orders = Array.isArray(L.orders) ? L.orders : [];
     var statusTabs = Array.isArray(L.statusTabs) ? L.statusTabs : [];
+    var returnSubTabs = Array.isArray(L.returnSubTabs) ? L.returnSubTabs : [];
     var pagination = L.pagination || { page: 1, total: 0, totalPages: 0, itemCount: 0 };
     var activeStatus = L.activeStatus || 'all';
+    var activeReturnStatus = L.activeReturnStatus || '';
     var q = L.q || '';
-    var pendingCount = Number(L.pendingCount) || 0;
+    var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
 
-    var adminUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : {};
-    var adminName = adminUser.name || 'Quản trị viên';
-    var adminInitial = String(adminName).trim().charAt(0).toUpperCase() || 'A';
-
-    function pageHref(page) {
+    function buildHref(extra) {
       var parts = [];
-      if (activeStatus && activeStatus !== 'all') parts.push('status=' + encodeURIComponent(activeStatus));
-      if (q) parts.push('q=' + encodeURIComponent(q));
+      var status = extra && extra.status !== undefined ? extra.status : activeStatus;
+      var ret = extra && extra.returnStatus !== undefined ? extra.returnStatus : activeReturnStatus;
+      var qq = extra && extra.q !== undefined ? extra.q : q;
+      var page = extra && extra.page !== undefined ? extra.page : 1;
+      if (status && status !== 'all') parts.push('status=' + encodeURIComponent(status));
+      if (status === 'returns' && ret) parts.push('returnStatus=' + encodeURIComponent(ret));
+      if (qq) parts.push('q=' + encodeURIComponent(qq));
       parts.push('page=' + page);
       return '/admin/orders?' + parts.join('&');
     }
+    function pageHref(page) { return buildHref({ page: page }); }
   %>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-order" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9"/><path d="M5 12v8h14v-8"/></symbol>
-    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.5c2.6.2 4.2 1.9 4.6 4.5"/></symbol>
-    <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 8l4 4-4 4M20 12H9"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></symbol>
-  </svg>
 
-  <aside class="adm-sb" id="sb" aria-label="Menu quản trị">
-    <div class="adm-brand">
-      ABMT<small>Admin</small>
-      <button type="button" class="adm-sb-close" data-adm-close aria-label="Đóng menu">×</button>
-    </div>
-    <nav class="adm-nav">
-      <h2 class="adm-nav-h">Tổng quan</h2>
-      <a href="/admin"><svg class="ico"><use href="#i-dash"/></svg>Tổng quan</a>
-      <h2 class="adm-nav-h">Cửa hàng</h2>
-      <a href="/admin/products/new"><svg class="ico"><use href="#i-plus"/></svg>Thêm sản phẩm</a>
-      <a href="/admin/orders" aria-current="page"><svg class="ico"><use href="#i-order"/></svg>Đơn hàng<% if (pendingCount > 0) { %><span class="adm-cnt"><%= pendingCount %></span><% } %></a>
-      <a href="/catalog"><svg class="ico"><use href="#i-store"/></svg>Xem cửa hàng</a>
-      <h2 class="adm-nav-h">Tài khoản</h2>
-      <a href="/admin/users"><svg class="ico"><use href="#i-users"/></svg>Người dùng</a>
-      <a href="/account"><svg class="ico"><use href="#i-users"/></svg>Tài khoản</a>
-    </nav>
-    <div class="adm-who">
-      Đăng nhập với tư cách
-      <b><%= adminName %></b>
-      <button type="button" class="adm-logout" data-adm-logout><svg class="ico" style="width:16px;height:16px"><use href="#i-out"/></svg>Đăng xuất</button>
-    </div>
-  </aside>
-  <div class="adm-scrim" id="scrim"></div>
-
-  <div class="adm-main">
-    <header class="adm-top">
-      <button type="button" id="tg" class="adm-tg" aria-label="Mở menu quản trị" aria-controls="sb" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
-      <div class="adm-sp"></div>
-      <a class="adm-store" href="/catalog"><svg class="ico" style="width:18px;height:18px"><use href="#i-store"/></svg><span>Xem cửa hàng</span></a>
-      <div class="adm-user"><span class="adm-av"><%= adminInitial %></span><span class="adm-nm"><%= adminName %></span><svg class="ico"><use href="#i-chev"/></svg></div>
-    </header>
-
-    <main class="adm-wrap">
       <div class="adm-ph">
         <div>
-          <p class="adm-crumb">Quản trị / Đơn hàng</p>
           <h1>Quản lý đơn hàng</h1>
           <p class="adm-subtext">Tìm kiếm, lọc trạng thái và cập nhật đơn hàng</p>
         </div>
@@ -106,39 +39,65 @@
             <% if (activeStatus && activeStatus !== 'all') { %>
               <input type="hidden" name="status" value="<%= activeStatus %>">
             <% } %>
+            <% if (activeStatus === 'returns' && activeReturnStatus) { %>
+              <input type="hidden" name="returnStatus" value="<%= activeReturnStatus %>">
+            <% } %>
             <label class="adm-field">
               <span class="adm-label">Tìm theo mã đơn, người nhận hoặc SĐT</span>
               <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="VD: ORD-... hoặc 09xx..." maxlength="100">
             </label>
             <button class="adm-btn" type="submit"><svg class="ico" style="width:16px;height:16px"><use href="#i-search"/></svg>Tìm</button>
-            <% if (q) { %><a class="adm-btn adm-btn--ghost" href="/admin/orders">Xóa lọc</a><% } %>
+            <% if (q) { %><a class="adm-btn adm-btn--ghost" href="<%= buildHref({ q: '', page: 1 }) %>">Xóa lọc</a><% } %>
           </form>
           <nav class="adm-tabs" aria-label="Lọc theo trạng thái">
             <% statusTabs.forEach(function (tab) { %>
               <a
                 class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
-                href="/admin/orders?status=<%= encodeURIComponent(tab.value) %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>"
+                href="<%= buildHref({ status: tab.value, returnStatus: '', page: 1 }) %>"
+                data-status-tab="<%= tab.value %>"
                 <%- tab.isActive ? 'aria-current="page"' : '' %>
-              ><%= tab.label %><span class="adm-tab-cnt"><%= tab.count %></span></a>
+              ><span class="adm-tab-label"><%= tab.label %></span><span class="adm-tab-cnt" data-tab-count="<%= tab.value %>"><%= tab.count %></span></a>
             <% }) %>
           </nav>
+          <% if (activeStatus === 'returns' && returnSubTabs.length) { %>
+            <nav class="adm-tabs adm-tabs--sub" aria-label="Lọc theo trạng thái hoàn trả" style="margin-top:8px;">
+              <% returnSubTabs.forEach(function (tab) { %>
+                <a
+                  class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
+                  href="<%= buildHref({ status: 'returns', returnStatus: tab.value, page: 1 }) %>"
+                  data-return-subtab="<%= tab.value %>"
+                  <%- tab.isActive ? 'aria-current="page"' : '' %>
+                ><span class="adm-tab-label"><%= tab.label %></span><span class="adm-tab-cnt" data-return-tab-count="<%= tab.value %>"><%= tab.count %></span></a>
+              <% }) %>
+            </nav>
+          <% } %>
         </div>
       </section>
 
       <% if (orders.length === 0) { %>
-        <section class="adm-pn" style="margin-top:16px;">
+        <section class="adm-pn" style="margin-top:16px;" data-orders-list>
           <p class="adm-empty-item">Không có đơn hàng nào khớp với bộ lọc hiện tại.</p>
         </section>
       <% } else { %>
-        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng">
+        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng" data-orders-list>
           <div class="adm-tw" role="region" aria-label="Bảng đơn hàng" tabindex="0">
-            <table class="adm-table">
+            <table class="adm-table adm-table--orders">
+              <colgroup>
+                <col class="col-ord-code">
+                <col class="col-ord-date">
+                <col class="col-ord-recipient">
+                <col class="col-ord-items">
+                <col class="col-ord-payment">
+                <col class="col-ord-total">
+                <col class="col-ord-status">
+                <col class="col-ord-actions">
+              </colgroup>
               <thead>
                 <tr>
                   <th>Mã đơn</th>
                   <th>Ngày đặt</th>
                   <th>Người nhận</th>
-                  <th>Số mặt hàng</th>
+                  <th class="adm-c">Số mặt hàng</th>
                   <th>Thanh toán</th>
                   <th class="adm-r">Tổng tiền</th>
                   <th>Trạng thái</th>
@@ -146,30 +105,80 @@
                 </tr>
               </thead>
               <tbody>
-                <% orders.forEach(function (order) { %>
-                  <tr data-order-id="<%= order.id %>" data-order-code="<%= order.code %>" data-order-status="<%= order.status %>">
-                    <td><a class="adm-code" href="/admin/orders/<%= encodeURIComponent(order.code) %>"><%= order.code %></a></td>
-                    <td><%= order.createdAtLabel %></td>
-                    <td>
-                      <%= order.recipient %>
-                      <% if (order.phone) { %><span class="adm-s2"><%= order.phone %></span><% } %>
+                <% orders.forEach(function (order) {
+                     var isReturn = activeStatus === 'returns' || order.status === 'return_requested' || order.status === 'returned';
+                     var returnStatus = order.returnStatus || '';
+                     var primary = null;
+                     var menu = [];
+                     var detailHref = '/admin/orders/' + encodeURIComponent(order.code);
+                     if (isReturn) {
+                       detailHref = '/admin/orders/' + encodeURIComponent(order.code) + '#return';
+                       if (returnStatus === 'pending') primary = { action: 'return-approve', label: 'Duyệt', cls: '' };
+                       else if (returnStatus === 'approved') primary = { action: 'return-confirm-pickup', label: 'Xác nhận lịch lấy', cls: '' };
+                       else if (returnStatus === 'shipping_back') primary = { action: 'return-receive', label: 'Đã nhận hàng', cls: '' };
+                       else if (returnStatus === 'received') primary = { action: 'return-refund', label: 'Hoàn tiền', cls: '' };
+                       menu.push({ type: 'link', href: detailHref, label: 'Chi tiết' });
+                       if (returnStatus === 'pending') menu.push({ type: 'action', action: 'return-reject', label: 'Từ chối' });
+                       if (returnStatus === 'approved') menu.push({ type: 'action', action: 'return-mark-shipping', label: 'Shipper đã lấy hàng' });
+                       if (returnStatus === 'received') menu.push({ type: 'action', action: 'return-reject-inspection', label: 'Từ chối sau kiểm tra' });
+                     } else {
+                       if (order.status === 'pending') primary = { action: 'confirm-order', label: 'Xác nhận', cls: '' };
+                       else if (order.status === 'confirmed') primary = { action: 'ship-order', label: 'Bàn giao vận chuyển', cls: '' };
+                       else if (order.status === 'shipping') primary = { action: 'simulate-delivery', label: 'Đã giao (giả lập)', cls: 'adm-btn--outline' };
+                       menu.push({ type: 'link', href: detailHref, label: 'Chi tiết' });
+                       if (order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid' && order.status !== 'cancelled') {
+                         menu.push({ type: 'action', action: 'mark-paid', label: 'Xác nhận đã thanh toán' });
+                       }
+                       if (order.status === 'pending' || order.status === 'confirmed') {
+                         menu.push({ type: 'action', action: 'cancel-order', label: 'Hủy', danger: true });
+                       }
+                     }
+                     var badgeLabel = isReturn && order.returnStatusLabel ? order.returnStatusLabel : order.statusLabel;
+                     var badgeClass = isReturn ? 'badge-soft' : order.statusClass;
+                %>
+                  <tr
+                    data-order-id="<%= order.id %>"
+                    data-order-code="<%= order.code %>"
+                    data-order-status="<%= order.status %>"
+                    data-payment-status="<%= order.paymentStatus %>"
+                    data-payment-method="<%= order.paymentMethod %>"
+                    data-return-status="<%= returnStatus %>"
+                  >
+                    <td class="adm-td-code"><a class="adm-code adm-code--full" href="<%= detailHref %>" title="<%= order.code %>"><%= order.code %></a></td>
+                    <td class="adm-td-date">
+                      <span class="adm-cell-line"><%= order.createdAtDate || order.createdAtLabel %></span>
+                      <% if (order.createdAtTime) { %><span class="adm-s2"><%= order.createdAtTime %></span><% } %>
                     </td>
-                    <td><%= order.itemsCount %></td>
                     <td>
-                      <%= order.paymentMethodLabel %>
+                      <span class="adm-cell-main" title="<%= order.recipient %>"><%= order.recipient %></span>
+                      <% if (order.phone) { %><span class="adm-s2" title="<%= order.phone %>"><%= order.phone %></span><% } %>
+                    </td>
+                    <td class="adm-c"><%= order.itemsCount %></td>
+                    <td class="adm-td-pay">
+                      <span class="adm-cell-line"><%= order.paymentMethodLabel %></span>
                       <span class="adm-s2"><%= order.paymentStatusLabel %></span>
                     </td>
-                    <td class="adm-r"><%= order.totalLabel %></td>
-                    <td><span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span></td>
-                    <td class="adm-r">
-                      <div class="adm-row-actions">
-                        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/orders/<%= encodeURIComponent(order.code) %>">Chi tiết</a>
-                        <% if (order.status === 'pending') { %>
-                          <button type="button" class="adm-btn adm-btn--sm" data-action="confirm-order" data-order-code="<%= order.code %>">Xác nhận</button>
+                    <td class="adm-r adm-td-total"><span class="adm-cell-line"><%= order.totalLabel %></span></td>
+                    <td><span class="badge <%= badgeClass %> adm-status-badge" data-status-badge title="<%= badgeLabel %>"><%= badgeLabel %></span></td>
+                    <td class="adm-r adm-td-actions">
+                      <div class="adm-row-actions adm-row-actions--nowrap" data-row-actions>
+                        <% if (primary) { %>
+                          <button type="button" class="adm-btn adm-btn--sm <%= primary.cls || '' %>" data-action="<%= primary.action %>" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>"><%= primary.label %></button>
                         <% } %>
-                        <% if (order.status === 'pending' || order.status === 'confirmed') { %>
-                          <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-action="cancel-order" data-order-id="<%= order.id %>" data-order-code="<%= order.code %>">Hủy</button>
-                        <% } %>
+                        <div class="adm-more" data-more>
+                          <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-more-toggle" data-more-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác khác">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                          </button>
+                          <div class="adm-more-menu" data-more-menu role="menu" hidden>
+                            <% menu.forEach(function (m) { %>
+                              <% if (m.type === 'link') { %>
+                                <a class="adm-more-item" role="menuitem" href="<%= m.href %>"><%= m.label %></a>
+                              <% } else { %>
+                                <button type="button" class="adm-more-item<%= m.danger ? ' is-danger' : '' %>" role="menuitem" data-action="<%= m.action %>" data-order-code="<%= order.code %>" data-order-id="<%= order.id %>"><%= m.label %></button>
+                              <% } %>
+                            <% }) %>
+                          </div>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -182,34 +191,73 @@
         <% if (pagination.totalPages > 1) { %>
           <nav class="adm-pagination" aria-label="Phân trang đơn hàng">
             <% if (pagination.page > 1) { %>
-              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>">‹ Trước</a>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>"><svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Trước</a>
             <% } %>
             <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %> (<%= pagination.total %> đơn)</span>
             <% if (pagination.page < pagination.totalPages) { %>
-              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau ›</a>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau <svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
             <% } %>
           </nav>
         <% } %>
       <% } %>
-    </main>
-  </div>
-
   <dialog id="order-dialog" class="adm-dialog" aria-labelledby="order-dialog-title">
     <form method="dialog" id="order-dialog-form">
       <header><h3 id="order-dialog-title">Xác nhận thao tác</h3></header>
       <div class="adm-dialog-body">
         <p id="order-dialog-message" class="adm-dialog-message"></p>
+        <label class="adm-field" data-dialog-field="reasonCode" hidden>
+          <span class="adm-label">Lý do hủy</span>
+          <select class="adm-input" name="reasonCode">
+            <% cancelReasons.getCancelReasons('admin').forEach(function (reason) { %>
+              <option value="<%= reason.code %>"><%= reason.label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="adm-field" data-dialog-field="cancelNote" hidden>
+          <span class="adm-label">Chi tiết lý do khác</span>
+          <textarea class="adm-input" name="cancelNote" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
+          <span class="adm-hint" data-cancel-note-counter>0/300</span>
+        </label>
         <label class="adm-field" data-dialog-field="reason" hidden>
           <span class="adm-label">Lý do hủy</span>
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">
         </label>
+        <label class="adm-field" data-dialog-field="note" hidden>
+          <span class="adm-label">Ghi chú</span>
+          <input class="adm-input" name="note" maxlength="500" placeholder="Nhập ghi chú (bắt buộc khi từ chối)">
+        </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
           <span class="adm-label">Đơn vị vận chuyển</span>
-          <input class="adm-input" name="carrier" maxlength="120" placeholder="VD: GHTK, GHN...">
+          <select class="adm-input" name="carrier">
+            <option value="">Chọn đơn vị vận chuyển</option>
+            <% shippingCarriers.forEach(function (c) { %>
+              <option value="<%= c.code %>"><%= c.name %></option>
+            <% }) %>
+          </select>
         </label>
         <label class="adm-field" data-dialog-field="trackingCode" hidden>
           <span class="adm-label">Mã vận đơn</span>
-          <input class="adm-input" name="trackingCode" maxlength="120" placeholder="Nhập mã vận đơn">
+          <div class="adm-inline-row">
+            <input class="adm-input" name="trackingCode" maxlength="40" placeholder="Mã vận đơn" autocomplete="off">
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-generate-tracking>Tạo mã khác</button>
+          </div>
+        </label>
+        <label class="adm-field" data-dialog-field="date" hidden>
+          <span class="adm-label">Ngày lấy hàng</span>
+          <input class="adm-input" name="date" maxlength="40" placeholder="VD: 2026-12-05">
+        </label>
+        <fieldset class="adm-field" data-dialog-field="inspection" hidden style="border:0;padding:0;margin:0;">
+          <legend class="adm-label">Kết quả kiểm tra</legend>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="ok" checked> Còn nguyên vẹn</label>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="damaged"> Hư hỏng</label>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="result" value="wrong_item"> Sai hàng</label>
+        </fieldset>
+        <label class="adm-field" data-dialog-field="restock" hidden style="flex-direction:row;align-items:center;gap:8px;">
+          <input type="checkbox" name="restock" checked> Nhập lại kho
+        </label>
+        <label class="adm-field" data-dialog-field="refundAmount" hidden>
+          <span class="adm-label">Số tiền hoàn (để trống = theo đơn)</span>
+          <input class="adm-input" name="amount" type="number" min="0" step="1000" placeholder="">
         </label>
         <p class="adm-dialog-error" data-dialog-error hidden></p>
       </div>
@@ -220,9 +268,4 @@
     </form>
   </dialog>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/admin.js"></script>
-  <script src="/js/admin-orders.js"></script>
-</body>
-</html>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-orders.js'] }) %>

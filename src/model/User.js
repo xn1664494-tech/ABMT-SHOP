@@ -58,7 +58,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ['customer', 'admin'],
+        values: ['customer', 'admin', 'hr', 'pr'],
         message: 'Role khong hop le',
       },
       default: 'customer',
@@ -105,6 +105,10 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
     },
     // Reset mật khẩu: chỉ lưu hash của token, không lưu token thô.
     resetPasswordTokenHash: {

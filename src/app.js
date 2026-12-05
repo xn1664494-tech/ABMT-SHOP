@@ -1,4 +1,5 @@
 const express = require('express');
+const ejs = require('ejs');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes');
 const apiRoutes = require('./routes/api');
@@ -6,7 +7,9 @@ const notFound = require('./middleware/404');
 const errorHandler = require('./middleware/errorHandler');
 const { currentUser } = require('./middleware/currentUser');
 const securityHeaders = require('./middleware/securityHeaders');
+const nosqlSanitize = require('./middleware/nosqlSanitize');
 const configViewEngine = require('./config/viewEngine');
+const cancelReasons = require('./config/cancelReasons');
 const htmlSafety = require('./utils/htmlSafety');
 const { installAuditLogPublisher } = require('./services/auditLogService');
 
@@ -56,13 +59,20 @@ app.use((req, res, next) => {
 app.use(securityHeaders);
 
 // View engine (EJS) + static files — bổ sung từ nhánh UI
+app.engine('ejs', ejs.__express);
+app.set('view engine', 'ejs');
 configViewEngine(app);
+
+// Danh mục lý do hủy dùng chung cho dialog khách hàng và quản trị viên.
+app.locals.cancelReasons = cancelReasons;
 
 // T7-1-3: khai báo tường minh kích thước body (đúng default 100kb của body-parser)
 // để cấu hình được kiểm chứng bằng test, không đổi ngưỡng hiện tại.
 const BODY_LIMIT = '100kb';
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
+// T7-1-2: chan NoSQL operator injection ngay sau khi parse body.
+app.use(nosqlSanitize);
 app.use(cookieParser());
 
 // Routes — API chỉ mount dưới /api, trang HTML mount dưới /
@@ -70,6 +80,7 @@ app.use('/api', apiRoutes);
 // Middleware nhận biết người dùng hiện tại chỉ cho route trang (EJS), không áp cho /api
 app.use(currentUser);
 app.use(require('./middleware/navCategories').navCategories);
+app.use(require('./middleware/backNavigation').backNavigation);
 app.use('/', routes);
 
 // Smoke check: server còn sống

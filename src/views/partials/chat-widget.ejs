@@ -1,0 +1,45 @@
+<%
+  var _path = (typeof currentPath !== 'undefined' && currentPath) ? String(currentPath) : '';
+  var _isAdmin = _path.indexOf('/admin') === 0;
+  var _isCheckout = _path.indexOf('/checkout') === 0;
+  var _zalo = process.env.CONTACT_ZALO_URL || '';
+  var _fb = process.env.CONTACT_FB_URL || '';
+%>
+<% if (!_isAdmin) { %>
+<div class="chat-fab-wrap <%= _isCheckout ? 'is-checkout' : '' %>" id="chat-fab-wrap">
+  <div class="chat-fab-menu" id="chat-fab-menu" hidden>
+    <button type="button" class="chat-fab-menu-item" id="chat-open-btn">Chat với ABMT</button>
+    <a class="chat-fab-menu-item" href="tel:19000000">Gọi hotline 1900 0000</a>
+    <% if (_zalo) { %><a class="chat-fab-menu-item" href="<%= _zalo %>" target="_blank" rel="noopener noreferrer">Zalo</a><% } %>
+    <% if (_fb) { %><a class="chat-fab-menu-item" href="<%= _fb %>" target="_blank" rel="noopener noreferrer">Messenger</a><% } %>
+  </div>
+  <button type="button" class="chat-fab" id="chat-fab" aria-label="Mở liên hệ" aria-expanded="false" aria-controls="chat-fab-menu">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <span class="chat-fab-badge" id="chat-fab-badge" hidden>0</span>
+  </button>
+</div>
+
+<div class="chat-panel" id="chat-panel" hidden aria-label="Chat với ABMT" role="dialog">
+  <div class="chat-panel-head">
+    <div>
+      <strong id="chat-panel-title">Trợ lý ABMT</strong>
+      <div class="chat-panel-sub" id="chat-panel-sub">Thường phản hồi trong vài phút</div>
+    </div>
+    <button type="button" class="chat-panel-close" id="chat-panel-close" aria-label="Đóng chat">×</button>
+  </div>
+  <div class="chat-panel-messages" id="chat-messages" aria-live="polite"></div>
+  <div class="chat-quick-replies" id="chat-quick-replies">
+    <button type="button" class="chat-chip" data-chat-quick="Tra cứu đơn hàng">Tra cứu đơn hàng</button>
+    <button type="button" class="chat-chip" data-chat-quick="Phí vận chuyển">Phí vận chuyển</button>
+    <button type="button" class="chat-chip" data-chat-quick="Chính sách đổi trả">Đổi trả</button>
+    <button type="button" class="chat-chip" data-chat-quick="Gặp nhân viên">Gặp nhân viên</button>
+  </div>
+  <div class="chat-typing" id="chat-typing" hidden>Trợ lý đang soạn...</div>
+  <form class="chat-compose" id="chat-form">
+    <textarea id="chat-input" class="chat-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="2000" data-draft-key="abmt-chat-draft"></textarea>
+    <button type="submit" class="chat-send" id="chat-send">Gửi</button>
+  </form>
+  <div class="chat-privacy">Cuộc trò chuyện có thể được lưu để hỗ trợ bạn.</div>
+</div>
+<script src="/js/chat-widget.js" defer></script>
+<% } %>

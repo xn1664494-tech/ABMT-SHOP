@@ -9,7 +9,11 @@ process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
-const { installFakeModel } = require('./support/fakeCartModels');
+const {
+  createFakeCartModel,
+  createFakeProductModel,
+  installFakeModel,
+} = require('./support/fakeCartModels');
 
 const fakeUserModel = createFakeUserModel();
 installFakeUserModel(fakeUserModel);
@@ -19,7 +23,10 @@ const flow = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['delivered'],
-  delivered: [],
+  delivered: ['completed', 'return_requested'],
+  completed: ['return_requested'],
+  return_requested: ['returned', 'completed'],
+  returned: [],
   cancelled: [],
 };
 
@@ -72,9 +79,29 @@ const fakeOrderModel = {
   findById(id) {
     return thenable(orders.find((order) => String(order._id) === String(id)) || null);
   },
+  findOne(filter = {}) {
+    const found = orders.find((order) => {
+      if (
+        filter.code != null
+        && String(order.code || '').toUpperCase() !== String(filter.code).toUpperCase()
+      ) {
+        return false;
+      }
+      if (filter.user != null && String(order.user) !== String(filter.user)) {
+        return false;
+      }
+      return true;
+    }) || null;
+    return thenable(found);
+  },
 };
 
 installFakeModel('../../src/model/Order', fakeOrderModel);
+
+const fakeCartModel = createFakeCartModel();
+const fakeProductModel = createFakeProductModel([]);
+installFakeModel('../../src/model/Cart', fakeCartModel);
+installFakeModel('../../src/model/Products', fakeProductModel);
 
 const request = require('supertest');
 const app = require('../src/app');
@@ -145,6 +172,8 @@ const seedOrder = (overrides = {}) => {
 test.beforeEach(() => {
   fakeUserModel.users.length = 0;
   orders.length = 0;
+  fakeCartModel.carts.length = 0;
+  fakeProductModel.products.length = 0;
 });
 
 test('T6-4-1: guest bi chuyen ve login khi xem danh sach va chi tiet', async () => {
@@ -246,4 +275,178 @@ test('T6-4-1: id khong hop le va don khong ton tai tra 404', async () => {
 
   assert.equal(invalidRes.status, 404);
   assert.equal(missingRes.status, 404);
+});
+
+test('T7-1: chi tiet don delivered trong thoi han hien nut yeu cau hoan tra', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261126-000010',
+    shipment: { deliveredAt: new Date() },
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-action="request-return"/);
+  assert.match(res.text, /Yêu cầu hoàn trả/);
+  assert.match(res.text, /id="returnOrderDialog"/);
+  assert.doesNotMatch(res.text, /Đã quá thời hạn hoàn trả/);
+});
+
+test('T7-1: don delivered qua 7 ngay an nut va hien cau da qua han', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261126-000011',
+    shipment: { deliveredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) },
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.doesNotMatch(res.text, /data-action="request-return"/);
+  assert.match(res.text, /Đã quá thời hạn hoàn trả/);
+});
+
+test('T7-1: don co yeu cau hoan tra hien khoi thong tin ly do va trang thai', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'return_requested',
+    code: 'ORD-20261126-000012',
+    shipment: { deliveredAt: new Date() },
+    returnRequest: {
+      reason: 'Sản phẩm bị lỗi',
+      requestedAt: new Date('2026-11-30T08:00:00.000Z'),
+      status: 'pending',
+      adminNote: '',
+      resolvedAt: null,
+    },
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-return-info/);
+  assert.match(res.text, /Sản phẩm bị lỗi/);
+  assert.match(res.text, /data-return-status="pending"/);
+  assert.match(res.text, /Đang chờ duyệt/);
+  assert.doesNotMatch(res.text, /data-action="request-return"/);
+});
+
+test('T7-1: don da huy hien thong tin ai huy, luc nao va ly do', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'cancelled',
+    code: 'ORD-20261126-000013',
+    cancel: {
+      reason: 'Không còn nhu cầu',
+      at: new Date('2026-11-27T08:00:00.000Z'),
+      by: null,
+    },
+    statusHistory: [
+      { status: 'pending', at: new Date('2026-11-26T08:00:00.000Z'), note: '' },
+      {
+        status: 'cancelled',
+        at: new Date('2026-11-27T08:00:00.000Z'),
+        note: 'Không còn nhu cầu',
+        actorRole: 'customer',
+      },
+    ],
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-cancel-info/);
+  assert.match(res.text, /data-cancel-by>Khách hàng</);
+  assert.match(res.text, /data-cancel-reason>Không còn nhu cầu</);
+  assert.match(res.text, /Đơn hàng đã hủy/);
+});
+
+test('T7-1: danh sach don hien nut yeu cau hoan tra va nhan trang thai hoan tra', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261126-000020',
+    shipment: { deliveredAt: new Date() },
+  });
+  seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261126-000021',
+    shipment: { deliveredAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000) },
+  });
+  seedOrder({
+    status: 'returned',
+    code: 'ORD-20261126-000022',
+    returnRequest: { reason: 'Lỗi', status: 'approved' },
+  });
+
+  const res = await agent.get('/orders');
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-action="request-return"/);
+  assert.equal((res.text.match(/data-action="request-return"/g) || []).length, 1);
+  assert.match(res.text, /Đã quá thời hạn hoàn trả/);
+  assert.match(res.text, /data-status-label="returned">Đã hoàn trả</);
+  assert.match(res.text, /data-return-status="approved"/);
+  assert.match(res.text, /Đã duyệt/);
+  assert.match(res.text, /id="returnOrderDialog"/);
+});
+
+test('T7-5: trang yeu cau hoan tra hien form, ly do va gioi han anh', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000030',
+    shipment: { deliveredAt: new Date() },
+  });
+
+  const res = await agent.get(`/account/orders/${order.code}/return`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="returnRequestForm"/);
+  assert.match(res.text, /name="reasonCode"/);
+  assert.match(res.text, /value="defective"/);
+  assert.match(res.text, /data-image-input/);
+  assert.match(res.text, /0\/6/);
+  assert.match(res.text, /Trả hàng và hoàn tiền/);
+  assert.match(res.text, /Bắt buộc · 1–6 ảnh/);
+  assert.match(res.text, /data-return-submit disabled/);
+});
+
+test('T7-5: trang hoan tra tu choi nguoi khong phai chu don (404)', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000031',
+    user: '999',
+    shipment: { deliveredAt: new Date() },
+  });
+
+  const res = await agent.get('/account/orders/ORD-20261204-000031/return');
+
+  assert.equal(res.status, 404);
+});
+
+test('T7-5: trang hoan tra chuyen ve chi tiet khi da qua han', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'delivered',
+    code: 'ORD-20261204-000032',
+    shipment: { deliveredAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000) },
+  });
+
+  const res = await agent.get(`/account/orders/${order.code}/return`);
+
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, `/account/orders/${order.code}`);
 });

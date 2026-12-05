@@ -56,6 +56,19 @@ node scripts/migrate-order-expires-at.js --apply
 
 **Thứ tự đề xuất:** dry-run migration → phê duyệt/backup → `--apply` → dry-run job → bật cron.
 
+## 2b. Index production khi `autoIndex=false` (T8-2-1)
+
+Production tắt `autoIndex` (`src/config/db.js`), nên index schema mới không tự tạo khi deploy.
+
+```bash
+# Chỉ chạy sau khi xác nhận đúng MONGODB_URI production
+INDEX_CONFIRM=1 npm run db:indexes:prod
+```
+
+- Script: `scripts/ensure-production-indexes.js`; chỉ `createIndexes()` cho toàn bộ model, không `syncIndexes`/không drop index.
+- Idempotent; an toàn chạy lại. Xác minh sau chạy: Cart TTL `expiresAt expireAfterSeconds=0`, Order index `{status,paymentStatus,expiresAt}`.
+- Không chạy `scripts/seed.js` trên production (seed có xóa/tạo dữ liệu mẫu).
+
 ---
 
 ## 3. Rate limit dùng chung (T7-1-3 — chưa làm)

@@ -15,10 +15,10 @@ const attachCspNonce = (req, res, next) => {
 /**
  * Helmet CSP voi nonce.
  * - script-src: khong dung 'unsafe-inline' / 'unsafe-eval'.
- * - style-src: nonce cho cac block <style>; allow Google Fonts.
+ * - style-src: nonce cho cac block <style>; font self-hosted.
  * - style-src-attr: giu 'unsafe-inline' vi 14 thuoc tinh style="" con lai
  *   trong EJS; CSP3 khong ap dung nonce cho style attribute. Ghi ro trong report.
- * - font-src: allow Google Fonts static.
+ * - font-src: chi 'self' (Be Vietnam Pro duoc self-host trong /public/fonts).
  * - img-src: allow https: vi anh san pham duoc luu tren CDN ngoai (seed dung
  *   cdn.example.com); giu 'self' va data: cho placeholder/noi bo.
  * - script-src: allow jsDelivr (Chart.js) va nonce cho inline script.
@@ -33,7 +33,7 @@ const helmetMiddleware = helmet({
     directives: {
       'default-src': ["'self'"],
       'base-uri': ["'self'"],
-      'font-src': ["'self'", 'https://fonts.gstatic.com'],
+      'font-src': ["'self'"],
       'form-action': ["'self'"],
       'frame-ancestors': ["'none'"],
       'img-src': ["'self'", 'data:', 'https:'],
@@ -47,7 +47,6 @@ const helmetMiddleware = helmet({
       'style-src': [
         "'self'",
         (req, res) => `'nonce-${res.locals.cspNonce}'`,
-        'https://fonts.googleapis.com',
       ],
       'style-src-attr': ["'unsafe-inline'"],
       'upgrade-insecure-requests': null,

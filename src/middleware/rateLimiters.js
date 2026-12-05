@@ -24,4 +24,23 @@ const authLimiter = rateLimit({
     }),
 });
 
-module.exports = { authLimiter };
+/**
+ * Giới hạn upload ảnh bằng chứng hoàn trả. Tách ngưỡng riêng để một khách
+ * upload nhiều ảnh không đụng giới hạn đăng nhập.
+ */
+const returnImageWindowMs = Number(process.env.RETURN_IMAGE_RATE_LIMIT_WINDOW_MS) || 60 * 1000;
+const returnImageLimit = Number(process.env.RETURN_IMAGE_RATE_LIMIT_MAX) || 30;
+
+const returnImageLimiter = rateLimit({
+  windowMs: returnImageWindowMs,
+  limit: returnImageLimit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: 'Bạn tải ảnh quá nhanh, vui lòng thử lại sau',
+    }),
+});
+
+module.exports = { authLimiter, returnImageLimiter };

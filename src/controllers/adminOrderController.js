@@ -1,3 +1,4 @@
+const ErrorResponse = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const sendResponse = require('../utils/sendResponse');
 const { transition, markPaid } = require('../services/orderStatusService');
@@ -23,6 +24,8 @@ const AdminOrderController = {
       note: body.note,
       extra: {
         reason: body.reason,
+        reasonCode: body.reasonCode,
+        note: body.note,
         carrier: body.carrier,
         trackingCode: body.trackingCode,
       },
@@ -66,6 +69,8 @@ const AdminOrderController = {
       note: body.note || action.note || '',
       extra: {
         reason: body.reason,
+        reasonCode: body.reasonCode,
+        note: body.note,
         carrier: body.carrier,
         trackingCode: body.trackingCode,
       },
@@ -148,6 +153,57 @@ const AdminOrderController = {
       paymentStatus: order.paymentStatus,
       order,
     });
+  }),
+
+  /**
+   * PATCH /api/admin/orders/:code/return
+   * action=approve -> returned (hoan kho 1 lan, paid -> refunded)
+   * action=reject  -> completed (note bat buoc)
+   */
+  resolveReturn: asyncHandler(async (req, res) => {
+    const actorId = req.user._id || req.user.id;
+    const body = req.body || {};
+    const action = body.action;
+    const note = body.note != null ? String(body.note).trim().slice(0, 500) : '';
+
+    if (action === 'reject' && !note) {
+      const error = new ErrorResponse('Từ chối yêu cầu hoàn trả phải có ghi chú', 400);
+      error.code = 'ORDER_RETURN_NOTE_REQUIRED';
+      throw error;
+    }
+
+    const to = action === 'approve' ? 'returned' : 'completed';
+    const result = await transition(req.params.code, to, {
+      actor: 'admin',
+      userId: actorId,
+      note,
+      extra: { reason: note },
+    });
+
+    const order = result.order || result;
+    const from = result.from || order.from;
+
+    const event = buildAuditEvent({
+      actorId,
+      actorRole: 'admin',
+      action:
+        action === 'approve'
+          ? AUDIT_ACTIONS.ADMIN_ORDER_RETURN_APPROVED
+          : AUDIT_ACTIONS.ADMIN_ORDER_RETURN_REJECTED,
+      targetType: TARGET_TYPES.ORDER,
+      targetId: String(order._id || req.params.code),
+      before: { status: from, returnRequestStatus: 'pending' },
+      after: { status: order.status, returnRequestStatus: action === 'approve' ? 'approved' : 'rejected' },
+    });
+    await publishAuditEvent(event);
+
+    return sendResponse(
+      res,
+      200,
+      true,
+      action === 'approve' ? 'Duyệt yêu cầu hoàn trả thành công' : 'Từ chối yêu cầu hoàn trả thành công',
+      { code: order.code, status: order.status, order },
+    );
   }),
 };
 

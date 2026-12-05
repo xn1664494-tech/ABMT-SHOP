@@ -16,6 +16,7 @@
   function initRegister() {
     var form = document.getElementById('registerForm');
     if (!form) return;
+    // FormDraft auto-attached by form-draft.js (skips forms with password fields; manual not needed)
 
     var nameInput = form.elements.name;
     var emailInput = form.elements.email;
@@ -159,6 +160,7 @@
         password: passwordInput.value
       })
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           ABMT.toast.success('Đăng ký thành công. Vui lòng đăng nhập.');
           setTimeout(function () {
             window.location.href = '/login';

@@ -1,0 +1,125 @@
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Hoàn trả'], stylesFile: 'styles-orders' }) %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var items = Array.isArray(L.items) ? L.items : [];
+    var tabs = Array.isArray(L.tabs) ? L.tabs : [];
+    var pagination = L.pagination || { page: 1, total: 0, totalPages: 1 };
+    var activeStatus = L.activeStatus || '';
+    var q = L.q || '';
+
+    function pageHref(page) {
+      var parts = [];
+      if (activeStatus) parts.push('status=' + encodeURIComponent(activeStatus));
+      if (q) parts.push('q=' + encodeURIComponent(q));
+      parts.push('page=' + page);
+      return '/admin/returns?' + parts.join('&');
+    }
+  %>
+
+      <div class="adm-ph">
+        <div>
+          <h1>Quản lý hoàn trả</h1>
+          <p class="adm-subtext">Xử lý yêu cầu hoàn trả: duyệt, nhận hàng, kiểm tra và hoàn tiền</p>
+        </div>
+        <a class="adm-btn adm-btn--outline" href="/admin/orders">Danh sách đơn hàng</a>
+      </div>
+
+      <section class="adm-pn" aria-label="Bộ lọc hoàn trả">
+        <div class="adm-bd">
+          <form class="adm-filter" method="get" action="/admin/returns">
+            <% if (activeStatus) { %>
+              <input type="hidden" name="status" value="<%= activeStatus %>">
+            <% } %>
+            <label class="adm-field">
+              <span class="adm-label">Tìm theo mã đơn, tên hoặc SĐT</span>
+              <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="VD: ORD-... hoặc 09xx..." maxlength="100">
+            </label>
+            <button class="adm-btn" type="submit"><svg class="ico" style="width:16px;height:16px"><use href="#i-search"/></svg>Tìm</button>
+            <% if (q || activeStatus) { %><a class="adm-btn adm-btn--ghost" href="/admin/returns">Xóa lọc</a><% } %>
+          </form>
+          <nav class="adm-tabs" aria-label="Lọc theo trạng thái hoàn trả">
+            <% tabs.forEach(function (tab) { %>
+              <a
+                class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
+                href="/admin/returns?status=<%= encodeURIComponent(tab.value || '') %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>"
+                <%- tab.isActive ? 'aria-current="page"' : '' %>
+              ><%= tab.label %><span class="adm-tab-cnt"><%= tab.count %></span></a>
+            <% }) %>
+          </nav>
+        </div>
+      </section>
+
+      <% if (items.length === 0) { %>
+        <section class="adm-pn" style="margin-top:16px;">
+          <p class="adm-empty-item">Không có yêu cầu hoàn trả nào khớp bộ lọc.</p>
+        </section>
+      <% } else { %>
+        <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách hoàn trả">
+          <div class="adm-tw" role="region" aria-label="Bảng hoàn trả" tabindex="0">
+            <table class="adm-table adm-table--returns">
+              <colgroup>
+                <col class="col-ret-code">
+                <col class="col-ret-cust">
+                <col class="col-ret-prod">
+                <col class="col-ret-reason">
+                <col class="col-ret-method">
+                <col class="col-ret-deadline">
+                <col class="col-ret-status">
+                <col class="col-ret-actions">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách hàng</th>
+                  <th>Sản phẩm</th>
+                  <th>Lý do</th>
+                  <th>Cách hoàn</th>
+                  <th>Hạn xử lý</th>
+                  <th>Trạng thái</th>
+                  <th class="adm-r">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% items.forEach(function (row) { %>
+                  <tr>
+                    <td><a class="adm-code" href="/admin/returns/<%= encodeURIComponent(row.code) %>"><%= row.code %></a></td>
+                    <td>
+                      <span class="adm-cell-main"><%= row.customerName %></span>
+                      <% if (row.phone) { %><span class="adm-s2"><%= row.phone %></span><% } %>
+                    </td>
+                    <td>
+                      <% if (row.firstItem) { %>
+                        <span class="adm-cell-main"><%= row.firstItem.name %></span>
+                        <% if (row.itemsCount > 1) { %><span class="adm-s2">+<%= row.itemsCount - 1 %> sản phẩm</span><% } %>
+                      <% } else { %>
+                        <span class="adm-s2">-</span>
+                      <% } %>
+                    </td>
+                    <td><span class="adm-cell-main"><%= row.reasonCode || row.reason || '-' %></span></td>
+                    <td><span class="adm-cell-main"><%= row.method === 'pickup' ? 'Shipper lấy' : (row.method === 'dropoff' ? 'Tự gửi' : '-') %></span></td>
+                    <td><span class="adm-cell-main"><%= row.shipDeadlineLabel || '-' %></span></td>
+                    <td><span class="badge badge-soft"><%= row.returnStatusLabel %></span></td>
+                    <td class="adm-r">
+                      <a class="adm-btn adm-btn--ghost adm-btn--sm" href="/admin/returns/<%= encodeURIComponent(row.code) %>">Xem</a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <% if (pagination.totalPages > 1) { %>
+          <nav class="adm-pagination" aria-label="Phân trang hoàn trả">
+            <% if (pagination.page > 1) { %>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page - 1) %>"><svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Trước</a>
+            <% } %>
+            <span class="adm-page-info">Trang <%= pagination.page %> / <%= pagination.totalPages %> (<%= pagination.total %> yêu cầu)</span>
+            <% if (pagination.page < pagination.totalPages) { %>
+              <a class="adm-btn adm-btn--ghost adm-btn--sm" href="<%= pageHref(pagination.page + 1) %>">Sau <svg class="pg-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
+            <% } %>
+          </nav>
+        <% } %>
+      <% } %>
+
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>

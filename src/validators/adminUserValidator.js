@@ -1,15 +1,8 @@
 const { z } = require('zod');
 
-// Danh sách role hợp lệ phải khớp enum thực tế của User schema
-// (src/model/User.js: role enum ['customer', 'admin']).
-const USER_ROLES = ['customer', 'admin'];
+const USER_ROLES = ['customer', 'admin', 'hr', 'pr'];
+const STAFF_ROLES = ['admin', 'hr', 'pr'];
 
-/**
- * Query danh sách người dùng.
- * - page/limit để dạng chuỗi; buildPagination sẽ kiểm tra số nguyên dương
- *   và ép limit về MAX_PAGE_SIZE.
- * - q là từ khóa tìm theo name/email, tối đa 100 ký tự.
- */
 const listUsersQuerySchema = z.object({
   page: z.string({ error: 'page phai la chuoi' }).optional(),
   limit: z.string({ error: 'limit phai la chuoi' }).optional(),
@@ -18,21 +11,65 @@ const listUsersQuerySchema = z.object({
     .trim()
     .max(100, 'Tu khoa tim kiem toi da 100 ky tu')
     .optional(),
+  role: z.enum(USER_ROLES, { error: 'Role khong hop le' }).optional(),
+  tab: z.enum(['customers', 'staff', 'blocked', 'deleted'], { error: 'Tab khong hop le' }).optional(),
 });
 
-/**
- * Cập nhật role: chỉ nhận đúng field `role`, không nhận password/email/status...
- */
+const userDetailQuerySchema = z.object({
+  reveal: z.enum(['1', 'true', '0', 'false']).optional(),
+});
+
 const updateUserRoleSchema = z
   .object({
-    role: z.enum(USER_ROLES, {
-      error: 'Role khong hop le',
-    }),
+    role: z.enum(USER_ROLES, { error: 'Role khong hop le' }),
   })
   .strict('Chi duoc cap nhat role');
 
+const createStaffSchema = z
+  .object({
+    name: z.string({ error: 'Ten phai la chuoi' }).trim().min(1, 'Ten khong duoc de trong').max(80),
+    email: z.string({ error: 'Email phai la chuoi' }).trim().toLowerCase().email('Email khong hop le'),
+    role: z.enum(STAFF_ROLES, { error: 'Role nhan su khong hop le' }),
+    password: z.string({ error: 'Mat khau phai la chuoi' }).min(8, 'Mat khau toi thieu 8 ky tu'),
+  })
+  .strict('Chi duoc gui ten/email/role/mat khau');
+
+const createUserSchema = z
+  .object({
+    name: z.string({ error: 'Ten phai la chuoi' }).trim().min(1, 'Ten khong duoc de trong').max(80),
+    email: z.string({ error: 'Email phai la chuoi' }).trim().toLowerCase().email('Email khong hop le'),
+    phone: z.string().trim().regex(/^0(3|5|7|8|9)[0-9]{8}$/, 'So dien thoai khong hop le').optional().or(z.literal('')),
+    role: z.enum(USER_ROLES, { error: 'Role khong hop le' }),
+    password: z.string().min(8, 'Mat khau toi thieu 8 ky tu').max(120).optional().or(z.literal('')),
+  })
+  .strict('Du lieu khong hop le');
+
+const updateUserSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Ten khong duoc de trong').max(80).optional(),
+    email: z.string().trim().toLowerCase().email('Email khong hop le').optional(),
+    phone: z.string().trim().regex(/^0(3|5|7|8|9)[0-9]{8}$/, 'So dien thoai khong hop le').optional().or(z.literal('')),
+    role: z.enum(USER_ROLES, { error: 'Role khong hop le' }).optional(),
+    status: z.enum(['active', 'blocked'], { error: 'Trang thai khong hop le' }).optional(),
+  })
+  .strict('Du lieu khong hop le')
+  .refine((v) => Object.keys(v).length > 0, { message: 'Can it nhat mot truong de cap nhat' });
+
+const updatePermissionsMatrixSchema = z
+  .object({
+    matrix: z.record(z.string(), z.record(z.string(), z.union([z.literal('*'), z.array(z.enum(['view', 'create', 'update', 'delete', 'export']))]))),
+  })
+  .strict('Du lieu khong hop le');
+
 module.exports = {
   USER_ROLES,
+  STAFF_ROLES,
   listUsersQuerySchema,
+  userDetailQuerySchema,
   updateUserRoleSchema,
+  createStaffSchema,
+  createUserSchema,
+  updateUserSchema,
+  updatePermissionsMatrixSchema,
 };
+

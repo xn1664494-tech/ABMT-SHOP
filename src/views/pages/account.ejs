@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop"
+  <% if (typeof phoneVerifyOpen !== 'undefined' && phoneVerifyOpen) { %>data-phone-verify-open="1"<% } %>
+  <% if (typeof phoneVerifyNext !== 'undefined' && phoneVerifyNext) { %>data-phone-verify-next="<%= phoneVerifyNext %>"<% } %>>
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -87,11 +89,14 @@
   %>
   <main id="main-content" class="main-content">
     <div class="wrap page-shell">
-      <nav class="bc" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Tài khoản</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Tài khoản</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="acc-layout">
         <%- include('../partials/account-sidebar', { user: accountUser, tab: tab, processingCount: processingCount }) %>
@@ -183,6 +188,7 @@
                 <span class="acc-panel-link"><%= totalOrders %> đơn</span>
               </div>
 
+              <div class="acc-tabs-wrap">
               <nav class="acc-tabs" aria-label="Lọc đơn hàng theo trạng thái">
                 <a class="acc-tab<%= status === '' ? ' is-active' : '' %>" href="<%= tabHref('') %>" <%= status === '' ? 'aria-current="page"' : '' %>>
                   Tất cả <span class="acc-tab-count"><%= totalOrders %></span>
@@ -193,6 +199,7 @@
                   </a>
                 <% }) %>
               </nav>
+              </div>
 
               <form class="acc-search" method="GET" action="/account" role="search">
                 <input type="hidden" name="tab" value="orders">
@@ -239,18 +246,15 @@
                           <p class="acc-order-code"><%= order.code || '—' %></p>
                           <p class="acc-order-date"><%= fmtDate(order.createdAt) %></p>
                         </div>
-                        <span class="<%= statusClass(order.status) %>" data-order-status-label><%= order.statusLabel || statusLabel(order.status) %></span>
+                        <span class="<%= order.returnBadgeClass || statusClass(order.status) %>" data-order-status-label><%= order.returnBadgeLabel || order.statusLabel || statusLabel(order.status) %></span>
                       </header>
 
                       <div class="acc-order-items">
                         <% shown.forEach(function (item) { %>
                           <div class="acc-order-item">
                             <span class="acc-thumb">
-                              <% if (hasImage(item.image)) { %>
-                                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async">
-                              <% } else { %>
-                                <span class="acc-thumb-fallback" aria-hidden="true"><%= String(item.name || '?').trim().charAt(0).toUpperCase() || '?' %></span>
-                              <% } %>
+                              <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
+                              <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
                             </span>
                             <div class="acc-order-item-main">
                               <p class="acc-order-item-name"><%= item.name || 'Sản phẩm' %></p>
@@ -290,13 +294,13 @@
                     <a class="acc-pg<%= currentPage <= 1 ? ' is-disabled' : '' %>" href="<%= currentPage <= 1 ? '#' : pageHref(currentPage - 1) %>" <%= currentPage <= 1 ? 'aria-disabled="true" tabindex="-1"' : '' %>>Trước</a>
                     <% if (startPage > 1) { %>
                       <a class="acc-pg" href="<%= pageHref(1) %>">1</a>
-                      <% if (startPage > 2) { %><span class="acc-pg-ellipsis">…</span><% } %>
+                      <% if (startPage > 2) { %><span class="acc-pg-ellipsis" aria-hidden="true">...</span><% } %>
                     <% } %>
                     <% for (var pageNo = startPage; pageNo <= endPage; pageNo += 1) { %>
                       <a class="acc-pg<%= pageNo === currentPage ? ' is-current' : '' %>" href="<%= pageHref(pageNo) %>" <%= pageNo === currentPage ? 'aria-current="page"' : '' %>><%= pageNo %></a>
                     <% } %>
                     <% if (endPage < totalPages) { %>
-                      <% if (endPage < totalPages - 1) { %><span class="acc-pg-ellipsis">…</span><% } %>
+                      <% if (endPage < totalPages - 1) { %><span class="acc-pg-ellipsis" aria-hidden="true">...</span><% } %>
                       <a class="acc-pg" href="<%= pageHref(totalPages) %>"><%= totalPages %></a>
                     <% } %>
                     <a class="acc-pg<%= currentPage >= totalPages ? ' is-disabled' : '' %>" href="<%= currentPage >= totalPages ? '#' : pageHref(currentPage + 1) %>" <%= currentPage >= totalPages ? 'aria-disabled="true" tabindex="-1"' : '' %>>Sau</a>

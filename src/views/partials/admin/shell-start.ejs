@@ -1,0 +1,145 @@
+<%
+  var adminMenuData = (typeof adminMenu === 'undefined' || !Array.isArray(adminMenu)) ? [] : adminMenu;
+  var adminActiveKey = (typeof adminActive === 'undefined' || !adminActive) ? '' : adminActive;
+  var adminPendingValue = Number(typeof adminPending !== 'undefined' ? adminPending : 0) || 0;
+  var adminReturnsPendingValue = Number(typeof adminReturnsPending !== 'undefined' ? adminReturnsPending : 0) || 0;
+  var adminChatWaitingValue = Number(typeof adminChatWaiting !== 'undefined' ? adminChatWaiting : 0) || 0;
+  var shellUser = (typeof adminUser !== 'undefined' && adminUser) ? adminUser : {};
+  var shellName = shellUser.name || 'Quản trị viên';
+  var shellInitial = String(shellName).trim().charAt(0).toUpperCase() || 'A';
+  var crumbs = (typeof crumbs !== 'undefined' && Array.isArray(crumbs)) ? crumbs : [];
+  if (crumbs.length === 0 && typeof crumbs === 'string') crumbs = [crumbs];
+  var mainAttrs = (typeof mainAttrs !== 'undefined' && mainAttrs) ? mainAttrs : '';
+%>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <script nonce="<%= cspNonce %>">
+  (function(){
+    try {
+      var w = parseInt(localStorage.getItem('admSbWidth'), 10);
+      var collapsed = localStorage.getItem('admSbCollapsed') || 'open';
+      if (w && w >= 200 && w <= 360) document.documentElement.style.setProperty('--adm-sbw', w + 'px');
+      else document.documentElement.style.setProperty('--adm-sbw', '260px');
+      if (collapsed === 'icon') document.documentElement.setAttribute('data-adm-collapsed', 'icon');
+      else document.documentElement.setAttribute('data-adm-collapsed', 'open');
+    } catch(e) {
+      document.documentElement.style.setProperty('--adm-sbw', '260px');
+      document.documentElement.setAttribute('data-adm-collapsed', 'open');
+    }
+  })();
+  </script>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="preload" href="/fonts/be-vietnam-pro-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/js/form-draft.js"></script>
+  <script src="/js/dialog.js" defer></script>
+  <script src="/js/back-nav.js" defer></script>
+  <% if (typeof stylesFile !== 'undefined' && stylesFile) { %><%- include(stylesFile) %><% } %>
+</head>
+<body class="shop" data-user-id="<%= shellUser.id || '' %>">
+  <div data-flash data-type="info" hidden></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9"/><path d="M5 12v8h14v-8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.5c2.6.2 4.2 1.9 4.6 4.5"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></symbol>
+    <symbol id="i-order" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7l8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 17V9"/><path d="M12 17V5"/><path d="M18 17v-7"/></symbol>
+  </svg>
+
+  <aside class="adm-sb" id="sb" aria-label="Menu quản trị" aria-expanded="true">
+    <div class="adm-brand">
+      <span class="adm-brand-text">ABMT<small>Admin</small></span>
+      <button type="button" class="adm-sb-toggle" id="admSbToggle" aria-label="Thu gọn/mở rộng thanh bên" title="Thu gọn/mở rộng (Ctrl+B)"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="adm-sb-close" data-adm-close aria-label="Đóng menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+    </div>
+    <nav class="adm-nav">
+      <% adminMenuData.forEach(function (group) { %>
+        <h2 class="adm-nav-h"><%= group.section %></h2>
+        <% group.items.forEach(function (item) { %>
+          <a href="<%= item.href %>" title="<%= item.label %>"<%= item.key === adminActiveKey ? ' aria-current="page"' : '' %>><svg class="ico"><use href="#<%= item.icon %>"/></svg><span class="adm-nav-label"><%= item.label %></span><% if (item.badge === 'pending' && adminPendingValue > 0) { %><span class="adm-cnt" data-badge="pending"><%= adminPendingValue %></span><% } else if (item.badge === 'pending') { %><span class="adm-cnt adm-cnt--dot" data-badge="pending" hidden>0</span><% } %><% if (item.badge === 'returnsPending' && adminReturnsPendingValue > 0) { %><span class="adm-cnt" data-badge="returnsPending"><%= adminReturnsPendingValue %></span><% } else if (item.badge === 'returnsPending') { %><span class="adm-cnt adm-cnt--dot" data-badge="returnsPending" hidden>0</span><% } %><% if (item.badge === 'chatWaiting' && adminChatWaitingValue > 0) { %><span class="adm-cnt" data-badge="chatWaiting"><%= adminChatWaitingValue %></span><% } else if (item.badge === 'chatWaiting') { %><span class="adm-cnt adm-cnt--dot" data-badge="chatWaiting" hidden>0</span><% } %></a>
+        <% }) %>
+      <% }) %>
+    </nav>
+    <div class="adm-who">
+      <span class="adm-who-label">Đăng nhập với tư cách</span>
+      <span class="adm-who-avatar" aria-hidden="true"><%= shellInitial %></span>
+      <b class="adm-who-name"><%= shellName %></b>
+      <button type="button" class="adm-logout" data-adm-logout title="Đăng xuất"><svg class="ico" style="width:16px;height:16px"><use href="#i-out"/></svg><span class="adm-logout-text">Đăng xuất</span></button>
+    </div>
+    <div class="adm-sb-resize" id="admSbResize" role="separator" aria-orientation="vertical" aria-label="Kéo để thay đổi độ rộng thanh bên" tabindex="0"></div>
+  </aside>
+  <div class="adm-scrim" id="scrim"></div>
+
+  <div class="adm-main">
+    <header class="adm-top">
+      <button type="button" id="tg" class="adm-tg" aria-label="Mở menu quản trị" aria-controls="sb" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="adm-sp"></div>
+      <%- include('../notification-bell', { bellMode: 'admin' }) %>
+      <a class="adm-store" href="/catalog"><svg class="ico" style="width:18px;height:18px"><use href="#i-store"/></svg><span>Xem cửa hàng</span></a>
+      <div class="asw" data-asw data-asw-current='<%= JSON.stringify({ id: shellUser.id || '', name: shellName, email: shellUser.email || '', role: shellUser.role || '', roleLabel: shellUser.roleLabel || '' }) %>' data-asw-allowed='<%= JSON.stringify(typeof adminPageRoles !== 'undefined' ? adminPageRoles : []) %>' data-asw-next='<%= typeof aswNext !== 'undefined' ? aswNext : "/admin" %>'>
+        <button type="button" class="adm-user asw-trigger" id="asw-trigger" data-asw-trigger aria-haspopup="true" aria-expanded="false" aria-controls="asw-menu">
+          <span class="adm-av"><%= shellInitial %></span>
+          <span class="adm-nm"><%= shellName %></span>
+          <% if (shellUser.roleLabel) { %><span class="adm-role"><%= shellUser.roleLabel %></span><% } %>
+          <svg class="ico"><use href="#i-chev"/></svg>
+        </button>
+        <div class="asw-menu" id="asw-menu" data-asw-menu role="menu" hidden>
+          <div class="asw-current" data-asw-current-row>
+            <span class="asw-check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+            <span class="asw-info"><b data-asw-name><%= shellName %></b><span data-asw-email><%= shellUser.email || '' %></span></span>
+            <span class="adm-role" data-asw-role><%= shellUser.roleLabel || '' %></span>
+          </div>
+          <div class="asw-list" data-asw-list aria-live="polite">
+            <div class="asw-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+          </div>
+          <div class="asw-actions" role="group">
+            <button type="button" class="asw-action" data-asw-add>Thêm tài khoản</button>
+            <button type="button" class="asw-action" data-asw-logout>Đăng xuất tài khoản này</button>
+            <button type="button" class="asw-action" data-asw-logout-all>Đăng xuất tất cả</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <dialog id="asw-add-dialog" class="adm-dialog" aria-labelledby="asw-add-title">
+      <form method="dialog" id="asw-add-form" autocomplete="off">
+        <header><h3 id="asw-add-title">Thêm tài khoản</h3></header>
+        <div class="adm-dialog-body">
+          <p class="adm-hint" style="margin:0 0 8px;">Đăng nhập bằng email và mật khẩu để thêm tài khoản vào danh sách chuyển nhanh.</p>
+          <label class="adm-field">
+            <span class="adm-label">Email</span>
+            <input class="adm-input" name="email" type="email" maxlength="254" required autocomplete="username">
+          </label>
+          <label class="adm-field">
+            <span class="adm-label">Mật khẩu</span>
+            <input class="adm-input" name="password" type="password" required autocomplete="current-password">
+          </label>
+          <p class="adm-dialog-error" data-asw-add-error hidden></p>
+        </div>
+        <footer>
+          <button type="button" class="adm-btn adm-btn--ghost" data-asw-add-cancel>Hủy</button>
+          <button type="submit" class="adm-btn" data-asw-add-submit>Đăng nhập</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <main class="adm-wrap"<%= mainAttrs ? ' ' + mainAttrs : '' %>>
+      <div class="page-topbar">
+        <% if (crumbs.length > 0) { %><p class="adm-crumb"><%= crumbs.join(' / ') %></p><% } %>
+        <%- include('../back-button') %>
+      </div>

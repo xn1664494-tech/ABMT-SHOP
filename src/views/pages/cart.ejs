@@ -20,11 +20,14 @@
   %>
   <main id="main-content" class="main-content">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Giỏ hàng</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Giỏ hàng</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="page-head">
         <div>
@@ -78,7 +81,6 @@
                       <input type="number" class="qty-field" value="<%= qty %>" min="1" max="<%= maxStock || qty %>" data-saved="<%= qty %>" inputmode="numeric" aria-label="Số lượng <%= productName %>">
                       <button type="button" class="qty-btn" data-action="inc" aria-label="Tăng số lượng">+</button>
                     </div>
-                    <a href="/checkout?item=<%= encodeURIComponent(itemId) %>" class="btn btn-primary btn-sm" data-action="checkout">Thanh toán</a>
                     <button type="button" class="btn btn-ghost btn-sm" data-action="remove">Xóa</button>
                   </div>
                 </div>

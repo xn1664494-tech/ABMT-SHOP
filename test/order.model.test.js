@@ -214,6 +214,77 @@ test('T2-2-1: calculateShippingFee theo nguong 500.000', () => {
   assert.equal(Order.calculateShippingFee(500000), 0);
 });
 
+test('T7-1: ORDER_STATUSES va flow co trang thai hoan tra', () => {
+  assert.ok(Order.ORDER_STATUSES.includes('return_requested'));
+  assert.ok(Order.ORDER_STATUSES.includes('returned'));
+  assert.equal(Order.RETURN_WINDOW_DAYS, 7);
+
+  assert.deepEqual(Order.ORDER_STATUS_FLOW.delivered, ['completed', 'return_requested']);
+  assert.deepEqual(Order.ORDER_STATUS_FLOW.completed, ['return_requested']);
+  assert.deepEqual(Order.ORDER_STATUS_FLOW.return_requested, ['returned', 'completed']);
+  assert.deepEqual(Order.ORDER_STATUS_FLOW.returned, []);
+
+  assert.equal(Order.canTransition('delivered', 'return_requested'), true);
+  assert.equal(Order.canTransition('completed', 'return_requested'), true);
+  assert.equal(Order.canTransition('return_requested', 'returned'), true);
+  assert.equal(Order.canTransition('return_requested', 'completed'), true);
+  assert.equal(Order.canTransition('delivered', 'returned'), false);
+  assert.equal(Order.canTransition('return_requested', 'cancelled'), false);
+  assert.equal(Order.canTransition('returned', 'completed'), false);
+});
+
+test('T7-1: returnRequest mac dinh null va khong bat buoc voi don legacy', async () => {
+  const legacy = base();
+  await legacy.validate();
+  assert.equal(legacy.returnRequest, null);
+
+  const json = legacy.toJSON();
+  assert.equal(json.returnRequest, null);
+});
+
+test('T7-1: returnRequest validate ly do va trang thai', async () => {
+  const missingReason = await errorsOf(
+    base({ returnRequest: { requestedAt: new Date(), status: 'pending' } }),
+  );
+  assert.ok(missingReason['returnRequest.reason'], 'thieu ly do bi loi');
+
+  const longReason = await errorsOf(
+    base({ returnRequest: { reason: 'x'.repeat(2001), status: 'pending' } }),
+  );
+  assert.ok(longReason['returnRequest.reason'], 'ly do 2001 ky tu bi loi');
+
+  const maxReason = base({
+    returnRequest: { reason: 'x'.repeat(2000), status: 'pending' },
+  });
+  await maxReason.validate();
+  assert.equal(maxReason.returnRequest.reason.length, 2000);
+
+  const badStatus = await errorsOf(
+    base({ returnRequest: { reason: 'loi', status: 'unknown' } }),
+  );
+  assert.ok(badStatus['returnRequest.status'], 'trang thai sai bi loi');
+
+  const ok = base({
+    returnRequest: {
+      reason: 'Sản phẩm bị lỗi',
+      requestedAt: new Date(),
+      status: 'pending',
+    },
+  });
+  await ok.validate();
+  assert.equal(ok.returnRequest.reason, 'Sản phẩm bị lỗi');
+  assert.equal(ok.returnRequest.status, 'pending');
+  assert.equal(ok.returnRequest.adminNote, '');
+});
+
+test('T7-1: index tren returnRequest.status dung cho loc yeu cau hoan tra', () => {
+  const indexes = Order.schema.indexes();
+  assert.ok(
+    indexes.some(([fields]) => fields['returnRequest.status'] === 1),
+    'thieu index (returnRequest.status)',
+  );
+});
+
 test('T2-2-1: Order co day du index theo data dictionary', () => {
   const indexes = Order.schema.indexes();
 

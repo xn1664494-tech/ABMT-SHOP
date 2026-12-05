@@ -35,6 +35,7 @@ const loginSchema = z.object({
   password: z
     .string({ error: 'Mat khau khong duoc de trong' })
     .min(1, 'Mat khau khong duoc de trong'),
+  next: z.string({ error: 'next phai la chuoi' }).optional(),
 });
 
 const forgotPasswordSchema = z
@@ -109,7 +110,17 @@ const phoneVerifyCodeSchema = z.object({
     .regex(/^[0-9]{6}$/, "Ma xac minh phai gom 6 so"),
 }).strict('Chi duoc gui ma xac minh');
 
+const accountIdSchema = z
+  .object({
+    userId: z
+      .string({ error: 'userId phai la chuoi' })
+      .min(1, 'Thieu userId')
+      .max(120, 'userId khong hop le'),
+  })
+  .strict('Chi duoc gui userId');
+
 module.exports = {
+  accountIdSchema,
   registerSchema,
   loginSchema,
   forgotPasswordSchema,

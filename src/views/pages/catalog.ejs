@@ -6,7 +6,7 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -57,19 +57,22 @@
   %>
   <main id="main-content" class="main-content">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <% if (isNewPage && !rc) { %>
-          <span aria-current="page">Sản phẩm mới</span>
-        <% } else { %>
-          <% if (rc && cc && cc.slug !== rc.slug) { %>
-            <a href="<%= chipHref(rc.slug) %>"><%= rc.name %></a>
-            <span class="sep">/</span>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <% if (isNewPage && !rc) { %>
+            <span aria-current="page">Sản phẩm mới</span>
+          <% } else { %>
+            <% if (rc && cc && cc.slug !== rc.slug) { %>
+              <a href="<%= chipHref(rc.slug) %>"><%= rc.name %></a>
+              <span class="sep">/</span>
+            <% } %>
+            <span aria-current="page"><%= cc ? cc.name : (isNewPage ? 'Sản phẩm mới' : 'Sản phẩm') %></span>
           <% } %>
-          <span aria-current="page"><%= cc ? cc.name : (isNewPage ? 'Sản phẩm mới' : 'Sản phẩm') %></span>
-        <% } %>
-      </nav>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="page-head sh">
         <div>
@@ -92,7 +95,7 @@
         <% } %>
       </div>
 
-      <form id="filter-form" class="catalog-form" action="/catalog" method="get">
+      <form id="filter-form" class="catalog-form" action="/catalog" method="get" data-draft-key="catalog-filter">
         <div class="catalog-toolbar">
           <p class="catalog-count"><%= Number(pg.total) || 0 %> sản phẩm</p>
           <div class="catalog-actions">
@@ -251,6 +254,7 @@
   <%- include('../partials/footer') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/catalog.js"></script>
 </body>
 </html>

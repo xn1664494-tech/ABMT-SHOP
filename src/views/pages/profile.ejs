@@ -7,19 +7,30 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
   <style nonce="<%= cspNonce %>">
-    .profile-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
+    .profile-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: stretch; }
+    .profile-card--summary { grid-column: 1 / -1; }
+    @media (min-width: 768px) {
+      .profile-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    }
     .profile-list { margin: 0; padding: 0; }
     .profile-row { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; border-bottom: 1px solid var(--line); padding: 10px 0; }
     .profile-row:last-child { border-bottom: none; }
     .profile-label { font-size: 13px; color: var(--muted); margin: 0; }
     .profile-value { font-size: 13px; color: var(--ink); margin: 0; overflow-wrap: anywhere; }
+    .profile-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .profile-phone-cta { margin-left: auto; }
     .profile-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    @media (max-width: 767.98px) {
+      .profile-phone-cta { margin-left: 0; }
+    }
     @media (max-width: 480px) {
       .profile-row { grid-template-columns: 1fr; gap: 4px; }
     }
   </style>
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>"
+  <% if (typeof phoneVerifyOpen !== 'undefined' && phoneVerifyOpen) { %>data-phone-verify-open="1"<% } %>
+  <% if (typeof phoneVerifyNext !== 'undefined' && phoneVerifyNext) { %>data-phone-verify-next="<%= phoneVerifyNext %>"<% } %>>
   <%- include('../partials/header') %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
@@ -27,13 +38,16 @@
   %>
   <main id="main-content" class="main-content">
     <div class="wrap page-shell">
-      <nav class="bc" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <a href="/account">Tài khoản</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Hồ sơ</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account">Tài khoản</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Hồ sơ</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
 
       <div class="acc-layout">
         <%- include('../partials/account-sidebar', { user: profileUser, tab: 'profile' }) %>
@@ -45,7 +59,7 @@
           </div>
 
           <div class="profile-layout">
-            <section class="card" aria-labelledby="h-profile-summary">
+            <section class="card profile-card--summary" aria-labelledby="h-profile-summary">
               <h2 id="h-profile-summary" class="card-title">Thông tin cá nhân</h2>
               <dl class="profile-list">
                 <div class="profile-row">
@@ -60,9 +74,17 @@
                   <dt class="profile-label">Vai trò</dt>
                   <dd class="profile-value"><%= profileUser.role === 'admin' ? 'Quản trị' : 'Khách hàng' %></dd>
                 </div>
-                <div class="profile-row">
+                <div class="profile-row profile-row--phone">
                   <dt class="profile-label">Số điện thoại</dt>
-                  <dd class="profile-value"><span data-profile="phone" data-phone-value><%= profileUser.phoneMasked || '' %></span><% if (profileUser.phoneVerified) { %><span class="acc-badge acc-badge--verified" data-phone-badge="verified">Đã xác thực</span><% } else { %><span class="acc-badge acc-badge--unverified" data-phone-badge="unverified">Chưa xác thực</span><% } %></dd>
+                  <dd class="profile-value profile-phone">
+                    <%
+                      var phoneHasValue = !!(profileUser.phoneMasked || profileUser.phone);
+                      var phoneIsVerified = !!profileUser.phoneVerified;
+                    %>
+                    <span data-profile="phone" data-phone-value><%= profileUser.phoneMasked || '' %></span>
+                    <span class="acc-badge <%= phoneIsVerified ? 'acc-badge--verified' : 'acc-badge--unverified' %>" data-phone-badge="<%= phoneIsVerified ? 'verified' : 'unverified' %>"<%= phoneHasValue ? '' : ' hidden' %>><%= phoneIsVerified ? 'Đã xác thực' : 'Chưa xác thực' %></span>
+                    <button type="button" class="btn btn-sm profile-phone-cta <%= phoneIsVerified ? 'btn-ghost' : 'btn-dark' %>" data-phone-cta="1" data-phone-state="<%= phoneIsVerified ? 'verified' : (phoneHasValue ? 'unverified' : 'empty') %>"><%= phoneIsVerified ? 'Đổi số điện thoại' : (phoneHasValue ? 'Xác minh số điện thoại' : 'Cập nhật số điện thoại') %></button>
+                  </dd>
                 </div>
                 <div class="profile-row">
                   <dt class="profile-label">Ngày tạo</dt>
@@ -86,7 +108,6 @@
                   <p class="field-error" id="profileEmailError" hidden></p>
                 </div>
                 <p id="profileFormError" class="form-alert" role="alert" hidden></p>
-                <button type="button" class="btn btn-soft btn-block" data-phone-cta="1"><%= profileUser.phone ? 'Xác thực ngay' : 'Cập nhật số điện thoại' %></button>
                 <button type="submit" class="btn btn-primary btn-block">Lưu thay đổi</button>
               </form>
             </section>
@@ -132,6 +153,7 @@
   <script src="/js/ui.js"></script>
   <script src="/js/password-toggle.js"></script>
   <script src="/js/account.js"></script>
+  <script src="/js/form-draft.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/phone-verify.js" defer></script>
 </body>

@@ -1,107 +1,41 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="all">
-</head>
-<body class="shop">
-  <div data-flash data-type="info" hidden></div>
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', editProduct ? 'Sửa sản phẩm' : 'Thêm sản phẩm'] }) %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
-    var active = L.active || 'products';
     var categories = Array.isArray(L.categories) ? L.categories : [];
     var colorOptions = Array.isArray(L.colors) ? L.colors : ['Đen', 'Trắng', 'Xanh', 'Đỏ', 'Xanh dương', 'Hồng', 'Tím', 'Nâu'];
-
-    var adminUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : {};
-    var adminName = adminUser.name || 'Quản trị viên';
-    var adminInitial = String(adminName).trim().charAt(0).toUpperCase() || 'A';
+    var editProduct = L.editProduct || null;
   %>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9"/><path d="M5 12v8h14v-8"/></symbol>
-    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.5c2.6.2 4.2 1.9 4.6 4.5"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4"/><path d="M16 8l4 4-4 4M20 12H9"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-  </svg>
 
-  <aside class="adm-sb" id="sb" aria-label="Menu quản trị">
-    <div class="adm-brand">
-      ABMT<small>Admin</small>
-      <button type="button" class="adm-sb-close" data-adm-close aria-label="Đóng menu">×</button>
-    </div>
-    <nav class="adm-nav">
-      <h2 class="adm-nav-h">Tổng quan</h2>
-      <a href="/admin"><svg class="ico"><use href="#i-dash"/></svg>Tổng quan</a>
-      <h2 class="adm-nav-h">Cửa hàng</h2>
-      <a href="/admin/products/new" aria-current="page"><svg class="ico"><use href="#i-plus"/></svg>Thêm sản phẩm</a>
-      <a href="/catalog"><svg class="ico"><use href="#i-store"/></svg>Xem cửa hàng</a>
-      <h2 class="adm-nav-h">Tài khoản</h2>
-      <a href="/account"><svg class="ico"><use href="#i-users"/></svg>Tài khoản</a>
-    </nav>
-    <div class="adm-who">
-      Đăng nhập với tư cách
-      <b><%= adminName %></b>
-      <button type="button" class="adm-logout" data-adm-logout><svg class="ico" style="width:16px;height:16px"><use href="#i-out"/></svg>Đăng xuất</button>
-    </div>
-  </aside>
-  <div class="adm-scrim" id="scrim"></div>
-
-  <div class="adm-main">
-    <header class="adm-top">
-      <button type="button" id="tg" class="adm-tg" aria-label="Mở menu quản trị" aria-controls="sb" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
-      <div class="adm-sp"></div>
-      <a class="adm-store" href="/catalog"><svg class="ico" style="width:18px;height:18px"><use href="#i-store"/></svg><span>Xem cửa hàng</span></a>
-      <div class="adm-user"><span class="adm-av"><%= adminInitial %></span><span class="adm-nm"><%= adminName %></span><svg class="ico"><use href="#i-chev"/></svg></div>
-    </header>
-
-    <main class="adm-wrap">
       <div class="adm-ph">
         <div>
-          <p class="adm-crumb">Quản trị / Thêm sản phẩm</p>
-          <h1>Thêm sản phẩm</h1>
-          <p class="adm-subtext">Nhập thông tin sản phẩm và các biến thể Size/Màu</p>
+          <h1><%= editProduct ? 'Sửa sản phẩm' : 'Thêm sản phẩm' %></h1>
+          <p class="adm-subtext"><%= editProduct ? 'Cập nhật thông tin sản phẩm' : 'Nhập thông tin sản phẩm và các biến thể Size/Màu' %></p>
         </div>
-        <a class="adm-btn adm-btn--outline" href="/admin"><svg class="ico" style="width:16px;height:16px"><use href="#i-arrow"/></svg>Quay lại tổng quan</a>
+        <a class="adm-btn adm-btn--outline" href="/admin/products"><svg class="ico" style="width:16px;height:16px"><use href="#i-arrow"/></svg>Danh sách sản phẩm</a>
       </div>
-      <div class="admin-scrim" id="scrim"></div>
-      <div class="admin-layout">
-        <aside class="admin-sidebar" id="sb" aria-label="Điều hướng quản trị">
-          <%- include('../partials/admin-sidebar', { active: active }) %>
-        </aside>
-        <div class="admin-main">
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Trang chủ</a>
-            <span class="sep">/</span>
-            <a href="/admin">Quản trị</a>
-            <span class="sep">/</span>
-            <span aria-current="page">Thêm sản phẩm</span>
-          </nav>
-
-      <form id="pForm" class="adm-form" data-api="json" autocomplete="off">
+      <form id="pForm" class="adm-form" data-api="json" autocomplete="off" data-draft-key="<%= editProduct ? 'admin-product-' + String(editProduct._id || editProduct.id) : 'admin-product' %>" <%= editProduct ? 'data-edit-id="' + String(editProduct._id || editProduct.id) + '"' : '' %>>
+        <% if (editProduct) { %><input type="hidden" id="edit-product-id" value="<%= String(editProduct._id || editProduct.id) %>"><% } %>
         <section class="adm-pn">
           <header><h3>Thông tin sản phẩm</h3><span class="adm-hint">Các trường có dấu * là bắt buộc</span></header>
           <div class="adm-bd">
             <div class="adm-form-grid">
               <div class="adm-field adm-span-two">
                 <label class="adm-label" for="p-name">Tên sản phẩm *</label>
-                <input type="text" id="p-name" name="name" class="adm-input" maxlength="120" required placeholder="Ví dụ: Áo sơ mi linen">
+                <input type="text" id="p-name" name="name" class="adm-input" maxlength="120" required placeholder="Ví dụ: Áo sơ mi linen" value="<%= editProduct ? (editProduct.name || '').replace(/"/g, '&quot;') : '' %>">
               </div>
+              <% if (editProduct) { %>
+              <div class="adm-field adm-span-two">
+                <label class="adm-label" for="p-slug">Slug</label>
+                <input type="text" id="p-slug" name="slug" class="adm-input" maxlength="120" value="<%= (editProduct.slug || '').replace(/"/g, '&quot;') %>">
+              </div>
+              <% } %>
 
               <div class="adm-field">
                 <label class="adm-label" for="p-category">Danh mục *</label>
                 <select id="p-category" name="category" class="adm-select" required>
                   <option value="">-- Chọn danh mục --</option>
                   <% categories.forEach(function (cat) { %>
-                    <option value="<%= String(cat._id) %>"><%= cat.name %></option>
+                    <option value="<%= String(cat._id) %>" <%= editProduct && String(editProduct.category) === String(cat._id) ? 'selected' : '' %>><%= cat.name %></option>
                   <% }) %>
                 </select>
               </div>
@@ -113,13 +47,26 @@
 
               <div class="adm-field">
                 <label class="adm-label" for="price">Giá bán *</label>
-                <input type="text" id="price" name="basePrice" class="adm-input" inputmode="numeric" data-integer required placeholder="0">
+                <input type="text" id="price" name="basePrice" class="adm-input" inputmode="numeric" data-integer required placeholder="0" value="<%= editProduct ? String(editProduct.basePrice || 0) : '' %>">
               </div>
 
               <div class="adm-field adm-span-two">
                 <label class="adm-label" for="p-desc">Mô tả</label>
-                <textarea id="p-desc" name="description" class="adm-textarea" rows="4" maxlength="2000" placeholder="Mô tả chất liệu, form dáng, cách bảo quản..."></textarea>
+                <textarea id="p-desc" name="description" class="adm-textarea" rows="4" maxlength="2000" placeholder="Mô tả chất liệu, form dáng, cách bảo quản..."><%= editProduct ? (editProduct.description || '') : '' %></textarea>
               </div>
+              <div class="adm-field adm-span-two">
+                <label class="adm-label" for="p-images">Ảnh (mỗi URL một dòng)</label>
+                <textarea id="p-images" name="images" class="adm-textarea" rows="3" placeholder="https://..."><%= editProduct && Array.isArray(editProduct.images) ? editProduct.images.join('\n') : '' %></textarea>
+              </div>
+              <% if (editProduct) { %>
+              <div class="adm-field">
+                <label class="adm-label" for="p-active">Hiển thị</label>
+                <select id="p-active" name="isActive" class="adm-select">
+                  <option value="true" <%= editProduct.isActive !== false ? 'selected' : '' %>>Đang bán</option>
+                  <option value="false" <%= editProduct.isActive === false ? 'selected' : '' %>>Ẩn</option>
+                </select>
+              </div>
+              <% } %>
             </div>
           </div>
         </section>
@@ -162,6 +109,41 @@
                 </div>
               </template>
 
+              <% if (editProduct && Array.isArray(editProduct.variants) && editProduct.variants.length) { %>
+                <% editProduct.variants.forEach(function (v, idx) { %>
+                <div class="adm-variant-row variant-row">
+                  <div class="adm-variant-field variant-field">
+                    <label>Màu sắc</label>
+                    <select class="adm-select" name="variants[<%= idx %>][color]" data-field="color">
+                      <option value="">-- Màu --</option>
+                      <% colorOptions.forEach(function (color) { %>
+                        <option value="<%= color %>" <%= v.color === color ? 'selected' : '' %>><%= color %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="adm-variant-field variant-field">
+                    <label>Kích cỡ</label>
+                    <input type="text" class="adm-input" name="variants[<%= idx %>][size]" data-field="size" value="<%= v.size || '' %>" maxlength="10">
+                  </div>
+                  <div class="adm-variant-field variant-field">
+                    <label>SKU</label>
+                    <input type="text" class="adm-input" name="variants[<%= idx %>][sku]" data-field="sku" value="<%= v.sku || '' %>" maxlength="40">
+                  </div>
+                  <div class="adm-variant-field variant-field">
+                    <label>Giá</label>
+                    <input type="text" class="adm-input" name="variants[<%= idx %>][price]" data-field="price" data-integer inputmode="numeric" value="<%= v.price != null ? v.price : 0 %>">
+                  </div>
+                  <div class="adm-variant-field variant-field">
+                    <label>Tồn kho</label>
+                    <input type="text" class="adm-input" name="variants[<%= idx %>][stock]" data-field="stock" data-integer inputmode="numeric" value="<%= v.stock != null ? v.stock : 0 %>">
+                  </div>
+                  <div class="adm-variant-actions variant-actions">
+                    <button type="button" class="adm-btn adm-btn--danger adm-btn--sm variant-remove" data-remove-variant>Xóa</button>
+                  </div>
+                  <p class="adm-variant-error variant-error" aria-live="polite"></p>
+                </div>
+                <% }) %>
+              <% } else { %>
               <div class="adm-variant-row variant-row">
                 <div class="adm-variant-field variant-field">
                   <label>Màu sắc</label>
@@ -193,6 +175,7 @@
                 </div>
                 <p class="adm-variant-error variant-error" aria-live="polite"></p>
               </div>
+              <% } %>
             </div>
 
             <button type="button" id="addVariant" class="adm-btn adm-btn--outline adm-add-variant"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg>Thêm biến thể</button>
@@ -204,11 +187,4 @@
           <a href="/admin" class="adm-btn adm-btn--ghost">Hủy</a>
         </div>
       </form>
-    </main>
-  </div>
-
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/admin.js"></script>
-</body>
-</html>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>

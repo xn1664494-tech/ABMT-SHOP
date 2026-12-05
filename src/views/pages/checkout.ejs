@@ -6,7 +6,11 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.id) ? currentUser.id : '' %>"
+  data-phone-verified="<%= phoneVerified ? 'true' : 'false' %>"
+  data-require-phone-verified="<%= requirePhoneVerified ? 'true' : 'false' %>"
+  data-phone-masked="<%= phoneMasked || '' %>"
+  data-phone-verify-host="checkout">
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>
   <%
@@ -28,33 +32,56 @@
       bank_transfer: {
         title: 'Chuyển khoản ngân hàng',
         text: 'Chuyển khoản trước khi đơn hàng được xử lý.',
-        info: 'Vui lòng chuyển khoản tới tài khoản ABMT SHOP và ghi mã đơn hàng trong nội dung.'
+        info: 'Chuyển khoản đến tài khoản ABMT SHOP theo thông tin cửa hàng cung cấp.\nNội dung chuyển khoản: MÃ ĐƠN HÀNG (hiển thị sau khi đặt hàng thành công).\nĐơn hàng được xử lý sau khi ABMT SHOP xác nhận thanh toán.'
       }
     };
   %>
-  <% if (typeof phoneVerified !== 'undefined' && phoneVerified === false) { %>
-  <div class="form-alert" role="alert">Ban can xac minh so dien thoai truoc khi dat hang. <a href="/account?tab=profile">Xac minh ngay</a></div>
+  <% if (requirePhoneVerified && !phoneVerified) { %>
+  <div id="phoneVerifyBanner" class="phone-verify-banner" role="alert">
+    <span class="phone-verify-banner__text">Bạn cần xác minh số điện thoại để đặt hàng<% if (phoneMasked) { %> (<%= phoneMasked %>)<% } %>.</span>
+    <span class="phone-verify-banner__actions">
+      <button type="button" class="btn btn-sm btn-dark" data-phone-banner-open>Xác minh ngay</button>
+      <a class="phone-verify-banner__link" href="/profile?verify=1&amp;next=<%= phoneVerifyNext %>">Xác minh trong hồ sơ</a>
+    </span>
+  </div>
 <% } %>
 <main id="main-content" class="main-content checkout-page">
     <div class="container page-shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Trang chủ</a>
-        <span class="sep">/</span>
-        <a href="/cart">Giỏ hàng</a>
-        <span class="sep">/</span>
-        <span aria-current="page">Thanh toán</span>
-      </nav>
+      <div class="page-topbar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/cart">Giỏ hàng</a>
+          <span class="sep">/</span>
+          <span aria-current="page">Thanh toán</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
+
+      <ol class="checkout-steps" aria-label="Tiến trình đặt hàng">
+        <li class="checkout-step is-done">
+          <span class="checkout-step__num">1</span>
+          <span class="checkout-step__label">Giỏ hàng</span>
+        </li>
+        <li class="checkout-step is-current" aria-current="step">
+          <span class="checkout-step__num">2</span>
+          <span class="checkout-step__label">Thanh toán</span>
+        </li>
+        <li class="checkout-step">
+          <span class="checkout-step__num">3</span>
+          <span class="checkout-step__label">Hoàn tất</span>
+        </li>
+      </ol>
 
       <div class="page-head">
         <div>
           <h1 class="page-title">Thanh toán</h1>
-          <p class="page-sub">Chọn địa chỉ nhận hàng và phương thức thanh toán</p>
+          <p class="page-sub">Kiểm tra sản phẩm, địa chỉ nhận hàng và phương thức thanh toán</p>
         </div>
-        <a href="/cart" class="page-back">Quay lại giỏ hàng</a>
       </div>
 
-      <form id="checkoutForm" class="checkout-layout" novalidate>
-        <input type="hidden" name="item" value="<%= itemId %>">
+      <form id="checkoutForm" class="checkout-layout" novalidate data-draft-key="checkout">
+        <input type="hidden" name="item" value="<%= itemId %>" data-no-draft>
         <div class="checkout-col">
           <section class="checkout-block" aria-labelledby="ship-title">
             <div class="block-head">
@@ -68,13 +95,17 @@
               <% savedAddresses.forEach(function (addr, index) {
                 var addrId = addr && addr._id ? String(addr._id) : '';
                 var fullAddress = [addr.street, addr.ward, addr.district, addr.city].filter(Boolean).join(', ');
+                var recipientName = addr.recipient || addr.label || 'Người nhận';
               %>
                 <label class="address-option">
                   <input type="radio" name="addressId" value="<%= addrId %>"
+                    data-recipient="<%= recipientName %>"
+                    data-phone="<%= addr.phone || '' %>"
+                    data-address="<%= fullAddress %>"
                     <%= (addr.isDefault || (!hasDefault && index === 0)) ? 'checked' : '' %>>
                   <span class="address-option-body">
                     <span class="address-name">
-                      <%= addr.recipient || addr.label || 'Người nhận' %>
+                      <%= recipientName %>
                       <% if (addr.isDefault) { %><span class="address-default">Mặc định</span><% } %>
                     </span>
                     <span class="address-text"><%= addr.phone || '' %></span>
@@ -119,6 +150,7 @@
                     <input type="hidden" name="provinceCode" value="">
                     <input type="hidden" name="ward" value="">
                     <input type="hidden" name="wardCode" value="">
+                    <input type="hidden" name="addressLabel" value="">
                   </div>
                   <small class="field-error-msg"></small>
                 </div>
@@ -131,25 +163,55 @@
             </div>
           </section>
 
+          <section class="checkout-block" aria-labelledby="recipient-title">
+            <div class="block-head">
+              <h2 class="block-title" id="recipient-title">Thông tin người nhận</h2>
+            </div>
+            <div class="checkout-recipient" id="shipPreview" aria-live="polite">
+              <p class="checkout-recipient__empty" id="shipPreviewEmpty">Chọn hoặc nhập địa chỉ giao hàng để xem trước thông tin người nhận.</p>
+              <dl class="checkout-recipient__list" id="shipPreviewList" hidden>
+                <div class="checkout-recipient__row"><dt>Họ tên</dt><dd id="shipPreviewName">—</dd></div>
+                <div class="checkout-recipient__row"><dt>Số điện thoại</dt><dd id="shipPreviewPhone">—</dd></div>
+                <div class="checkout-recipient__row"><dt>Địa chỉ</dt><dd id="shipPreviewAddr">—</dd></div>
+              </dl>
+            </div>
+          </section>
+
           <section class="checkout-block" aria-labelledby="items-title">
             <div class="block-head">
               <h2 class="block-title" id="items-title">Sản phẩm</h2>
+              <span class="block-meta"><%= Number(L.count || 0) %> sản phẩm</span>
             </div>
-            <div id="lines" class="checkout-lines">
+            <div id="lines" class="checkout-lines checkout-lines--detail">
               <% lines.forEach(function (line) {
                 var unitPrice = Number(line.unitPrice) || 0;
-                var quantity = Number(line.quantity) || 1;
+                var quantity = Number(line.quantity) || 0;
+                var lineTotal = Number(line.lineTotal) || (unitPrice * quantity);
               %>
-                <div class="checkout-line">
+                <article class="checkout-line checkout-line--detail">
                   <div class="checkout-thumb">
-                    <%- include('../partials/product-art', { product: { name: line.productName, image: '' }, index: 0 }) %>
+                    <%- include('../partials/product-art', { product: { name: line.productName, image: line.image || '' }, index: 0 }) %>
                   </div>
-                  <div>
-                    <p class="checkout-line-name"><%= line.productName %></p>
-                    <p class="checkout-line-meta">Số lượng: <%= quantity %> × <%= unitPrice.toLocaleString('vi-VN') %>₫</p>
+                  <div class="checkout-line-body">
+                    <p class="checkout-line-name">
+                      <% if (line.productSlug) { %>
+                        <a href="/products/<%= line.productSlug %>" target="_blank" rel="noopener"><%= line.productName %></a>
+                      <% } else { %>
+                        <%= line.productName %>
+                      <% } %>
+                    </p>
+                    <p class="checkout-line-meta">
+                      <% if (line.color) { %><span>Màu: <%= line.color %></span><% } %>
+                      <% if (line.size) { %><span>Kích cỡ: <%= line.size %></span><% } %>
+                    </p>
+                    <% if (line.sku) { %><p class="checkout-line-sku">SKU: <%= line.sku %></p><% } %>
+                    <p class="checkout-line-meta">Số lượng: <%= quantity %>, đơn giá <%= unitPrice.toLocaleString('vi-VN') %>₫</p>
                   </div>
-                  <p class="checkout-line-price"><%= (unitPrice * quantity).toLocaleString('vi-VN') %>₫</p>
-                </div>
+                  <div class="checkout-line-pricing">
+                    <p class="checkout-line-price"><%= lineTotal.toLocaleString('vi-VN') %>₫</p>
+                    <p class="checkout-line-sub">Đơn giá: <%= unitPrice.toLocaleString('vi-VN') %>₫</p>
+                  </div>
+                </article>
               <% }) %>
             </div>
           </section>
@@ -189,6 +251,10 @@
         <aside class="checkout-summary" aria-label="Tóm tắt đơn hàng">
           <h2 class="block-title">Tóm tắt đơn hàng</h2>
           <div class="summary-row">
+            <span>Số sản phẩm</span>
+            <span class="summary-value"><%= Number(L.count || 0) %> sản phẩm</span>
+          </div>
+          <div class="summary-row">
             <span>Tạm tính</span>
             <span class="summary-value" id="sSub"><%= subtotal.toLocaleString('vi-VN') %>₫</span>
           </div>
@@ -196,12 +262,22 @@
             <span>Phí vận chuyển</span>
             <span class="summary-value" id="sShip"><%= shippingFee.toLocaleString('vi-VN') %>₫</span>
           </div>
+          <% if (subtotal < 500000) { %>
+            <p class="checkout-ship-note">Miễn phí cho đơn từ 500.000₫. Thêm <%= (500000 - subtotal).toLocaleString('vi-VN') %>₫ để được miễn phí vận chuyển.</p>
+          <% } else { %>
+            <p class="checkout-ship-note checkout-ship-note--free">Bạn được miễn phí vận chuyển cho đơn hàng này.</p>
+          <% } %>
           <div class="summary-row total">
             <span>Tổng cộng</span>
             <span id="sTot"><%= total.toLocaleString('vi-VN') %>₫</span>
           </div>
-          <button type="submit" id="placeOrder" class="btn btn-primary btn-block">Đặt hàng</button>
-          <p class="checkout-note">Bằng việc đặt hàng, bạn đồng ý với chính sách mua bán của ABMT SHOP.</p>
+          <label class="checkout-agree">
+            <input type="checkbox" id="agreePolicy" name="agreePolicy" required>
+            <span>Tôi đồng ý với <a href="/#site-footer" class="checkout-agree__link">chính sách mua bán</a> của ABMT SHOP.</span>
+          </label>
+          <p class="field-error-msg" id="agreePolicyError" aria-live="polite"></p>
+          <button type="submit" id="placeOrder" class="btn btn-primary btn-block">Đặt hàng · <%= total.toLocaleString('vi-VN') %>₫</button>
+          <a href="/cart" class="cart-continue">Chỉnh sửa giỏ hàng</a>
         </aside>
       </form>
     </div>
@@ -211,13 +287,17 @@
         <span class="checkout-bar-label">Tổng cộng</span>
         <span class="checkout-bar-value"><%= total.toLocaleString('vi-VN') %>₫</span>
       </div>
-      <button type="submit" form="checkoutForm" class="btn btn-primary">Đặt hàng</button>
+      <button type="submit" form="checkoutForm" class="btn btn-primary">Đặt hàng · <%= total.toLocaleString('vi-VN') %>₫</button>
     </div>
   </main>
   <%- include('../partials/footer') %>
+  <%- include('../partials/phone-verify-modal') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/address.js"></script>
+  <script src="/js/form-draft.js"></script>
+  <script src="/js/checkout-draft.js"></script>
+  <script src="/js/phone-verify.js"></script>
   <script src="/js/checkout.js"></script>
 </body>
 </html>

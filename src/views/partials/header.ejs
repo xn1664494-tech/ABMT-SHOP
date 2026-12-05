@@ -1,3 +1,5 @@
+<link rel="preload" href="/fonts/be-vietnam-pro-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
 <%- include('./svg-sprite') %>
 <style nonce="<%= cspNonce %>">
   .header-actions {
@@ -196,6 +198,23 @@
   }
 </style>
 
+<%
+  var _staffRoles = (typeof staffRoles !== 'undefined' && Array.isArray(staffRoles)) ? staffRoles : ['admin','hr','pr'];
+  var _cuDirect = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+  var _cuNested = (locals && locals.locals && locals.locals.currentUser) ? locals.locals.currentUser : null;
+  var _cuFlat = (locals && locals.currentUser) ? locals.currentUser : null;
+  var _cu = _cuDirect || _cuNested || _cuFlat || null;
+  var _showAdminBar = !!(_cu && _cu.role && _staffRoles.indexOf(_cu.role) !== -1);
+%>
+<% if (_showAdminBar) { %>
+  <div class="admin-access-bar" role="region" aria-label="Lối tắt quản trị">
+    <div class="container admin-access-bar__inner">
+      <span class="admin-access-bar__text">Đang đăng nhập với quyền quản trị</span>
+      <a class="admin-access-bar__btn" href="/admin">Vào trang quản trị</a>
+    </div>
+  </div>
+  <style nonce="<%= cspNonce %>">:root{--admin-bar-h:36px;--header-offset:calc(69px + 36px);}</style>
+<% } %>
 <header class="site-header" id="site-header">
   <div class="container header-inner">
     <a href="/" class="site-logo" id="site-logo">ABMT SHOP</a>
@@ -205,7 +224,9 @@
       <span class="menu-toggle-bar"></span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Menu chính">
-      <button class="menu-close" id="menu-close" type="button" aria-label="Đóng menu">×</button>
+      <button class="menu-close" id="menu-close" type="button" aria-label="Đóng menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
       <%
         var nested = (locals && locals.locals) ? locals.locals : {};
         var navSource = (typeof navCategories !== 'undefined' && Array.isArray(navCategories) && navCategories.length)
@@ -232,8 +253,10 @@
         var activeCat = String(nested.category || (locals && locals.category) || '');
         var viewLocals = {
           q: nested.q || (locals && locals.q) || '',
-          currentUser: nested.currentUser || (locals && locals.currentUser),
-          cartCount: nested.cartCount || (locals && locals.cartCount),
+          currentUser: _cu,
+          cartCount: (typeof nested.cartCount !== 'undefined' && nested.cartCount !== null)
+            ? nested.cartCount
+            : ((locals && typeof locals.cartCount !== 'undefined' && locals.cartCount !== null) ? locals.cartCount : 0),
         };
         function rootHasActive(root) {
           if (!activeCat || !root) return false;
@@ -332,12 +355,23 @@
       </button>
 
       <!-- 3) Tài khoản -->
-      <a class="header-icon-btn" href="<%= viewLocals.currentUser ? '/account' : '/login' %>" aria-label="<%= viewLocals.currentUser ? 'Tài khoản của ' + (viewLocals.currentUser.name || 'bạn') : 'Đăng nhập' %>">
+      <%
+        var _cp = (typeof currentPath !== 'undefined' && currentPath) ? String(currentPath) : '/';
+        var _onAuthPage = /^\/(login|register)(?:[/?#]|$)/.test(_cp);
+        var _loginHref = '/login';
+        if (!viewLocals.currentUser && !_onAuthPage) {
+          _loginHref = '/login?next=' + encodeURIComponent(_cp);
+        }
+      %>
+      <a class="header-icon-btn" href="<%= viewLocals.currentUser ? '/account' : _loginHref %>" aria-label="<%= viewLocals.currentUser ? 'Tài khoản của ' + (viewLocals.currentUser.name || 'bạn') : 'Đăng nhập' %>">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4"/>
           <path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>
         </svg>
       </a>
+
+            <!-- 3b) Thông báo -->
+      <%- include('notification-bell', { bellMode: 'customer' }) %>
 
       <!-- 4) Giỏ hàng -->
       <% const cartCount = Number(viewLocals.cartCount) || 0; %>
@@ -429,7 +463,7 @@
         btn.setAttribute('aria-expanded', String(open));
       });
     });
+  })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" media="all">
+  <script src="/js/dialog.js" defer></script>
+  <script src="/js/back-nav.js" defer></script>

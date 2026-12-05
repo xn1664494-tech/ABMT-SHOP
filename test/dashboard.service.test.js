@@ -56,7 +56,39 @@ test('doanh thu theo tuan: gom nhom day vao bucket ISO va dien 0', async () => {
     orders: 3,
   });
   assert.equal(calls.length, 1);
-  assert.equal(calls[0][0].$match.status, 'delivered');
+  assert.deepEqual(calls[0][0].$match.status, { $in: ['delivered', 'completed'] });
+  assert.equal(calls[0][1].$group._id.$dateToString.timezone, 'Asia/Ho_Chi_Minh');
+  assert.equal(
+    calls[0][0].$match.createdAt.$gte.toISOString(),
+    '2026-11-22T17:00:00.000Z',
+  );
+  assert.equal(
+    calls[0][0].$match.createdAt.$lt.toISOString(),
+    '2026-11-29T17:00:00.000Z',
+  );
+});
+
+test('doanh thu 7 ngay: khong co don hop le van tra du 7 cot bang 0 theo Asia/Ho_Chi_Minh', async () => {
+  const calls = stubOrder([]);
+
+  const result = await getRevenueSeries({
+    from: '2026-11-25',
+    to: '2026-12-01',
+    granularity: 'day',
+  });
+
+  assert.deepEqual(result.labels, [
+    '2026-11-25',
+    '2026-11-26',
+    '2026-11-27',
+    '2026-11-28',
+    '2026-11-29',
+    '2026-11-30',
+    '2026-12-01',
+  ]);
+  assert.deepEqual(result.datasets[0].data, [0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(calls[0][0].$match.status, { $in: ['delivered', 'completed'] });
+  assert.equal(calls[0][1].$group._id.$dateToString.timezone, 'Asia/Ho_Chi_Minh');
 });
 
 test('doanh thu theo thang: cac bucket khong co don van tra 0', async () => {

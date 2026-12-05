@@ -234,6 +234,20 @@ test('T5-1-3: response danh sach khong lo du lieu nhay cam', async () => {
 
   assert.equal(res.status, 200);
   assert.ok(item);
+  assert.deepEqual(Object.keys(item).sort(), [
+    'createdAt',
+    'deletedAt',
+    'email',
+    'id',
+    'isDeleted',
+    'lastLoginAt',
+    'name',
+    'phone',
+    'phoneVerified',
+    'role',
+    'status',
+  ]);
+  assert.equal(Object.hasOwn(item, '_id'), false);
   assert.equal(Object.hasOwn(item, 'password'), false);
   assert.equal(Object.hasOwn(item, 'passwordHash'), false);
   assert.equal(Object.hasOwn(item, 'tokenVersion'), false);

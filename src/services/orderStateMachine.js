@@ -20,12 +20,23 @@ const isRoleAllowed = ({ actorRole, from, to }) => {
     return (
       (from === 'pending' && (to === 'confirmed' || to === 'cancelled')) ||
       (from === 'confirmed' && (to === 'shipping' || to === 'cancelled')) ||
-      (from === 'shipping' && to === 'delivered')
+      (from === 'shipping' && to === 'delivered') ||
+      // Admin duyệt (returned) hoặc từ chối (quay lại completed) yêu cầu hoàn trả.
+      (from === 'return_requested' && (to === 'returned' || to === 'completed'))
     );
   }
 
   if (actorRole === 'customer' || actorRole === 'system') {
-    return from === 'pending' && to === 'cancelled';
+    if (from === 'pending' && to === 'cancelled') {
+      return true;
+    }
+
+    // Chỉ khách hàng được gửi yêu cầu hoàn trả, hệ thống thì không.
+    return (
+      actorRole === 'customer' &&
+      (from === 'delivered' || from === 'completed') &&
+      to === 'return_requested'
+    );
   }
 
   return false;

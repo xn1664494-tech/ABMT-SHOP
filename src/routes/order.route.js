@@ -1,5 +1,9 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const multer = require('multer');
 const router = express.Router();
 const Order = require('../model/Order');
 const Cart = require('../model/Cart');
@@ -11,11 +15,23 @@ const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
 const { calculateShippingFee } = require('../model/Order');
 const addressService = require('../services/addressService');
+const { normalizeCancelPayload } = require('../config/cancelReasons');
+const { returnImageLimiter } = require('../middleware/rateLimiters');
+const {
+  RETURN_IMAGE_MAX,
+  RETURN_UPLOAD_PREFIX,
+} = require('../services/ReturnService');
 const { createOrder } = require('../services/CheckoutService');
 const { ORDER_SUMMARY_FIELDS } = require('../utils/orderFields');
 const { transition } = require('../services/orderStatusService');
+const {
+  AUDIT_ACTIONS,
+  TARGET_TYPES,
+  buildAuditEvent,
+  publishAuditEvent,
+} = require('../services/auditEvent');
 
-const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted';
+const PRODUCT_ORDER_LOOKUP_FIELDS = 'name images basePrice variants isDeleted isActive';
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -24,6 +40,83 @@ const findOrderByIdOrCode = async (value) => {
   if (!key) return null;
   if (isValidObjectId(key)) return Order.findById(key);
   return Order.findOne({ code: key.toUpperCase() });
+};
+
+/* ------------------------------------------------------------------------- */
+/* Upload ảnh bằng chứng hoàn trả                                            */
+/* ------------------------------------------------------------------------- */
+
+const RETURN_IMAGE_DIR = path.join(__dirname, '..', 'public', 'uploads', 'returns');
+const RETURN_IMAGE_MAX_BYTES = Number(process.env.RETURN_IMAGE_MAX_BYTES) || 5 * 1024 * 1024;
+
+const IMAGE_MIME_BY_EXT = Object.freeze({
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/gif': '.gif',
+  'image/webp': '.webp',
+});
+const ALLOWED_IMAGE_MIMES = Object.freeze(Object.keys(IMAGE_MIME_BY_EXT));
+
+/** Kiểm tra magic bytes để không tin Content-Type do client khai. */
+const detectImageMime = (buffer) => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47
+    && buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  const head6 = buffer.toString('ascii', 0, 6);
+  if (head6 === 'GIF87a' || head6 === 'GIF89a') {
+    return 'image/gif';
+  }
+  if (
+    buffer.toString('ascii', 0, 4) === 'RIFF'
+    && buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+};
+
+const returnImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: RETURN_IMAGE_MAX_BYTES,
+    files: 1,
+  },
+  fileFilter(req, file, cb) {
+    if (!ALLOWED_IMAGE_MIMES.includes(file.mimetype)) {
+      const error = new ErrorResponse('Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP', 422);
+      error.code = 'RETURN_IMAGE_INVALID_TYPE';
+      return cb(error);
+    }
+    return cb(null, true);
+  },
+});
+
+/** Bọc multer để đổi lỗi kỹ thuật sang JSON có mã lỗi rõ ràng. */
+const uploadReturnImage = (req, res, next) => {
+  returnImageUpload.any()(req, res, (error) => {
+    if (!error) return next();
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      const err = new ErrorResponse(
+        `Ảnh vượt quá dung lượng tối đa ${Math.round(RETURN_IMAGE_MAX_BYTES / (1024 * 1024))}MB`,
+        413,
+      );
+      err.code = 'RETURN_IMAGE_TOO_LARGE';
+      return next(err);
+    }
+    if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
+      const err = new ErrorResponse('Mỗi lần chỉ được tải lên 1 ảnh', 422);
+      err.code = 'RETURN_IMAGE_LIMIT';
+      return next(err);
+    }
+    return next(error);
+  });
 };
 
 /**
@@ -39,7 +132,7 @@ router.post(
     const { addressId, address, note, paymentMethod, item: rawItemId } = req.body || {};
     const requirePhoneVerified = String(process.env.REQUIRE_PHONE_VERIFIED || "true") !== "false";
     if (requirePhoneVerified && req.user.role !== "admin" && !req.user.phoneVerified) {
-      const err = new ErrorResponse("Nguoi dung chua xac minh so dien thoai", 403);
+      const err = new ErrorResponse("Người dùng chưa xác minh số điện thoại", 403);
       err.code = "PHONE_NOT_VERIFIED";
       return next(err);
     }
@@ -162,7 +255,7 @@ router.post(
 
     for (const item of itemsToOrder) {
       const productObj = productsById.get(String(item.product));
-      if (!productObj || productObj.isDeleted) {
+      if (!productObj || productObj.isDeleted || productObj.isActive === false) {
         return next(new ErrorResponse(`Sản phẩm ${item.sku} không còn tồn tại`, 404));
       }
 
@@ -226,7 +319,7 @@ router.post(
 
 /**
  * POST /api/orders/:code/cancel - Khách chủ đơn hủy khi pending (yêu cầu đăng nhập + CSRF)
- * Body: { reason? }
+ * Body: { reason } - lý do là bắt buộc (bắt buộc cả hai phía)
  */
 router.post(
   '/:code/cancel',
@@ -244,15 +337,27 @@ router.post(
     }
 
     const body = req.body || {};
-    const reason = body.reason != null
-      ? String(body.reason).slice(0, 500)
-      : (body.note != null ? String(body.note).slice(0, 500) : '');
+    const normalized = normalizeCancelPayload('customer', {
+      reasonCode: body.reasonCode,
+      note: body.note,
+      reason: body.reason,
+    });
+
+    if (normalized.error) {
+      const err = new ErrorResponse(normalized.error, 400);
+      err.code = 'ORDER_CANCEL_REASON_REQUIRED';
+      return next(err);
+    }
 
     const cancelled = await transition(order._id, 'cancelled', {
       actor: 'customer',
       userId,
-      note: reason,
-      extra: { reason },
+      note: normalized.reason,
+      extra: {
+        reason: normalized.reason,
+        reasonCode: normalized.reasonCode,
+        note: normalized.note,
+      },
     });
 
     return res.status(200).json({
@@ -266,6 +371,237 @@ router.post(
         cancel: cancelled.cancel,
       },
     });
+  })
+);
+
+/**
+ * POST /api/orders/:code/return - Khách chủ đơn gửi yêu cầu hoàn trả
+ * (delivered/completed trong thời hạn RETURN_WINDOW_DAYS, yêu cầu đăng nhập + CSRF)
+ * Body: { reason } - lý do bắt buộc, tối đa 500 ký tự
+ */
+router.post(
+  '/:code/return',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const order = await findOrderByIdOrCode(req.params.code);
+    if (!order) {
+      return next(new ErrorResponse('Đơn hàng không tồn tại', 404));
+    }
+
+    if (String(order.user) !== String(userId)) {
+      return next(new ErrorResponse('Không có quyền yêu cầu hoàn trả đơn này', 403));
+    }
+
+    const body = req.body || {};
+    const reason = String(body.reason || '').trim().slice(0, 2000);
+    if (!reason) {
+      const err = new ErrorResponse('Vui lòng nhập lý do hoàn trả', 400);
+      err.code = 'ORDER_RETURN_REASON_REQUIRED';
+      return next(err);
+    }
+
+    // Payload mở rộng (reasonCode/images): đi qua ReturnService để có timeline + kiểm tra trùng.
+    if (body.reasonCode || Array.isArray(body.images)) {
+      if (reason.length < 10) {
+        const err = new ErrorResponse('Mô tả chi tiết phải có ít nhất 10 ký tự', 422);
+        err.code = 'ORDER_RETURN_DESCRIPTION_TOO_SHORT';
+        return next(err);
+      }
+      const ReturnService = require('../services/ReturnService');
+      const updated = await ReturnService.requestReturn(req.params.code, {
+        userId,
+        reasonCode: body.reasonCode,
+        reason,
+        images: body.images,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Yêu cầu hoàn trả đã được gửi',
+        data: {
+          id: String(updated._id),
+          code: updated.code,
+          status: updated.status,
+          returnRequest: updated.returnRequest,
+        },
+      });
+    }
+
+    const updated = await transition(order._id, 'return_requested', {
+      actor: 'customer',
+      userId,
+      note: reason,
+      extra: { reason },
+    });
+
+    await publishAuditEvent(
+      buildAuditEvent({
+        actorId: userId,
+        actorRole: 'customer',
+        action: AUDIT_ACTIONS.CUSTOMER_ORDER_RETURN_REQUESTED,
+        targetType: TARGET_TYPES.ORDER,
+        targetId: String(order._id),
+        before: { status: order.status },
+        after: { status: updated.status },
+      }),
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Yêu cầu hoàn trả đã được gửi',
+      data: {
+        id: String(updated._id),
+        code: updated.code,
+        status: updated.status,
+        returnRequest: updated.returnRequest,
+      },
+    });
+  })
+);
+
+/**
+ * POST /api/orders/:code/return/images - Tải 1 ảnh bằng chứng hoàn trả.
+ * Chỉ chủ đơn, CSRF, rate-limited; kiểm tra MIME + magic bytes, lưu file ngẫu
+ * nhiên dưới /uploads/returns/<orderCode>/<userId>-<random>.<ext>.
+ */
+router.post(
+  '/:code/return/images',
+  authenticate,
+  returnImageLimiter,
+  csrfProtection,
+  uploadReturnImage,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const order = await findOrderByIdOrCode(req.params.code);
+    if (!order) {
+      return next(new ErrorResponse('Đơn hàng không tồn tại', 404));
+    }
+    if (String(order.user) !== String(userId)) {
+      return next(new ErrorResponse('Không có quyền tải ảnh cho đơn hàng này', 403));
+    }
+    if (!['delivered', 'completed'].includes(order.status)) {
+      return next(new ErrorResponse('Đơn hàng chưa đủ điều kiện hoàn trả', 409));
+    }
+
+    const file = (req.files && req.files[0]) || null;
+    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
+      const err = new ErrorResponse('Vui lòng chọn 1 ảnh bằng chứng', 422);
+      err.code = 'RETURN_IMAGE_REQUIRED';
+      return next(err);
+    }
+
+    const detected = detectImageMime(file.buffer);
+    if (!detected || detected !== file.mimetype) {
+      const err = new ErrorResponse('Nội dung tệp không phải ảnh hợp lệ', 422);
+      err.code = 'RETURN_IMAGE_INVALID_CONTENT';
+      return next(err);
+    }
+
+    const ext = IMAGE_MIME_BY_EXT[detected];
+    const orderCode = String(order.code || '').toUpperCase();
+    if (!orderCode) {
+      return next(new ErrorResponse('Đơn hàng không hợp lệ', 422));
+    }
+
+    const dir = path.join(RETURN_IMAGE_DIR, orderCode);
+    const filename = `${String(userId)}-${crypto.randomBytes(16).toString('hex')}${ext}`;
+
+    try {
+      await fs.promises.mkdir(dir, { recursive: true });
+      await fs.promises.writeFile(path.join(dir, filename), file.buffer);
+    } catch (error) {
+      const err = new ErrorResponse('Không lưu được ảnh, vui lòng thử lại', 500);
+      err.code = 'RETURN_IMAGE_SAVE_FAILED';
+      return next(err);
+    }
+
+    const url = `${RETURN_UPLOAD_PREFIX}${orderCode}/${filename}`;
+    return res.status(201).json({
+      success: true,
+      message: 'Đã tải ảnh bằng chứng',
+      data: { url, max: RETURN_IMAGE_MAX },
+    });
+  }),
+);
+
+/**
+ * POST /api/orders/:code/return/method - Chọn cách gửi hàng về sau khi shop duyệt.
+ * Body: { method: 'pickup'|'dropoff', pickup?: {date,note,address}, dropoff?: {carrier,trackingCode} }
+ */
+router.post(
+  '/:code/return/method',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const body = req.body || {};
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.setReturnMethod(req.params.code, {
+        userId,
+        method: body.method,
+        pickup: body.pickup,
+        dropoff: body.dropoff,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã lưu cách gửi hàng hoàn trả',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  })
+);
+
+/**
+ * POST /api/orders/:code/return/ship - Khách báo đã gửi hàng (dropoff/pickup).
+ * Body: { carrier, trackingCode }
+ */
+router.post(
+  '/:code/return/ship',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const body = req.body || {};
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.markShippingBack(req.params.code, {
+        userId,
+        carrier: body.carrier,
+        trackingCode: body.trackingCode,
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã cập nhật thông tin gửi hàng',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  })
+);
+
+/** DELETE /api/orders/:code/return - Khách hủy yêu cầu khi pending/approved. */
+router.delete(
+  '/:code/return',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res, next) => {
+    const userId = req.user._id || req.user.id;
+    const ReturnService = require('../services/ReturnService');
+    try {
+      const updated = await ReturnService.cancelReturn(req.params.code, { userId });
+      return res.status(200).json({
+        success: true,
+        message: 'Đã hủy yêu cầu hoàn trả',
+        data: { code: updated.code, status: updated.status, returnRequest: updated.returnRequest },
+      });
+    } catch (error) {
+      return next(error);
+    }
   })
 );
 
@@ -314,9 +650,7 @@ router.get(
   authenticate,
   asyncHandler(async (req, res, next) => {
     const userId = req.user._id || req.user.id;
-    const page = Math.max(1, parseInt(req.query.page || '1', 10));
-    const limit = Math.min(Math.max(1, parseInt(req.query.limit || '20', 10)), 100);
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = buildPagination(req.query);
 
     const [orders, total] = await Promise.all([
       Order.find({ user: userId })
@@ -338,6 +672,7 @@ router.get(
           total: o.total,
           status: o.status,
           paymentStatus: o.paymentStatus,
+          returnRequest: o.returnRequest || null,
         })),
         pagination: {
           page,
@@ -384,6 +719,8 @@ router.get(
         paymentStatus: order.paymentStatus,
         status: order.status,
         statusHistory: order.statusHistory,
+        cancel: order.cancel || null,
+        returnRequest: order.returnRequest || null,
         subtotal: order.subtotal,
         shippingFee: order.shippingFee,
         discount: order.discount,

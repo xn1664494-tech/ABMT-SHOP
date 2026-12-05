@@ -98,7 +98,7 @@ Lưu ý: máy local không cấu hình `MONGODB_URI_TEST` nên khi chạy `npm t
 ## 5. Giới hạn / lệch đặc tả
 
 - Chưa có phân trang, giới hạn bản ghi và sắp xếp động — thuộc task kế tiếp.
-- `category` lọc **đúng danh mục** (so khớp `_id`), chưa gồm danh mục con.
+- `category` lọc theo danh mục **đã bao gồm danh mục con** (gom `_id` của toàn bộ cây con trước khi query).
 - `keyword` tìm trên `name` + `description`, không tìm theo slug/SKU.
 - `size`/`color` so khớp không phân biệt hoa/thường nhưng **không** bỏ dấu tiếng Việt (`Đỏ` khác `Do`).
 - Khi không truyền `size`/`color`/`inStock`, sản phẩm hết hàng vẫn hiển thị (bộ lọc tồn kho chỉ bật khi có tham số).

@@ -96,7 +96,7 @@ Ghi chú: trước thay đổi này `npm run test:postman` chỉ đạt 15/36 as
 
 ## 6. Lệch so với WBS & giới hạn
 
-- **WBS ghi “validate Zod”; triển khai dùng validate thuần JavaScript** theo yêu cầu người dùng. Không thêm dependency Zod, không dùng `src/middleware/validate.js` cho Product.
+- **WBS ghi “validate Zod”; triển khai dùng validate thuần JavaScript** theo yêu cầu người dùng. Không thêm dependency Zod, không dùng `src/middleware/validate.js` cho Product. Zod chỉ áp dụng cho auth/profile/admin; Product và Category dùng validator thuần JavaScript.
 - Chưa có phân trang/bộ lọc nâng cao (danh mục, khoảng giá, từ khóa, `$elemMatch`) — thuộc **T4-2-1**.
 - Chưa có upload ảnh; đúng phạm vi “chỉ lưu URL ảnh”.
 - Không thay đổi schema/model Product (đã hoàn thành ở T2-2-1).

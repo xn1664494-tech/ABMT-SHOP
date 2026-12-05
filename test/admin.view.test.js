@@ -82,6 +82,20 @@ const orderRows = [
     status: 'shipping',
     createdAt: new Date('2026-02-02T00:00:00.000Z'),
   },
+  {
+    _id: new Types.ObjectId().toString(),
+    code: 'DH-003',
+    user: new Types.ObjectId().toString(),
+    total: 150000,
+    status: 'return_requested',
+    createdAt: new Date('2026-02-03T00:00:00.000Z'),
+    paymentStatus: 'paid',
+    returnRequest: {
+      reason: 'Sản phẩm bị lỗi',
+      requestedAt: new Date('2026-02-04T00:00:00.000Z'),
+      status: 'pending',
+    },
+  },
 ];
 
 const createOrderQuery = (input, single = false) => {
@@ -121,23 +135,46 @@ const STATUS_FLOW = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
   shipping: ['delivered'],
-  delivered: [],
+  delivered: ['completed', 'return_requested'],
+  completed: ['return_requested'],
+  return_requested: ['returned', 'completed'],
+  returned: [],
   cancelled: [],
 };
 
+const matchOrderFilter = (order, filter = {}) =>
+  Object.entries(filter).every(([key, value]) => {
+    if (key === '$or' && Array.isArray(value)) return value.some((sub) => matchOrderFilter(order, sub));
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      if ('$in' in value) return value.$in.includes(order[key]);
+      if ('$regex' in value || value instanceof RegExp) {
+        const re = value instanceof RegExp ? value : new RegExp(value.$regex, value.$options || '');
+        return re.test(String(order[key] || ''));
+      }
+    }
+    return order[key] === value;
+  });
+
 const fakeOrderModel = {
-  ORDER_STATUSES: ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'],
+  ORDER_STATUSES: [
+    'pending',
+    'confirmed',
+    'shipping',
+    'delivered',
+    'completed',
+    'return_requested',
+    'returned',
+    'cancelled',
+  ],
   ORDER_STATUS_FLOW: STATUS_FLOW,
   canTransition(from, to) {
     return (STATUS_FLOW[from] || []).includes(to);
   },
   find(filter = {}) {
-    return createOrderQuery(
-      orderRows.filter((order) => !filter.status || order.status === filter.status),
-    );
+    return createOrderQuery(orderRows.filter((order) => matchOrderFilter(order, filter)));
   },
   async countDocuments(filter = {}) {
-    return orderRows.filter((order) => !filter.status || order.status === filter.status).length;
+    return orderRows.filter((order) => matchOrderFilter(order, filter)).length;
   },
   async aggregate(pipeline = []) {
     const match = pipeline.find((stage) => stage.$match)?.$match || {};
@@ -224,7 +261,7 @@ const ADMIN_LINKS = [
   'href="/admin/products/new"',
   'href="/admin/categories"',
   'href="/admin/orders"',
-  'href="/admin/users"',
+  'href="/admin/accounts"',
 ];
 
 test('cac trang admin yeu cau dang nhap va quyen admin', async () => {
@@ -232,7 +269,7 @@ test('cac trang admin yeu cau dang nhap va quyen admin', async () => {
   assert.equal(guest.status, 302);
   assert.equal(guest.headers.location, '/login?next=/admin/categories');
 
-  const customer = await request(app).get('/admin/users').set('Cookie', customerCookie);
+  const customer = await request(app).get('/admin/accounts').set('Cookie', customerCookie);
   assert.equal(customer.status, 403);
 });
 
@@ -266,19 +303,71 @@ test('trang don hang loc theo trang thai va hien nut huy hop le', async () => {
   assert.match(res.text, /Chờ xác nhận/);
 });
 
-test('trang nguoi dung hien ket qua tim kiem va selector quyen', async () => {
+test('tab hoan tra gom return_requested va returned, co subtab va hanh dong', async () => {
+  const res = await request(app).get('/admin/orders').set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /status=returns[\s\S]{0,120}?>\s*<span class="adm-tab-label">Hoàn trả<\/span>/);
+  assert.doesNotMatch(res.text, /status=return_requested"/);
+
+  const filtered = await request(app)
+    .get('/admin/orders?status=returns')
+    .set('Cookie', adminCookie);
+
+  assert.equal(filtered.status, 200);
+  assert.match(filtered.text, /DH-003/);
+  assert.doesNotMatch(filtered.text, /DH-001/);
+  assert.match(filtered.text, /Chờ duyệt hoàn trả/);
+  assert.match(filtered.text, /data-action="return-approve"/);
+  assert.match(filtered.text, /href="\/admin\/orders\/DH-003#return"/);
+});
+
+test('chi tiet don return_requested hien khoi hoan tra va bang xu ly', async () => {
   const res = await request(app)
-    .get('/admin/users?q=Nguyễn')
+    .get('/admin/orders/DH-003')
+    .set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Hoàn trả/);
+  assert.match(res.text, /Sản phẩm bị lỗi/);
+  assert.match(res.text, /Bảng xử lý/);
+  assert.match(res.text, /data-ret-action="approve"/);
+  assert.doesNotMatch(res.text, /href="\/admin\/returns\/DH-003"/);
+});
+
+test('trang tai khoan hien ket qua tim kiem va CRUD UI', async () => {
+  const res = await request(app)
+    .get('/admin/accounts?tab=customers&q=Nguyễn')
     .set('Cookie', adminCookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Quản lý người dùng/);
+  assert.match(res.text, /Quản lý tài khoản/);
   assert.match(res.text, /Nguyễn Văn A/);
-  assert.match(res.text, /class="user-role"/);
+  assert.match(res.text, /acc-list/);
 
-  const self = await request(app)
-    .get('/admin/users?q=Quản trị')
+  const staff = await request(app)
+    .get('/admin/accounts?tab=staff')
     .set('Cookie', adminCookie);
-  assert.equal(self.status, 200);
-  assert.match(self.text, /Quản trị viên/);
-  assert.match(self.text, /disabled/);
+  assert.equal(staff.status, 200);
+  assert.match(staff.text, /Nhân sự/);
+  assert.match(staff.text, /id="btn-open-create-user"/);
+  assert.match(staff.text, /id="acc-create-form"/);
+
+  const redirect = await request(app).get('/admin/users');
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, '/admin/accounts?tab=customers');
+});
+
+test('T7-1-2 regression: q chua </script> khong duoc xuat hien tho trong HTML admin-accounts', async () => {
+  const payload = '</script><script>alert(1)</script>';
+  const res = await request(app)
+    .get('/admin/accounts?tab=customers&q=' + encodeURIComponent(payload))
+    .set('Cookie', adminCookie);
+
+  assert.equal(res.status, 200);
+  assert.ok(!res.text.includes(payload), 'payload XSS xuat hien tho trong HTML');
+  assert.ok(!res.text.includes('</script><script>'), 'co the dong the script');
+  // Du lieu van con trong JSON nhung da escape '<' thanh \u003c.
+  assert.ok(res.text.includes('\\u003c/script>'), 'JSON chua escape <');
+  // Script duoc gan nonce CSP.
+  assert.match(res.text, /<script nonce="[^"]+">window\.__ACC_PAGE__/);
 });

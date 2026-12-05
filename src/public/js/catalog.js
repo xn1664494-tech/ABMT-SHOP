@@ -11,6 +11,7 @@
   function initCatalog() {
     const filterForm = document.querySelector('#filter-form');
     if (!filterForm) return;
+    // Auto-attached by form-draft.js via data-draft-key
 
     const filterToggle = document.querySelector('#filter-toggle');
     const filterDrawer = document.querySelector('#filter-drawer');
@@ -114,8 +115,12 @@
       paint();
     }
 
+    const clearFiltersLink = filterForm.querySelector('.filter-actions a.btn-ghost');
+    if (clearFiltersLink && window.FormDraft) clearFiltersLink.addEventListener('click', function () { window.FormDraft.clearForm(filterForm); });
+
     filterForm.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (window.FormDraft) window.FormDraft.clearForm(filterForm);
       const fd = new FormData(filterForm);
       const params = new URLSearchParams();
       for (const [key, value] of fd.entries()) {

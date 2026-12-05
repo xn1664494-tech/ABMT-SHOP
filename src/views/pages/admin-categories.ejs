@@ -1,62 +1,23 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <style nonce="<%= cspNonce %>">
-    .admin-table { width: 100%; border-collapse: collapse; }
-    .admin-table th, .admin-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--line); }
-    .admin-table th { color: var(--ink-strong); font-weight: 600; white-space: nowrap; }
-    .admin-table td { color: var(--ink); vertical-align: middle; }
-    .admin-table tbody tr:last-child td { border-bottom: none; }
-    .admin-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-    @media (max-width: 575.98px) { .admin-actions { flex-direction: column; align-items: stretch; } }
-  </style>
-</head>
-<body>
-  <%- include('../partials/header') %>
-  <%- include('../partials/flash') %>
-  <%
-    const L = (locals && locals.locals) ? locals.locals : (locals || {});
-    const active = L.active || 'categories';
-    const categories = Array.isArray(L.categories) ? L.categories : [];
-    const categoryById = {};
-    categories.forEach(function (category) { categoryById[category.id] = category; });
-  %>
-  <main id="main-content" class="main-content">
-    <div class="container admin-shell">
-      <div class="admin-topbar">
-        <button type="button" id="tg" class="admin-menu-btn" aria-label="Mở menu quản trị" aria-controls="sb" aria-expanded="false">☰</button>
-        <span class="admin-brand">ABMT ADMIN</span>
-      </div>
-      <div class="admin-scrim" id="scrim"></div>
-      <div class="admin-layout">
-        <aside class="admin-sidebar" id="sb" aria-label="Điều hướng quản trị">
-          <%- include('../partials/admin-sidebar', { active: active }) %>
-        </aside>
-        <div class="admin-main">
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Trang chủ</a>
-            <span class="sep">/</span>
-            <a href="/admin">Quản trị</a>
-            <span class="sep">/</span>
-            <span aria-current="page">Danh mục</span>
-          </nav>
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Danh mục'], stylesFile: 'styles-categories' }) %>
+<%
+  const L = (locals && locals.locals) ? locals.locals : (locals || {});
+  const categories = Array.isArray(L.categories) ? L.categories : [];
+  const categoryById = {};
+  categories.forEach(function (category) { categoryById[category.id] = category; });
+%>
 
-          <div class="page-head">
+          <div class="adm-ph">
             <div>
-              <h1 class="page-title">Quản lý danh mục</h1>
-              <p class="page-sub">Thêm, chỉnh sửa và sắp xếp danh mục sản phẩm</p>
+              <h1>Quản lý danh mục</h1>
+              <p class="adm-subtext">Thêm, chỉnh sửa và sắp xếp danh mục sản phẩm</p>
             </div>
-            <a href="/admin/products/new" class="btn btn-ghost btn-sm">Thêm sản phẩm</a>
+            <a class="adm-btn adm-btn--outline" href="/admin/products/new">Thêm sản phẩm</a>
           </div>
 
           <div class="admin-form-grid">
             <section class="card admin-form-card" aria-labelledby="categoryFormTitle">
               <h2 id="categoryFormTitle" class="section-title">Thêm danh mục</h2>
-              <form id="categoryForm" class="admin-form-card" data-api="json" autocomplete="off">
+              <form id="categoryForm" class="admin-form-card" data-api="json" autocomplete="off" data-draft-key="admin-category">
                 <label class="field">
                   <span>Tên danh mục</span>
                   <input id="categoryName" name="name" type="text" maxlength="120" required placeholder="Ví dụ: Áo thun">
@@ -120,13 +81,4 @@
               </div>
             </section>
           </div>
-        </div>
-      </div>
-    </div>
-  </main>
-  <%- include('../partials/footer') %>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/admin.js"></script>
-</body>
-</html>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>

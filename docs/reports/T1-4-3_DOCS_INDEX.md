@@ -77,6 +77,18 @@ File này đóng vai trò **index**: mọi minh chứng mới nên được tạ
 | CHƯƠNG 6 §6.1–6.10 | Kế hoạch 8 tuần, mốc, RACI, rủi ro, điểm chốt | [`workbook`](../ABMT_Phan_chia_cong_viec.xlsx), [`PHASE2_DEV1_WBS_SCOPE_MAPPING.md`](PHASE2_DEV1_WBS_SCOPE_MAPPING.md), [`PHASE2_DEV1_BACKLOG.md`](PHASE2_DEV1_BACKLOG.md) |
 | Kết luận / Phụ lục A–D | Kết quả, hạn chế, ma trận 96 task, DoD, checklist bảo mật | [`Bao_cao_do_an_UrbanMinimal.docx`](../Bao_cao_do_an_UrbanMinimal.docx), [`PHASE2_DEV1_FINAL_REPORT.md`](PHASE2_DEV1_FINAL_REPORT.md) |
 
+### Ánh xạ ID WBS lệch tên file
+
+Nguồn đối chiếu: [`PHASE4_DEV4_T8_4_1_FINAL_REPORT.md`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md):216. Khi tra minh chứng, dùng bảng này thay vì chỉ khớp tên file.
+
+| ID WBS | File minh chứng thực tế |
+|---|---|
+| `T2-2-2` | [`T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md`](T2-2-1_MONGOOSE_SCHEMA_ORDER_CART_REVIEW.md) |
+| `T2-2-3` | [`T2-2-2_INDEX_SEED.md`](T2-2-2_INDEX_SEED.md) |
+| `T5-2-2` | [`T5-2-1_STOCK_CHECK.md`](T5-2-1_STOCK_CHECK.md) |
+| `T6-2-2` | [`T6-2-1_CREATE_ORDER.md`](T6-2-1_CREATE_ORDER.md) |
+| `T6-2-3` | [`T6-2-2_DASHBOARD.md`](T6-2-2_DASHBOARD.md) |
+
 Hai link `T1-4-1_REQUIREMENTS_SURVEY.md` và `T1-4-2_NFR_TEST_PLAN.md` nằm trên hai branch riêng; chúng hợp lệ sau khi cả ba branch `docs/T1-4-*` được merge vào `main`.
 
 Lưu ý docx có thông báo nội bộ: *"Mục lục là trường tự động. Trong Microsoft Word, nhấn Ctrl+A rồi F9 để cập nhật số trang và tiêu đề."* Cần làm thao tác này trước khi nộp; file này chỉ ánh xạ nội dung sang minh chứng, không thay thế mục lục Word.
@@ -88,7 +100,7 @@ Lưu ý docx có thông báo nội bộ: *"Mục lục là trường tự độn
 | Kiểm tra | Kết quả hiện tại | Hành động khi thay đổi |
 |---|---|---|
 | 4 phân hệ use case có route tương ứng | Auth/Catalog/Quản trị SP có (`src/routes/`); Giỏ hàng & Đơn hàng chỉ có Cart route chạy chưa ổn, Order API chưa có | Cập nhật use case + `T1-4-1_REQUIREMENTS_SURVEY.md` khi order/cart vào code |
-| 5 trạng thái đơn khớp enum | Khớp (`Order.js:4-18`) | Đổi cả `.svg`/`.png` nếu thêm trạng thái |
+| Trạng thái đơn khớp enum | Code có 6 trạng thái (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `cancelled`); sơ đồ hiện chưa có `completed` (`Order.js:4-20`) | Cập nhật cả `.svg`/`.png` để gồm `delivered → completed` |
 | Số liệu báo cáo khớp workbook | 96 task / 548 giờ / 47 phụ thuộc / 8 mốc / 10 rủi ro / 8 quyết định / 8 test case / 6 DoD | Đối chiếu lại sheet `01_Tổng quan`, `06_Phụ thuộc`, `07_Rủi ro`, `08_Điểm cần chốt`, `09_Kiểm thử & DoD` |
 | Link minh chứng trong docx | Các bảng/hình còn thiếu ảnh chụp kết quả thật (docx §5.8 đã nêu) | Bổ sung ảnh/log khi có kết quả chạy thật, giữ nguyên cách diễn đạt "đề xuất" nếu chưa kiểm chứng |
 

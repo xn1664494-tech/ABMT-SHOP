@@ -1,0 +1,25 @@
+<%
+  var L = (locals && locals.locals) ? locals.locals : (locals || {});
+  var rd = L.returnData || {};
+  var st = rd.status || '';
+  var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
+%>
+<%- include('../partials/admin/shell-start', {
+  title: title,
+  crumbs: ['Quản trị', 'Đơn hàng', rd.code],
+  mainAttrs: 'data-return-code="' + (rd.code || '') + '"'
+}) %>
+
+  <div class="adm-ph">
+    <div>
+      <h1>Hoàn trả <%= rd.code || '' %></h1>
+      <p class="adm-subtext">Yêu cầu lúc <%= rd.requestedAtLabel || '-' %></p>
+    </div>
+    <div class="adm-row-actions">
+      <a class="adm-btn adm-btn--outline" href="/admin/orders/<%= encodeURIComponent(rd.code || '') %>#return">Xem trong đơn hàng</a>
+    </div>
+  </div>
+
+  <%- include('../partials/admin/return-detail-panel', { returnData: rd, shippingCarriers: shippingCarriers }) %>
+
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/image-lightbox.js', '/js/admin.js', '/js/admin-return-detail.js'] }) %>

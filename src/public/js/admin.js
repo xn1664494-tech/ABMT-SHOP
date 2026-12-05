@@ -11,48 +11,96 @@
     var sidebar = document.getElementById('sb');
     var toggle = document.getElementById('tg');
     var scrim = document.getElementById('scrim');
+    var sbToggle = document.getElementById('admSbToggle');
+    var resizeHandle = document.getElementById('admSbResize');
     if (!sidebar || !toggle) return;
 
-    function openSidebar() {
+    function openSidebarMobile() {
       sidebar.classList.add('is-open');
       if (scrim) scrim.classList.add('is-open');
       document.body.classList.add('no-scroll');
       toggle.setAttribute('aria-expanded', 'true');
     }
-
-    function closeSidebar() {
+    function closeSidebarMobile() {
       sidebar.classList.remove('is-open');
       if (scrim) scrim.classList.remove('is-open');
       document.body.classList.remove('no-scroll');
       toggle.setAttribute('aria-expanded', 'false');
     }
+    function isDesktop() { return window.innerWidth >= 901; }
+    function setCollapsed(mode) {
+      try { localStorage.setItem('admSbCollapsed', mode); } catch(e) {}
+      document.documentElement.setAttribute('data-adm-collapsed', mode);
+      if (sbToggle) sbToggle.setAttribute('aria-label', mode === 'icon' ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+    }
+    function setWidth(px) {
+      var w = Math.max(64, Math.min(360, px));
+      if (w < 120) { setCollapsed('icon'); return; }
+      document.documentElement.style.setProperty('--adm-sbw', w + 'px');
+      try { localStorage.setItem('admSbWidth', String(Math.round(w))); } catch(e) {}
+      setCollapsed('open');
+    }
 
     toggle.addEventListener('click', function () {
-      if (sidebar.classList.contains('is-open')) {
-        closeSidebar();
+      if (isDesktop()) {
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
       } else {
-        openSidebar();
+        if (sidebar.classList.contains('is-open')) closeSidebarMobile(); else openSidebarMobile();
       }
     });
 
-    if (scrim) scrim.addEventListener('click', closeSidebar);
-
-    var closeBtn = sidebar.querySelector('[data-adm-close]') || sidebar.querySelector('.admin-side-close');
-    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-
-    sidebar.addEventListener('click', function (event) {
-      if (event.target.closest('a')) closeSidebar();
-    });
+    if (sbToggle) {
+      sbToggle.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
+      });
+    }
 
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeSidebar();
+      if ((event.ctrlKey || event.metaKey) && (event.key === 'b' || event.key === 'B')) {
+        event.preventDefault();
+        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+        setCollapsed(cur === 'icon' ? 'open' : 'icon');
+      }
+      if (event.key === 'Escape') closeSidebarMobile();
     });
 
+    if (scrim) scrim.addEventListener('click', closeSidebarMobile);
+    var closeBtn = sidebar.querySelector('[data-adm-close]') || sidebar.querySelector('.admin-side-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebarMobile);
+    sidebar.addEventListener('click', function (event) {
+      if (event.target.closest('a')) closeSidebarMobile();
+    });
+
+    if (resizeHandle) {
+      var dragging = false;
+      resizeHandle.addEventListener('mousedown', function (e) {
+        if (!isDesktop()) return;
+        dragging = true;
+        resizeHandle.classList.add('is-dragging');
+        document.body.style.userSelect = 'none';
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        setWidth(e.clientX);
+      });
+      document.addEventListener('mouseup', function () {
+        if (!dragging) return;
+        dragging = false;
+        resizeHandle.classList.remove('is-dragging');
+        document.body.style.userSelect = '';
+      });
+      resizeHandle.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--adm-sbw')) || 260; setWidth(cur - 10); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--adm-sbw')) || 260; setWidth(cur + 10); }
+      });
+    }
+
     if (window.matchMedia) {
-      var mq = window.matchMedia('(min-width: 1024px)');
-      var onChange = function (event) {
-        if (event.matches) closeSidebar();
-      };
+      var mq = window.matchMedia('(min-width: 901px)');
+      var onChange = function (event) { if (event.matches) closeSidebarMobile(); };
       if (mq.addEventListener) mq.addEventListener('change', onChange);
       else if (mq.addListener) mq.addListener(onChange);
     }
@@ -72,11 +120,14 @@
 
       window.ABMT.api.post('/api/auth/logout')
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearAll();
           window.location.replace('/login');
         })
         .catch(function (error) {
           if (error && (error.status === 401 || error.code === 401)) {
-            window.location.replace('/login');
+            if (window.FormDraft) window.FormDraft.clearAll();
+            var next = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace('/login?next=' + next);
             return;
           }
           if (window.ABMT.toast) window.ABMT.toast.fromError(error);
@@ -233,6 +284,16 @@
       } else {
         showChartCanvas(donutCanvas);
         if (charts.donut) charts.donut.destroy();
+        var donutColors = Array.isArray(data.donut && data.donut.backgroundColor) && data.donut.backgroundColor.length > 0
+          ? data.donut.backgroundColor
+          : [
+              colors.danger,
+              colors.accentDeep,
+              colors.ink,
+              colors.sky,
+              colors.lilac,
+              colors.sand,
+            ];
         charts.donut = new window.Chart(donutCanvas, {
           type: 'doughnut',
           data: {
@@ -240,14 +301,7 @@
             datasets: [
               {
                 data: donut.values,
-                backgroundColor: [
-                  colors.accentDeep,
-                  colors.danger,
-                  colors.ink,
-                  colors.sky,
-                  colors.lilac,
-                  colors.sand,
-                ],
+                backgroundColor: donutColors,
                 borderColor: colors.surface,
                 borderWidth: 2,
               },
@@ -276,6 +330,7 @@
     var tpl = document.getElementById('variant-row-tpl');
     var addBtn = document.getElementById('addVariant');
     if (!form || !rowsEl) return;
+        // Auto-attached by form-draft.js via data-draft-key
 
     function getRows() {
       return Array.prototype.slice.call(rowsEl.querySelectorAll('.variant-row'));
@@ -464,6 +519,9 @@
       var categoryEl = form.querySelector('[name="category"]');
       var priceEl = form.querySelector('[name="basePrice"]');
       var descEl = form.querySelector('[name="description"]');
+      var slugEl = form.querySelector('[name="slug"]');
+      var imagesEl = form.querySelector('[name="images"]');
+      var isActiveEl = form.querySelector('[name="isActive"]');
 
       var variants = getRows().map(function (row) {
         function read(field) {
@@ -481,20 +539,25 @@
         };
       });
 
-      return {
+      var payload = {
         name: nameEl ? nameEl.value.trim() : '',
         category: categoryEl ? categoryEl.value : '',
         basePrice: priceEl ? Number(String(priceEl.value).trim()) : 0,
         description: descEl ? descEl.value.trim() : '',
-        images: [],
+        images: imagesEl ? imagesEl.value.split('\n').map(function(s){return s.trim();}).filter(Boolean) : [],
         variants: variants,
-        isActive: true,
       };
+      if (slugEl) payload.slug = slugEl.value.trim();
+      if (isActiveEl) payload.isActive = isActiveEl.value === 'true';
+      else if (!form.getAttribute('data-edit-id')) payload.isActive = true;
+      return payload;
     }
 
     function submitProduct(button) {
       var payload = collectProductPayload();
+      var editId = form.getAttribute('data-edit-id') || (document.getElementById('edit-product-id') && document.getElementById('edit-product-id').value) || '';
       var request = function () {
+        if (editId) return window.ABMT.api.put('/api/products/' + editId, payload);
         return window.ABMT.api.post('/api/products', payload);
       };
       var action = button && window.ABMT.loading
@@ -503,11 +566,12 @@
 
       Promise.resolve(action)
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success('Đã tạo sản phẩm.');
+            window.ABMT.toast.success(editId ? 'Đã cập nhật sản phẩm.' : 'Đã tạo sản phẩm.');
           }
           window.setTimeout(function () {
-            window.location.href = '/admin';
+            window.location.href = '/admin/products';
           }, 450);
         })
         .catch(function (error) {
@@ -542,6 +606,7 @@
     var form = document.getElementById('categoryForm');
     var list = document.getElementById('categoryList');
     if (!form || !list) return;
+    // Auto-attached by form-draft.js via data-draft-key
 
     var nameEl = document.getElementById('categoryName');
     var parentEl = document.getElementById('categoryParent');
@@ -585,6 +650,7 @@
 
       Promise.resolve(request)
         .then(function () {
+          if (window.FormDraft) window.FormDraft.clearForm(form);
           reloadWithToast(editingId ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục.', 'success');
         })
         .catch(function (error) {
@@ -633,49 +699,186 @@
 
   function initUsers() {
     var list = document.getElementById('userList');
-    if (!list) return;
-
     var searchForm = document.getElementById('userSearchForm');
     if (searchForm) {
+      var roleFilter = document.getElementById('roleFilter');
+      if (roleFilter) {
+        roleFilter.addEventListener('change', function () {
+          if (typeof searchForm.requestSubmit === 'function') searchForm.requestSubmit();
+          else searchForm.submit();
+        });
+      }
+
       searchForm.addEventListener('submit', function (event) {
         event.preventDefault();
         var input = document.getElementById('userSearch');
+        var tabInput = searchForm.querySelector('input[name="tab"]');
+        var tab = tabInput && tabInput.value === 'staff' ? 'staff' : 'customers';
         var keyword = input ? input.value.trim() : '';
         var params = new URLSearchParams();
+        params.set('tab', tab);
         if (keyword) params.set('q', keyword);
-        window.location.href = '/admin/users' + (params.toString() ? '?' + params.toString() : '');
+        if (tab === 'staff' && roleFilter && roleFilter.value) {
+          params.set('role', roleFilter.value);
+        }
+        window.location.href = '/admin/accounts?' + params.toString();
       });
     }
 
-    Array.prototype.forEach.call(list.querySelectorAll('.user-role'), function (select) {
-      select.setAttribute('data-previous-role', select.value);
+    if (list && window.ABMT && window.ABMT.api) {
+      Array.prototype.forEach.call(list.querySelectorAll('.user-role'), function (select) {
+        select.classList.add('adm-select');
+        select.setAttribute('data-previous-role', select.value);
+      });
+
+      list.addEventListener('change', function (event) {
+        var select = event.target.closest('.user-role');
+        if (!select || select.disabled) return;
+        var id = select.getAttribute('data-user-id') || '';
+        var role = select.value;
+        var previousRole = select.getAttribute('data-previous-role') || 'customer';
+        if (previousRole === role) return;
+        select.disabled = true;
+
+        Promise.resolve(
+          window.ABMT.api.patch('/api/admin/users/' + encodeURIComponent(id) + '/role', { role: role })
+        )
+          .then(function () {
+            select.setAttribute('data-previous-role', role);
+            var row = select.closest('tr');
+            var toggleBtn = row ? row.querySelector('[data-action="toggle-status"]') : null;
+            if (toggleBtn) {
+              toggleBtn.hidden = role === 'admin';
+            }
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.success('Đã cập nhật quyền người dùng.');
+            }
+          })
+          .catch(function (error) {
+            select.value = previousRole;
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.fromError(error);
+            }
+          })
+          .then(function () {
+            select.disabled = false;
+          });
+      });
+
+      list.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-action="toggle-status"]');
+        if (!button || button.disabled) return;
+
+        var currentStatus = button.getAttribute('data-status') === 'active' ? 'active' : 'blocked';
+        var nextStatus = currentStatus === 'active' ? 'blocked' : 'active';
+        var name = button.getAttribute('data-user-name') || 'người dùng';
+        var confirmMessage = nextStatus === 'blocked'
+          ? 'Khóa tài khoản ' + name + '?'
+          : 'Mở khóa tài khoản ' + name + '?';
+        if (!window.confirm(confirmMessage)) return;
+
+        var userId = button.getAttribute('data-user-id') || '';
+        button.disabled = true;
+
+        Promise.resolve(
+          window.ABMT.api.patch('/api/admin/users/' + encodeURIComponent(userId) + '/status', { status: nextStatus })
+        )
+          .then(function () {
+            var row = button.closest('tr');
+            var badge = row ? row.querySelector('[data-status-label]') : null;
+            if (badge) {
+              badge.setAttribute('data-status-label', nextStatus);
+              badge.classList.toggle('badge-soft', nextStatus === 'active');
+              badge.classList.toggle('badge-danger', nextStatus !== 'active');
+              badge.textContent = nextStatus === 'active' ? 'Hoạt động' : 'Bị khóa';
+            }
+
+            button.setAttribute('data-status', nextStatus);
+            button.classList.toggle('adm-btn--danger', nextStatus === 'active');
+            button.classList.toggle('adm-btn--outline', nextStatus !== 'active');
+            button.textContent = nextStatus === 'active' ? 'Khóa tài khoản' : 'Mở khóa';
+
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.success(
+                nextStatus === 'blocked' ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.'
+              );
+            }
+          })
+          .catch(function (error) {
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.fromError(error);
+            }
+          })
+          .then(function () {
+            button.disabled = false;
+          });
+      });
+    }
+
+    initCreateStaff();
+  }
+
+  function initCreateStaff() {
+    var openButton = document.getElementById('openCreateStaff');
+    var dialog = document.getElementById('staff-dialog');
+    var form = document.getElementById('staff-form');
+    if (!openButton || !dialog || !form) return;
+
+    var errorBox = dialog.querySelector('[data-staff-error]');
+    var cancelButton = dialog.querySelector('[data-staff-cancel]');
+
+    function showError(message) {
+      if (!errorBox) return;
+      errorBox.textContent = message || 'Có lỗi xảy ra. Vui lòng thử lại.';
+      errorBox.hidden = false;
+    }
+
+    function clearError() {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.hidden = true;
+    }
+
+    openButton.addEventListener('click', function () {
+      clearError();
+      form.reset();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
     });
 
-    list.addEventListener('change', function (event) {
-      var select = event.target.closest('.user-role');
-      if (!select || select.disabled) return;
-      var id = select.getAttribute('data-user-id') || '';
-      var role = select.value;
-      var previousRole = select.getAttribute('data-previous-role') || 'customer';
-      select.disabled = true;
+    if (cancelButton) {
+      cancelButton.addEventListener('click', function () {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      });
+    }
 
-      Promise.resolve(
-        window.ABMT.api.patch('/api/admin/users/' + encodeURIComponent(id) + '/role', { role: role })
-      )
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      clearError();
+
+      var payload = {
+        name: form.elements.name.value.trim(),
+        email: form.elements.email.value.trim(),
+        role: form.elements.role.value,
+        password: form.elements.password.value,
+      };
+      if (payload.password.length < 8) {
+        showError('Mật khẩu ban đầu tối thiểu 8 ký tự.');
+        return;
+      }
+      if (!window.ABMT || !window.ABMT.api) return;
+
+      var submit = form.querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      window.ABMT.api
+        .post('/api/admin/users/staff', payload)
         .then(function () {
-          select.setAttribute('data-previous-role', role);
-          if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success('Đã cập nhật quyền người dùng.');
-          }
+          window.location.reload();
         })
         .catch(function (error) {
-          select.value = previousRole;
-          if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.fromError(error);
-          }
-        })
-        .then(function () {
-          select.disabled = false;
+          showError(error && error.message ? error.message : 'Không thể thêm nhân sự.');
+          if (submit) submit.disabled = false;
         });
     });
   }
