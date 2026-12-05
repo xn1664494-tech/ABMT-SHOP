@@ -130,7 +130,7 @@ const login = async (email) => {
 const seedOrder = (overrides = {}) => {
   const order = {
     _id: new mongoose.Types.ObjectId(),
-    user: '1',
+    user: (fakeUserModel.users[0] && fakeUserModel.users[0]._id) || '1',
     code: 'ORD-20261126-000001',
     status: 'pending',
     paymentStatus: 'unpaid',
