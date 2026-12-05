@@ -2,7 +2,7 @@
 
 - **Ngày:** 2026-11-17
 - **Nhánh:** `feature/T2-2-2-index-seed`
-- **Phạm vi:** Khai báo index (trong schema) + script seed 6 sản phẩm + admin, minh chứng index trên DB thật (Atlas).
+- **Phạm vi:** Khai báo index (trong schema) + script seed 7 sản phẩm (vượt spec T2-2-3 yêu cầu 6) + admin, minh chứng index trên DB thật (Atlas).
 - **Nguồn đặc tả:** `docs/thiet-ke-csdl/erd.png`, `data-dictionary-1.png`, `data-dictionary-2.png`, `business-rules.png`; `src/model/*`; `src/utils/sku.js`.
 
 ---
@@ -11,7 +11,7 @@
 
 | File | Loại | Nội dung |
 |------|------|----------|
-| `scripts/seed.js` | mới | Script seed idempotent: 1 admin + 6 danh mục + 6 sản phẩm (biến thể size/màu), tạo index qua `Model.init()`, in minh chứng |
+| `scripts/seed.js` | mới | Script seed idempotent: 1 admin + 8 danh mục (2 gốc + 6 con) + 7 sản phẩm (biến thể size/màu), tạo index qua `Model.init()`, in minh chứng |
 | `package.json` | sửa | Thêm `"seed": "node scripts/seed.js"` và `"test:seed-verify": "node --test test/index.seed.verify.test.js"` |
 | `test/index.seed.verify.test.js` | mới | Test tự động verify index trên User, Category, Product + kiểm tra số lượng seed |
 | `docs/reports/T2-2-2_INDEX_SEED.md` | mới | Báo cáo này (mã nguồn + log minh chứng thực) |
@@ -54,8 +54,9 @@
 - Gọi `User.init()`, `Category.init()`, `Product.init()` để tạo index trên DB thật.
 - **Idempotent:** xóa đúng bản ghi theo khóa seed (`email` cho User, `slug` cho Category/Product), sau đó tạo lại. Không dùng `deleteMany({})` toàn collection.
 - Tạo 1 admin (`role: 'admin'`, hash password qua `bcryptjs`).
-- Tạo 6 danh mục khớp prefix SKU (`src/utils/sku.js`): Áo(AO), Quần(QU), Váy(VY), Đầm(DM), Phụ kiện(PK), Giày dép(GD).
-- Tạo 6 sản phẩm, mỗi sản phẩm 2 biến thể (size/màu/colorCode/stock/price), SKU sinh qua `buildSku()`.
+- Tạo 8 danh mục (2 gốc `Nam`/`Nữ` + 6 con), khớp prefix SKU (`src/utils/sku.js`): Áo(AO), Quần(QU), Váy(VY), Đầm(DM), Phụ kiện(PK), Giày dép(GD).
+- Tạo 7 sản phẩm (**vượt spec T2-2-3 yêu cầu 6 sản phẩm** — giữ nguyên có chủ đích), mỗi sản phẩm 2 biến thể (size/màu/colorCode/stock/price), SKU sinh qua `buildSku()`.
+- Xóa idempotent chỉ theo `email`/`slug`; không còn hằng `SEED_SKUS` (trước đây lệch với SKU do `buildSku()` sinh ra).
 - In minh chứng: URI DB (che mật khẩu), danh sách index mỗi collection, số lượng user/danh mục/sản phẩm, email admin, slug/SKU từng sản phẩm.
 
 ### Cách chạy
@@ -146,7 +147,7 @@ npm run test:seed-verify               # verify index + số lượng
 | T2-2-1 | Schema Order (code unique, user+createdAt, status+createdAt, snapshot items) | ✅ Hoàn thành |
 | T2-2-1 | Schema Cart (user/sessionId partial unique, expiresAt TTL) | ✅ Hoàn thành |
 | T2-2-1 | Schema Review (user+product unique, product+isApproved+createdAt) | ✅ Hoàn thành |
-| T2-2-2 | Script seed 1 admin + 6 danh mục + 6 sản phẩm, idempotent, in minh chứng | ✅ Hoàn thành (chạy thật trên Atlas) |
+| T2-2-2 | Script seed 1 admin + 8 danh mục + 7 sản phẩm (vượt spec T2-2-3: 6 sản phẩm), idempotent, in minh chứng | ✅ Hoàn thành (chạy thật trên Atlas) |
 | T2-2-2 | Test verify index tự động | ✅ Hoàn thành |
 | T2-2-2 | Báo cáo minh chứng index + seed (log thực từ Atlas) | ✅ Hoàn thành |
 

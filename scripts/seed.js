@@ -1,10 +1,15 @@
 /**
- * T2-2-2 — Seed dữ liệu mẫu: 1 admin + 6 danh mục + 6 sản phẩm (có biến thể size/màu).
+ * T2-2-2 — Seed dữ liệu mẫu: 1 admin + 8 danh mục (2 gốc + 6 con) + 7 sản phẩm
+ * (mỗi sản phẩm có biến thể size/màu).
+ *
+ * Ghi chú phạm vi: spec T2-2-3 yêu cầu 6 sản phẩm; seed cố ý tạo 7 sản phẩm
+ * (vượt spec) để phủ đủ các cặp size/màu mẫu. Xem
+ * docs/reports/T2-2-2_INDEX_SEED.md.
  *
  * Chạy: SEED_CONFIRM=<dbName> SEED_ADMIN_PASSWORD=<mat-khau> node scripts/seed.js
  *   - Yêu cầu MONGODB_URI và SEED_ADMIN_PASSWORD trong môi trường
  *   - SEED_CONFIRM phải khớp đúng dbName và từ chối database production
- *   - Idempotent: xóa đúng bản ghi theo email/slug/SKU của seed, sau đó tạo lại
+ *   - Idempotent: xóa đúng bản ghi theo email/slug của seed, sau đó tạo lại
  *   - Gọi Model.init() để tạo index trên DB thật
  */
 require('dotenv').config();
@@ -24,15 +29,6 @@ const SEED_SLUGS = [
   'ao-thun-co-tay', 'quan-jeans-skinny', 'vay-du-tiec',
   'dam-cuoi', 'ao-thun-nu', 'quan-culottes-nu',
 ];
-const SEED_SKUS = [
-  'SP-AO-001-M-DEN', 'SP-AO-001-L-TRANG',
-  'SP-QU-002-M-XANH', 'SP-QU-002-L-DEN',
-  'SP-VY-003-S-HONG', 'SP-VY-003-M-TIM',
-  'SP-DM-004-M-TRANG', 'SP-DM-004-L-XANH-DUONG',
-  'SP-AON-005-M-XANH', 'SP-AON-006-L-TRANG',
-  'SP-QU-007-M-XANH', 'SP-QU-008-L-DEN',
-];
-
 // Ten con phai unique sau slugify de khong vi pham index slug_1.
 // (truoc day ca 2 nhanh deu co "Ao" -> cung slug "ao" -> E11000 index build failed)
 const CATEGORIES = [
@@ -185,11 +181,10 @@ const run = async () => {
     // Idempotent: xoa ban ghi theo khoa seed (khong deleteMany({}) toan bo collection).
     await User.deleteMany({ email: { $in: SEED_EMAILS } });
     await Category.deleteMany({ slug: { $in: SEED_SLUGS } });
+    // Product slug được sinh từ `name` trong PRODUCTS nên xóa theo slug là đủ
+    // để seed idempotent (không còn hằng SEED_SKUS dễ lệch với buildSku()).
     await Product.deleteMany({
-      $or: [
-        { slug: { $in: [...SEED_SLUGS, ...SEED_PRODUCT_SLUGS] } },
-        { 'variants.sku': { $in: SEED_SKUS } },
-      ],
+      slug: { $in: [...SEED_SLUGS, ...SEED_PRODUCT_SLUGS] },
     });
 
     // Tao admin.
