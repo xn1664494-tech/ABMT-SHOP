@@ -69,10 +69,10 @@ Summary: `{ found, cancelled, skipped, failed, errors }`. Conflict (`ORDER_NOT_F
 
 ### Runner `scripts/run-overdue-orders.js`
 
-- `--dry-run`: chỉ query/đếm, KHÔNG gọi hủy; in `found` và `cancelled/skipped/failed = 0`.
-- Không cờ: chạy thật.
+- Mặc định (không cờ) và `--dry-run`: chỉ query/đếm, KHÔNG gọi hủy; in `found` và `cancelled/skipped/failed = 0`.
+- `--apply`: chạy thật, có ghi DB.
 - `--batch=N` (mặc định 100).
-- Cron đề xuất: `*/5 * * * *` chạy `node scripts/run-overdue-orders.js`. Không dùng `setInterval` trong `app.js`, không thêm dependency, không tự gọi migration.
+- Cron đề xuất: `*/5 * * * *` chạy `node scripts/run-overdue-orders.js --apply`. Không dùng `setInterval` trong `app.js`, không thêm dependency, không tự gọi migration.
 - Kết nối DB nằm trong `main()` và chỉ xảy ra khi chạy CLI; test gọi `runCli` với dependency inject nên không connect.
 
 ### Migration `scripts/migrate-order-expires-at.js`

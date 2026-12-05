@@ -9,14 +9,14 @@ Tài liệu này **không tự động chạy** gì. Các lệnh dưới đây c
 Script: `scripts/run-overdue-orders.js` — tự `connectDB()`/`disconnectDB()` khi chạy CLI thật.
 
 ```bash
-# 1) Luôn chạy dry-run trước: chỉ đếm, không ghi DB
-node scripts/run-overdue-orders.js --dry-run
-
-# 2) Chạy thật (cần phê duyệt)
+# 1) Mặc định đã là dry-run: chỉ đếm, không ghi DB
 node scripts/run-overdue-orders.js
 
+# 2) Chạy thật (cần phê duyệt)
+node scripts/run-overdue-orders.js --apply
+
 # Tuỳ chọn batch (mặc định 100)
-node scripts/run-overdue-orders.js --batch=500
+node scripts/run-overdue-orders.js --apply --batch=500
 ```
 
 Điều kiện job chọn đơn (`overdueFilter`): `status: 'pending'`, `paymentStatus: 'unpaid'`, `expiresAt <= now`, `stockRestoredAt` null hoặc không tồn tại. CAS chặn race thanh toán; conflict là kết quả bình thường (`skipped`, không `failed`).
@@ -24,7 +24,7 @@ node scripts/run-overdue-orders.js --batch=500
 ### Cron đề xuất
 
 ```cron
-*/5 * * * * cd /path/to/ABMT-SHOP && node scripts/run-overdue-orders.js >> /var/log/abmt-overdue.log 2>&1
+*/5 * * * * cd /path/to/ABMT-SHOP && node scripts/run-overdue-orders.js --apply >> /var/log/abmt-overdue.log 2>&1
 ```
 
 Ghi chú:
