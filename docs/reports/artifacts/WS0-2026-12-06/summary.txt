@@ -1,0 +1,188 @@
+WS0 - Xac minh baseline - 2026-12-06
+=====================================
+
+Muc tieu: do lai baseline tren HEAD hien tai, khong sua file nguon (src/).
+HEAD da chay test: a80db59 ("chore: trigger push verification")
+Working tree: sach truoc khi chay; khong co thay doi trong src/.
+
+Moi truong
+----------
+- MongoDB test rieng: mongod-x64-win32-8.2.6 (binary co san trong node_modules/.cache),
+  bind 127.0.0.1:27017, dbpath tam C:\Users\PC\AppData\Local\Temp\opencode\mongo-ws0.
+- Override qua bien moi truong khi chay (KHONG sua .env.test):
+    MONGODB_URI_TEST = TEST_MONGODB_URI = mongodb://127.0.0.1:27017/abmt_shop_test
+- Khong dung DB dung chung cua nhom.
+
+Pham vi commit so voi moc kiem tra truoc (951421c)
+-------------------------------------------------
+Lenh: git log --oneline 951421c..HEAD  -> 23 commit.
+Trong do 5 commit co thay doi src/:
+  2dd3390 fix(T6-1-3): an stockRestorePending khoi response admin...
+      -> src/controllers/adminOrderController.js, src/model/Order.js
+  c2987be fix(T6-1-3): chi doi soat don cancelled co co stockRestorePending
+      -> src/model/Order.js, src/services/OrderCancellationService.js,
+         src/services/orderRestockService.js, src/services/orderStatusService.js
+  67ff207 fix(T6-2-1): tra stockRestoredAt tu ket qua hoan kho cho response huy don
+      -> src/services/orderStatusService.js
+  18c853c fix(dev2): log an toan cho catch bi nuot va tang cuong test canh bao ton kho thap
+      -> src/services/CheckoutService.js, src/services/OrderCancellationService.js,
+         src/services/ProductsServices.js, src/services/orderRestockService.js
+  08ae33c perf(products): batch low-stock lookup to remove N+1 in notifyLowStockForItems
+      -> src/services/ProductsServices.js
+Kiem tra rieng:
+  - src/services/ProductsServices.js : CO thay doi (08ae33c, 18c853c)
+  - src/services/CheckoutService.js  : CO thay doi (18c853c)
+  - src/routes/order.route.js        : KHONG thay doi trong khoang nay
+  - src/routes/admin.route.js        : KHONG thay doi trong khoang nay
+  - src/services/orderStatusService.js: CO thay doi (c2987be, 67ff207)
+
+Ket qua tung suite (so lieu lay tu log that)
+-------------------------------------------
+1) npm test                          -> EXIT 0
+   tests 501 | pass 495 | fail 0 | skipped 6 | duration 207959.748 ms
+   Log: npm-test.txt
+
+2) npm run test:integration          -> EXIT 0
+   tests 69  | pass 69  | fail 0 | skipped 0 | duration 32163.8135 ms
+   Log: npm-test-integration.txt
+
+3) npm run test:e2e                  -> EXIT 0
+   tests 1   | pass 1   | fail 0 | skipped 0 | duration 2369.9466 ms
+   Log: npm-test-e2e.txt
+
+4) npm run test:security             -> EXIT 0
+   tests 6   | pass 6   | fail 0 | skipped 0 | duration 3360.4697 ms
+   Log: npm-test-security.txt
+
+Tong: 577 test, 571 pass, 0 fail, 6 skip. Khong suite nao do.
+
+6 test skip (co y trong ma test, khong phai do thieu DB)
+--------------------------------------------------------
+Tat ca duoc danh dau `test.skip(...)` tuong minh trong ma test (khong phai skip
+do thieu DB). CSRF duoc phu thay the boi:
+  - test/auth.csrf.test.js (11 test T4-1-2): refresh thieu/sai CSRF -> 403,
+    CSRF hop le cho phep refresh, Origin khong duoc phep -> 403,
+    login khong yeu cau CSRF, forgot/reset-password co/khong CSRF.
+  - test/integration/security.integration.test.js
+    "T7-4-2 CSRF: thieu/sai token va Origin khong duoc phep deu bi chan 403".
+Do do 6 test.skip o 2 file API la trung lap co chu y, khong phai lo hong do phu.
+
+- test/category.api.test.js (5):
+    POST /api/categories admin thieu CSRF tra 403
+    POST /api/categories admin CSRF sai tra 403
+    PUT  /api/categories/:id thieu CSRF tra 403
+    PATCH /api/categories/:id thieu CSRF tra 403
+    DELETE /api/categories/:id thieu CSRF tra 403
+- test/product.api.test.js (1):
+    POST /api/products thieu CSRF tra 403
+
+Luu y: 54 skip tung thay o baseline cu (category.api 22 + product.api 32 vi
+khong ket noi duoc MongoDB) DA KHONG con. Khi co MongoDB test, cac test do chay
+va pass. Vay con dung 6 skip co y o tren.
+
+Kiem tra gia thuyet 2 test admin-cancel (checkout.order + create-order)
+-----------------------------------------------------------------------
+Tren HEAD a80db59: CA HAI XANH (khong con do nhu baseline cu).
+- test/integration/checkout.order.integration.test.js
+    PASS "T6-4-3: huy don hoan kho dung 1 lan, ghi stockRestoredAt va lich su"
+    PASS "T6-4-3: IDOR don nguoi khac bi chan, admin van xem/huy duoc"
+- test/integration/create-order.integration.test.js
+    PASS "IT-T6-2-1: owner huy pending - hoan kho mot lan, huy lai 409"
+    PASS "IT-T6-2-1: admin huy confirmed cua user khac, customer bi 403"
+Ket luan: hanh vi hien tai giu admin huy duoc don confirmed cua user khac,
+customer bi 403. Test da khop, khong can sua ky vong.
+
+45 dong "buffering timed out" trong npm test (khong phai fail)
+-------------------------------------------------------------
+Chi xuat hien o suite `npm test` (unit). `npm run test:integration` chay voi
+--test-concurrency=1 nen KHONG co. Tong 45 dong:
+  - 44 dong "[auth/login] cart merge skipped: Operation `carts.findOne()`
+    buffering timed out after 10000ms"
+  - 1 dong "[notification] notifyStaff failed: Operation `users.find()`
+    buffering timed out after 10000ms"
+Ngoai ra co 5 dong "[notification] low stock hook failed: MongooseError"
+(cung ban chat la buffering, bi catch o lop ngoai nen in ten loi).
+
+Service nuot loi (chi log warn, khong throw):
+  - src/controllers/authController.js:63  (login) va :229 (accounts/add)
+    -> catch cart merge, in "[auth/login] cart merge skipped".
+  - src/services/ProductsServices.js:123
+    -> catch quanh notifyLowStockForItems, in "[notification] low stock hook failed".
+  - src/services/notificationService.js:94
+    -> catch trong notifyStaff, in "[notification] notifyStaff failed".
+
+Test xuat hien (lay theo dong ket qua gan nhat; node:test chay song song nen
+thu tu log chen nhau, day la uoc luong, nguon that la luong login cart-merge):
+  T4-1-3 (doi mat khau) x20, T4-1-2 x7, T4-1-1 x6, T3-1-3 x4,
+  T3-1-2 x3, T4-4-2 x2, T-phone x1, T6-2-2 x1  = 44 dong cart-merge.
+  5 dong low-stock/notifyStaff thuoc test/checkout.stock.test.js
+  (checkout: CAS dung variant / thanh cong tru kho / Order.create loi /
+   xoa gio that bai / B#4 compensation that bai).
+
+Nguyen nhan: nhieu file test chay song song dung chung ket noi mongoose toan cuc;
+mot file disconnect lam thao tac cua file khac bi buffer roi timeout 10s. Service
+bat loi nen test van xanh. Day la gioi han ha tang test (concurrency), khong phai
+loi nghiep vu. Goi y cho WS3: --test-concurrency=1 hoac moi file tu quan ly ket noi.
+
+Tai hien voi --test-concurrency=1 (kiem tra bo sung truoc WS2)
+-------------------------------------------------------------
+Chay rieng tung nhom voi --test-concurrency=1 cung DB test; log:
+  - concurrency1-checkout-stock.txt
+  - concurrency1-login-cartmerge.txt
+
+1) test/checkout.stock.test.js (rieng, concurrency=1)
+   EXIT 0 | 11 tests | 11 pass | 0 fail | 0 skip | duration 62376.3263 ms
+   "buffering timed out": 1 dong
+   "low stock hook failed": 5 dong
+   Test cham (>=10s): "checkout: thanh cong thi tru kho..." 20.04s;
+   "Order.create loi..." 10.01s; "xoa gio that bai..." 10.02s;
+   "B#4 xoa don compensation..." 10.02s; "B#4 deletedCount=0..." 10.02s.
+   => Van xuat hien du KHONG chay song song.
+
+2) login/cart-merge (rieng, concurrency=1):
+   test/auth.login.test.js + test/auth.cart-merge-on-login.test.js + test/cart.merge.test.js
+   EXIT 0 | 29 tests | 29 pass | 0 fail | 0 skip | duration 82488.0396 ms
+   "buffering timed out": 3 dong; "cart merge skipped": 3 dong
+   Test cham: T3-1-2 "login thanh cong..." 10.86s, "cookie Secure=true..." 10.50s,
+   "response body khong chua token..." 10.50s.
+   => Van xuat hien du KHONG chay song song.
+
+Ket luan (sua lai gia thuyet "chi do song song"):
+  - Day la test UNIT chay KHONG ket noi Mongo va cung khong stub het cac duong
+    cham DB: auth.login.test.js / cart.merge.test.js khong co mongoose.connect;
+    login goi luong cart-merge -> carts.findOne() buffer 10s.
+  - test/checkout.stock.test.js cung khong ket noi Mongo; cac test checkout
+    khong stub notificationService.notifyStaff -> users.find() buffer 10s
+    (5 lan), bi catch o ProductsServices.js:123 / notificationService.js:94.
+  - Vay nguyen nhan goc la test-design (unit test khong DB, thieu stub cho
+    cart-merge va notifyStaff), KHONG phai chi do chay song song. Service deu
+    bat loi nen test van xanh; chi ton ~10s/test. Khong sua gi o src.
+
+Xac nhan khong dong vao src/
+----------------------------
+`git diff --stat -- src/` -> (rong)
+
+Chay lai xac nhan truoc WS3 (2026-12-06)
+---------------------------------------
+Cung moi truong (MongoDB test rieng 127.0.0.1:27017/abmt_shop_test,
+MONGODB_URI_TEST = TEST_MONGODB_URI), chay rieng tung nhom voi
+--test-concurrency=1. Ket qua KHONG doi so voi lan WS0:
+
+1) test/checkout.stock.test.js
+   EXIT 0 | 11 tests | 11 pass | 0 fail | 0 skip | duration 61900.017 ms
+   "buffering timed out": 1 dong
+   "low stock hook failed": 5 dong
+   => VAN CON ca hai hien tuong.
+   Log: concurrency1-checkout-stock-rerun.txt
+
+2) test/auth.login.test.js + test/auth.cart-merge-on-login.test.js + test/cart.merge.test.js
+   EXIT 0 | 29 tests | 29 pass | 0 fail | 0 skip | duration 79522.5501 ms
+   "buffering timed out": 3 dong
+   "cart merge skipped": 3 dong
+   "low stock hook failed": 0
+   => VAN CON buffering timeout.
+   Log: concurrency1-login-cartmerge-rerun.txt
+
+Ket luan: chay rieng voi concurrency=1 KHONG lam mat hien tuong. Nguyen nhan
+goc van la test-design (unit test khong ket noi Mongo, khong stub cart-merge
+va notifyStaff), khong phai loi nghiep vu. Khong sua src/.

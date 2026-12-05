@@ -11,6 +11,8 @@
 **Người thực hiện / reviewer:** Dev 4 — Frontend Views & QA / Dev 3  
 **Trạng thái:** Hoàn thành bảng đóng góp từ lịch sử Git; **chờ Dev 3 review chéo**
 
+> **Mốc snapshot:** bảng tính tại `8dc27f9` (2026-11-30). HEAD hiện tại `a80db59`; `git log --all` có thêm PR #130–#152 sau mốc này nên **chưa được tính** trong báo cáo.
+
 ---
 
 ## 1. Phạm vi và phương pháp
@@ -27,17 +29,21 @@
 
 | # | Thành viên | Vai trò WBS | Commit non-merge | PR đã merge (merger) | Khoảng thời gian commit | Phạm vi chính (theo lịch sử Git) | Bằng chứng test/report tiêu biểu | Ghi chú |
 |---:|---|---|---:|---:|---|---|---|---|
-| 1 | **Nguyen Tuan Anh** | Dev 1 — Backend Lead / Auth & Security | 71 | 23 | 2026-11-05 → 2026-11-28 | Auth/RBAC/CSRF, order state machine, audit log, admin order API, hardening, CI seed/phone verify, config review, NFR/security reports | `test/auth.*`, `test/security-headers.test.js`, `test/config-review.test.js`, `docs/reports/PHASE4_DEV1_*`, PR #99–#115,#117,#123,#124 | Có 1 commit dưới alias `nguyen-tuan-anh`; đã gộp. |
-| 2 | **Ng Tr Quang Minh** | Dev 2 — API & Data / Catalog & Orders | 47 | 14 | 2026-11-10 → 2026-11-28 | DB schema/index/seed, category/product/cart API, filter/pagination/query optimization, concurrency stock, category cache, dashboard | `test/product.*`, `test/cart.*`, `test/category.*`, `test/query.*`, `test/concurrency*`, `docs/reports/T7-2-*`, PR #2,#10,#13,#17,#18,#43–47,#57,#74,#76,#83,#85,#87–92,#116,#121,#122 | Có alias GitHub noreply + gmail; đã gộp. |
-| 3 | **Tran Anh Thu** | Dev 3 — Frontend Interaction & Integration | 41 | 9 | 2026-11-16 → 2026-11-30 | UI home/catalog/cart/checkout/account/admin redesign, address autocomplete, phone verification UI flow, order flow/sales stats, admin shell/accounts drafts | `test/profile.view.test.js`, `test/checkout.*` (liên quan), PR #11,#12,#20,#31–34,#42,#48–54,#56,#71,#73,#81,#86,#93,#95,#108,#118,#128 | Đóng góp nhiều view/JS; test UI chủ yếu qua integration/E2E liên quan. |
-| 4 | **Tran Gia Bao** | Dev 4 — Frontend Views & QA / Test Lead | 36 | 18 | 2026-11-16 → 2026-11-30 | Test infra/smoke/auth/view tests, docs index/NFR/survey, cart/checkout/order/admin views, E2E & security & coverage, final report, demo T8-4-2 | `test/*view*.test.js`, `test/integration/security.integration.test.js`, `test/integration/customer-order-e2e.integration.test.js`, `npm run test:coverage`, PR #3–5,#9,#58–70,#72,#75,#79,#82,#84,#94,#96–98,#119,#120,#126,#127,#129 | Là người merge nhiều PR (bao gồm PR của người khác) theo lịch sử Git. |
+| 1 | **Nguyen Tuan Anh** | Dev 1 — Backend Lead / Auth & Security | 67 | 40 | 2026-11-05 → 2026-11-28 | Auth/RBAC/CSRF, order state machine, audit log, admin order API, hardening, CI seed/phone verify, config review, NFR/security reports | `test/auth.rate-limit.test.js`, `test/security-headers.test.js`, `test/config-review.test.js` (đồng tác giả `test/auth.register/login/csrf`), `docs/reports/PHASE4_DEV1_*`, PR #99–#115,#117,#123,#124 | Có 1 commit dưới alias `nguyen-tuan-anh`; đã gộp. |
+| 2 | **Ng Tr Quang Minh** | Dev 2 — API & Data / Catalog & Orders | 47 | 24 | 2026-11-10 → 2026-11-28 | DB schema/index/seed, category/product/cart API, filter/pagination/query optimization, concurrency stock, category cache, dashboard | `test/product.*`, `test/cart.*`, `test/category.*`, `test/query.*`, `test/concurrency*`, `docs/reports/T7-2-*`, PR #2,#10,#13,#17,#18,#43–47,#57,#74,#76,#83,#85,#87–92,#116,#121,#122 | Có alias GitHub noreply + gmail; đã gộp. |
+| 3 | **Tran Anh Thu** | Dev 3 — Frontend Interaction & Integration | 36 | 24 | 2026-11-16 → 2026-11-30 | UI home/catalog/cart/checkout/account/admin redesign, address autocomplete, phone verification UI flow, order flow/sales stats, admin shell/accounts drafts | `test/admin.view.test.js` (đồng tác giả), `test/checkout.*` (liên quan), PR #11,#12,#20,#31–34,#42,#48–54,#56,#71,#73,#81,#86,#93,#95,#108,#118,#128 | Đóng góp nhiều view/JS; test UI chủ yếu qua integration/E2E liên quan. |
+| 4 | **Tran Gia Bao** | Dev 4 — Frontend Views & QA / Test Lead | 35 | 31 | 2026-11-16 → 2026-11-30 | Test infra/smoke/auth/view tests, docs index/NFR/survey, cart/checkout/order/admin views, E2E & security & coverage, final report, demo T8-4-2 | `test/profile.view.test.js`, `test/admin.view.test.js` (đồng tác giả), `test/auth.register/login/csrf` (đồng tác giả), `test/integration/security.integration.test.js`, `test/integration/customer-order-e2e.integration.test.js`, `npm run test:coverage`, PR #3–5,#9,#58–70,#72,#75,#79,#82,#84,#94,#96–98,#119,#120,#126,#127,#129 | Là người merge nhiều PR (bao gồm PR của người khác) theo lịch sử Git. |
 | 5 | **Dev1 Agent (tooling)** | Công cụ hỗ trợ | 1 | 0 | 2026-11-18 | Commit tooling/local support | Không có test riêng | Không phải thành viên nhóm WBS; ghi riêng để không làm sai tổng. |
 
-**Tổng commit non-merge (5 danh tính trên):** 196. **Tổng PR merge có số:** 64.
+**Tổng commit non-merge (5 danh tính trên):** 186. **Tổng PR merge có số:** 119.
+
+*Đối chiếu lại 2026-12-06 tại `8dc27f9`: 119 dòng PR khớp số/ngày/nhánh. Bốn cột commit và bốn cột PR đã sửa theo `git log` (trước đó ghi 71/47/41/36/1 và 23/14/9/18). Hiện `git log --all` có thêm PR #130–#152 sau mốc `8dc27f9`; các PR đó nằm ngoài phạm vi snapshot này.*
+
+**Vì sao có 119 PR nhưng nhắc tới 95 dòng:** bảng ở mục 3 có **119 dòng**, đúng bằng 119 PR merge tại `8dc27f9` (không thiếu, không thừa). Con số **95** chỉ là số dòng có tên merger khác nhau giữa bảng (tên thật) và `git log` (handle) do chuẩn hóa alias; **không phải số dòng của bảng** và không phải PR bị thiếu. Handle tương ứng: `trangiabao5606-cyber` = Tran Gia Bao, `Anhthw` = Tran Anh Thu, `nguyen-tuan-anh` = Nguyen Tuan Anh. Ngày merge và nhánh nguồn của cả 119 dòng đều khớp log.
 
 ## 3. Bảng PR đã merge (truy vết)
 
-| PR | Ngày merge | Merger (Git) | Nhánh nguồn | Chủ đề chính |
+| PR | Ngày merge | Merger (đã chuẩn hóa) | Nhánh nguồn | Chủ đề chính |
 |---:|---|---|---|---|
 | #129 | 2026-11-30 | Tran Gia Bao | `docs/t8-4-2-demo` | Slide/kịch bản demo T8-4-2 |
 | #128 | 2026-11-30 | Tran Anh Thu | `feature/admin-shell-accounts-drafts` | Admin shell/accounts/drafts |
@@ -165,11 +171,13 @@
 
 | Thành viên | Test/command liên quan | Bằng chứng |
 |---|---|---|
-| Nguyen Tuan Anh | Auth/RBAC/CSRF/security headers/config review, integration hardening | `test/auth.*.test.js`, `test/security-headers.test.js`, `test/config-review.test.js`, `test/integration/change-password.integration.test.js`, `test/integration/forgot-password.integration.test.js` |
-| Ng Tr Quang Minh | Catalog/cart/product/query/concurrency/cache | `test/category.*.test.js`, `test/product.*.test.js`, `test/cart.*.test.js`, `test/query.*.test.js`, `test/integration/concurrency.stock.integration.test.js`, `scripts/query-optimization-evidence.js`, `scripts/category-cache-evidence.js` |
-| Tran Anh Thu | UI flow, profile, phone/order flow, admin pages interaction | `src/views/**`, `src/public/js/**`, `test/profile.view.test.js`, `test/admin.view.test.js`, các integration checkout/order liên quan |
-| Tran Gia Bao | QA/test lead, smoke/security/E2E/coverage, view tests | `test/*view*.test.js`, `test/integration/security.integration.test.js`, `test/integration/customer-order-e2e.integration.test.js`, `scripts/coverage-evidence.js`, `docs/reports/artifacts/T7-4-3/` |
+| Nguyen Tuan Anh | Auth/RBAC/CSRF/security headers/config review, integration hardening | `test/auth.rate-limit.test.js`, `test/security-headers.test.js`, `test/config-review.test.js`, `test/integration/forgot-password.integration.test.js`; đồng tác giả `test/auth.register/login/csrf`, `test/integration/change-password.integration.test.js` |
+| Ng Tr Quang Minh | Catalog/cart/product/query/concurrency/cache | `test/category.*.test.js`, `test/product.*.test.js`, `test/cart.*.test.js` (đồng tác giả `cart.model`), `test/query.*.test.js`, `test/integration/concurrency.stock.integration.test.js`, `scripts/query-optimization-evidence.js`, `scripts/category-cache-evidence.js` |
+| Tran Anh Thu | UI flow, phone/order flow, admin pages interaction | `src/views/**`, `src/public/js/**`, `test/admin.view.test.js` (đồng tác giả), các integration checkout/order liên quan |
+| Tran Gia Bao | QA/test lead, smoke/security/E2E/coverage, view tests | `test/profile.view.test.js`, `test/admin.view.test.js` (đồng tác giả), `test/auth.register/login/csrf` (đồng tác giả), `test/integration/security.integration.test.js`, `test/integration/customer-order-e2e.integration.test.js`, `scripts/coverage-evidence.js`, `docs/reports/artifacts/T7-4-3/` |
 | Dev1 Agent (tooling) | Hỗ trợ tooling | Commit `fc74c6e` (2026-11-18) |
+
+*Tác giả test lấy từ `git log 8dc27f9 --format=%an -- <file>`; file có nhiều tác giả ghi "đồng tác giả". `test/profile.view.test.js` do Tran Gia Bao; `test/admin.view.test.js` có Anhthw/Tran Anh Thu, Ng Tr Quang Minh, Tran Gia Bao.*
 
 ## 5. Đối chiếu DoD T8-4-3
 
@@ -177,7 +185,7 @@
 |---|---|---|
 | Bảng đóng góp cuối cùng | Mục 2, 3, 4 của báo cáo này | Đạt |
 | Có commit, PR, test | Cột commit non-merge, PR merge, bằng chứng test/report | Đạt |
-| Khớp lịch sử Git | Trích từ `git log --all` trên `main @ 8dc27f9`; có nêu phương pháp và hạn chế | Đạt (theo Git history) |
+| Khớp lịch sử Git | Đối chiếu lại 2026-12-06 tại `8dc27f9`: 119 PR khớp số/ngày/nhánh; đã sửa 4 số commit và 4 số PR merger; tên test đã đối chiếu tác giả. Danh tính Git được chuẩn hóa alias (bảng ghi tên thật, log ghi handle) | Đạt (theo Git history) |
 | Không sửa code/workbook | Chỉ thêm báo cáo và cập nhật docs index | Đạt |
 | Review chéo | Dev 3 chưa xác nhận | Chờ |
 

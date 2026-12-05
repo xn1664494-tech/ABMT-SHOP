@@ -1,0 +1,30 @@
+
+> fashion-shop@1.0.0 test:security
+> node --test --test-concurrency=1 test/integration/security.integration.test.js
+
+[ERROR 404] PUT /api/profile/addresses/6b14588f42af605f5c56abea - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+[ERROR 404] DELETE /api/profile/addresses/6b14588f42af605f5c56abea - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+Γ£ö T7-4-2 IDOR: cap/xoa dia chi cua user khac bi chan 404 va khong doi DB (325.9238ms)
+[ERROR 404] POST /api/orders - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+Γ£ö T7-4-2 IDOR: dat hang bang addressId cua user khac bi chan 404 (136.6582ms)
+Γ£ö T7-4-2 XSS dia chi: payload duoc escape khi render /account (205.1285ms)
+[ERROR 404] POST /api/reviews - Route not found: /api/reviews
+[ERROR 404] PUT /api/reviews/6b14589042af605f5c56abfd - Route not found: /api/reviews/6b14589042af605f5c56abfd
+[ERROR 404] DELETE /api/reviews/6b14589042af605f5c56abfd - Route not found: /api/reviews/6b14589042af605f5c56abfd
+Γ£ö T7-4-2 XSS danh gia: khong co route ghi/chi payload eval duoc (165.6955ms)
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - Origin khong duoc phep
+Γ£ö T7-4-2 CSRF: thieu/sai token va Origin khong duoc phep deu bi chan 403 (172.4035ms)
+[ERROR 401] GET /api/admin/access-check - Chua dang nhap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+Γ£ö T7-4-2 RBAC: guest/customer/token tu khai admin bi chan, admin duoc phep (175.3525ms)
+Γä╣ tests 6
+Γä╣ suites 0
+Γä╣ pass 6
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 3360.4697

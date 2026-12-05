@@ -1,0 +1,288 @@
+﻿
+> fashion-shop@1.0.0 test:integration
+> node --require ./scripts/dns-fix.js --test --test-concurrency=1 test/integration/mongodb.integration.test.js test/integration/rate-limit.integration.test.js test/integration/catalog.integration.test.js test/integration/checkout.integration.test.js test/integration/checkout.stock.integration.test.js test/integration/concurrency.stock.integration.test.js test/integration/create-order.integration.test.js test/integration/checkout.order.integration.test.js test/integration/dashboard.integration.test.js test/integration/change-password.integration.test.js test/integration/forgot-password.integration.test.js test/integration/customer-order-e2e.integration.test.js test/integration/security.integration.test.js
+
+Γ£ö IT-CATEGORY: tao cay danh muc that va doc lai tu MongoDB (143.9377ms)
+Γ£ö IT-PRODUCT: tao san pham co bien the that va doc lai (15.293ms)
+Γ£ö IT-SKU-UNIQUE: SKU trung toan cuc bi tu choi (8.6679ms)
+[ERROR 401] PATCH /api/profile/me/password - Chua dang nhap
+Γ£ö V2-1: doi mat khau khi chua dang nhap tra 401 (199.6398ms)
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+Γ£ö V2-2: doi mat khau thieu CSRF token tra 403 (151.0998ms)
+[ERROR 403] PATCH /api/profile/me/password - CSRF token khong hop le
+Γ£ö V2-3: doi mat khau voi CSRF token sai tra 403 (131.9426ms)
+[ERROR 401] PATCH /api/profile/me/password - Mat khau hien tai khong chinh xac
+Γ£ö V2-4: mat khau hien tai sai tra 401 va khong doi DB (236.3024ms)
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+Γ£ö V2-5: mat khau moi yeu tra 400 va khong doi DB (201.8406ms)
+[ERROR 400] PATCH /api/profile/me/password - Du lieu dau vao khong hop le
+Γ£ö V2-6: mat khau moi trung mat khau hien tai tra 400 (133.0625ms)
+Γ£ö V2-7: doi mat khau thanh cong tra 200 va xoa auth cookies (285.6916ms)
+Γ£ö V2-8: mat khau moi duoc hash bcrypt va tokenVersion tang 1 (359.7544ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö V2-9: dang nhap bang mat khau cu that bai, mat khau moi thanh cong (380.5039ms)
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+Γ£ö V2-10: access token cu bi tu choi sau khi doi mat khau (247.0613ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö V2-11: refresh token cu bi tu choi sau khi doi mat khau (347.4238ms)
+Γ£ö V2-12: doi mat khau cua user nay khong anh huong user khac (424.6418ms)
+Γ£ö IT-ORDER: tao don that, snapshot va tu tinh tien (162.1755ms)
+Γ£ö IT-ORDER-SHIPPING: don duoi 500.000 duoc tinh ship 30.000 (11.7541ms)
+Γ£ö IT-CART-GUEST: TTL index va unique sessionId (14.5986ms)
+Γ£ö IT-CART-USER: moi user chi co mot gio hang (12.7601ms)
+Γ£ö IT-REVIEW: unique (user, product) va index hien thi (8.3555ms)
+[notification] low stock hook failed notificationService is not defined
+[notification] low stock hook failed notificationService is not defined
+Γ£ö T6-4-3: POST /api/orders snapshot gia tu DB, bo qua gia va qty tu client (211.9508ms)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 400] POST /api/orders/6b144ef6cd684ec76c4a7f19/cancel - Vui l├▓ng nhß║¡p chi tiß║┐t l├╜ do kh├íc
+Γ£û T6-4-3: hß╗ºy ─æ╞ín ho├án kho ─æ├║ng 1 lß║ºn, ghi stockRestoredAt v├á lß╗ïch sß╗¡ (45.1217ms)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 403] GET /api/orders/6b144ef6cd684ec76c4a7f24 - Kh├┤ng c├│ quyß╗ün xem ─æ╞ín h├áng n├áy
+[ERROR 403] POST /api/orders/6b144ef6cd684ec76c4a7f24/cancel - Kh├┤ng c├│ quyß╗ün hß╗ºy ─æ╞ín h├áng n├áy
+(node:1908) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[ERROR 400] GET /api/orders/not-an-object-id - Id ─æ╞ín h├áng kh├┤ng hß╗úp lß╗ç
+[ERROR 404] GET /api/orders/6b144ef6cd684ec76c4a7f28 - ─É╞ín h├áng kh├┤ng tß╗ôn tß║íi
+Γ£ö T6-4-3: IDOR ─æ╞ín ng╞░ß╗¥i kh├íc bß╗ï chß║╖n, admin vß║½n xem/hß╗ºy ─æ╞░ß╗úc (152.8783ms)
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-814-M-DEN
+[notification] low stock hook failed notificationService is not defined
+Γ£ö IT-CHECKOUT-STOCK: 2 request cung variant ton 1 chi 1 thanh cong (162.1934ms)
+[ERROR 409] POST /api/orders - SKU SP-AO-967-S-XANH (S/XANH) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+Γ£ö IT-CHECKOUT-STOCK: vuot kho dung SKU khong lam doi SKU khac (23.3979ms)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 500] POST /api/orders - forced order failure
+Error: forced order failure
+    at Order.create (D:\ABMT\test\integration\checkout.stock.integration.test.js:235:11)
+    at createOrder (D:\ABMT\src\services\CheckoutService.js:23:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async D:\ABMT\src\routes\order.route.js:290:19
+Γ£ö IT-CHECKOUT-STOCK: loi tao don thi hoan kho va giu nguyen gio (25.081ms)
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-732-M-DEN
+[notification] low stock hook failed notificationService is not defined
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 409] POST /api/orders - SKU SP-AO-481-M-DEN (M/DEN) chß╗ë c├▓n 0 (bß║ín ─æß║╖t 1)
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-900-M-DEN
+[notification] low stock hook failed notificationService is not defined
+Γ£ö IT-T7-2-1: nhieu user tranh 1 san pham, chi 1 don thanh cong (727.0737ms)
+Γä╣ round=1 N=10 201=1 409=9 avgMs=92 maxMs=104
+Γä╣ round=1 sample#0 status=201 ms=104
+Γä╣ round=1 sample#1 status=409 ms=89
+Γä╣ round=1 sample#2 status=409 ms=89
+Γä╣ round=1 sample#3 status=409 ms=89
+Γä╣ round=1 sample#4 status=409 ms=90
+Γä╣ round=2 N=10 201=1 409=9 avgMs=220 maxMs=226
+Γä╣ round=2 sample#0 status=409 ms=217
+Γä╣ round=2 sample#1 status=409 ms=218
+Γä╣ round=2 sample#2 status=409 ms=219
+Γä╣ round=2 sample#3 status=409 ms=220
+Γä╣ round=2 sample#4 status=409 ms=220
+Γä╣ round=3 N=10 201=1 409=9 avgMs=192 maxMs=210
+Γä╣ round=3 sample#0 status=201 ms=210
+Γä╣ round=3 sample#1 status=409 ms=190
+Γä╣ round=3 sample#2 status=409 ms=189
+Γä╣ round=3 sample#3 status=409 ms=188
+Γä╣ round=3 sample#4 status=409 ms=188
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-860-M-DEN
+[notification] low stock hook failed notificationService is not defined
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-589-M-DEN
+[notification] low stock hook failed notificationService is not defined
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[ERROR 409] POST /api/orders - Kh├┤ng ─æß╗º tß╗ôn kho cho SKU SP-AO-420-M-DEN
+[notification] low stock hook failed notificationService is not defined
+Γ£ö IT-T7-2-1: cung user, nhieu request dong thoi, chi 1 don thanh cong (393.7232ms)
+Γä╣ single round=1 N=10 statuses=201,409,409,409,409,409,409,409,409,409 avgMs=138 maxMs=152
+Γä╣ single round=2 N=10 statuses=201,409,409,409,409,409,409,409,409,409 avgMs=135 maxMs=144
+Γä╣ single round=3 N=10 statuses=201,409,409,409,409,409,409,409,409,409 avgMs=36 maxMs=41
+[notification] low stock hook failed notificationService is not defined
+Γ£ö IT-T6-2-1: order snapshot ten/anh/gia, xoa toan bo gio (213.2202ms)
+[notification] low stock hook failed notificationService is not defined
+Γ£ö IT-T6-2-1: dat mot item thi chi pull dong do khoi gio (33.6049ms)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 400] POST /api/orders/6b144efe8254e6ae7f2f7be3/cancel - Vui l├▓ng nhß║¡p chi tiß║┐t l├╜ do kh├íc
+Γ£û IT-T6-2-1: owner huy pending - hoan kho mot lan, huy lai 409 (31.4334ms)
+[notification] low stock hook failed notificationService is not defined
+[ERROR 403] POST /api/orders/6b144efe8254e6ae7f2f7bec/cancel - Vai tr├▓ customer kh├┤ng ─æ╞░ß╗úc chuyß╗ân ─æ╞ín tß╗½ confirmed sang cancelled
+(node:6720) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Γ£ö IT-T6-2-1: admin huy confirmed cua user khac, customer bi 403 (52.8943ms)
+[notification] low stock hook failed notificationService is not defined
+(node:10848) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Γ£ö T7-4-1 E2E: dang ky khach -> loc/mua -> admin xac nhan -> kiem tra ton kho va trang thai (555.8692ms)
+Γ£ö IT-T6-2-2: GET /api/admin/dashboard tra 3 chart JSON cho admin (120.1753ms)
+Γ£ö IT-T6-2-2: top-categories chi dem don delivered va sap xep theo doanh thu (8.1206ms)
+Γ£ö IT-T6-2-2: low-stock tra bien the stock = 0, bo qua bien the con nhieu (7.7645ms)
+[ERROR 403] GET /api/admin/dashboard?from=2026-11-23&to=2026-11-26 - Khong co quyen truy cap
+Γ£ö IT-T6-2-2: customer khong duoc goi dashboard (6.9101ms)
+[ERROR 401] GET /api/admin/dashboard?from=2026-11-23&to=2026-11-26 - Chua dang nhap
+Γ£ö IT-T6-2-2: thieu token tra 401 (3.5072ms)
+[ERROR 400] POST /api/auth/forgot-password - Du lieu dau vao khong hop le
+Γ£ö FP-1: email sai dinh dang tra 400 (78.8897ms)
+[ERROR 400] POST /api/auth/forgot-password - Du lieu dau vao khong hop le
+Γ£ö FP-2: field ngoai scope bi tu choi (4.4845ms)
+Γ£ö FP-3: email khong ton tai van tra 202 va message chung (7.1798ms)
+[forgot-password] reset token issued
+Γ£ö FP-4: production khong tra token (81.0696ms)
+[forgot-password] reset token issued
+Γ£ö FP-5: email ton tai tra token va luu hash, khong luu token tho (67.8965ms)
+[forgot-password] reset token issued
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+Γ£ö FP-6: yeu cau moi ghi de token cu (130.6294ms)
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+Γ£ö FP-7: token sai dinh dang tra 400 (2.7368ms)
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+Γ£ö FP-8: token hex nhung sai tra 400 (65.9422ms)
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Du lieu dau vao khong hop le
+Γ£ö FP-9: mat khau moi yeu tra 400 (78.3976ms)
+[forgot-password] reset token issued
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+Γ£ö FP-10: token het han tra 400 (127.8807ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 400] POST /api/auth/reset-password - Token dat lai mat khau khong hop le hoac da het han
+Γ£ö FP-11: dat lai thanh cong, hash bcrypt va token dung mot lan (255.8188ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö FP-12: mat khau cu fail, mat khau moi login duoc (266.7877ms)
+[forgot-password] reset token issued
+[reset-password] password changed
+[ERROR 401] GET /api/auth/me - Phien dang nhap da bi thu hoi
+Γ£ö FP-13: reset thu hoi access token cu (tokenVersion) (196.6868ms)
+Γ£ö IT-REGISTER: tao user that trong MongoDB va hash password (205.3179ms)
+[ERROR 409] POST /api/auth/register - Email da duoc su dung
+Γ£ö IT-UNIQUE: email trung tra 409 va khong tao them ban ghi (70.0635ms)
+Γ£ö IT-SCHEMA: phone va addresses duoc luu va doc lai tu MongoDB (56.9602ms)
+Γ£ö IT-LOGIN: dang nhap that va access token xac thuc /auth/me (141.479ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö IT-REFRESH: xoay vong refresh token va chan replay (193.1344ms)
+[ERROR 403] POST /api/auth/refresh - CSRF token khong hop le
+Γ£ö IT-CSRF: refresh thieu CSRF token tra 403 (121.9113ms)
+[ERROR 401] POST /api/auth/refresh - Refresh token da bi thu hoi
+Γ£ö IT-LOGOUT: logout thu hoi refresh token trong DB (145.3674ms)
+[ERROR 403] GET /api/profile/6b144f08dc4e5350b847eaf0 - Khong co quyen truy cap tai nguyen nay
+Γ£ö IT-RBAC-IDOR: customer khong xem duoc profile admin (187.9702ms)
+(node:27556) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Γ£ö IT-PROFILE: GET/PATCH profile cap nhat that trong MongoDB (162.0984ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö IT-SOFT-DELETE: user da xoa mem khong the dang nhap (66.222ms)
+Γ£ö IT-COOKIE: refresh token cookie khong lo trong body (157.4116ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+Γ£ö IT-RATE-LIMIT: vuot nguong login tra 429 (54.6121ms)
+[ERROR 404] PUT /api/profile/addresses/6b144f0e8240f2e53b4505a5 - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+[ERROR 404] DELETE /api/profile/addresses/6b144f0e8240f2e53b4505a5 - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+Γ£ö T7-4-2 IDOR: cap/xoa dia chi cua user khac bi chan 404 va khong doi DB (319.0329ms)
+[ERROR 404] POST /api/orders - ─Éß╗ïa chß╗ë kh├┤ng tß╗ôn tß║íi
+Γ£ö T7-4-2 IDOR: dat hang bang addressId cua user khac bi chan 404 (126.4069ms)
+Γ£ö T7-4-2 XSS dia chi: payload duoc escape khi render /account (157.3651ms)
+[ERROR 404] POST /api/reviews - Route not found: /api/reviews
+[ERROR 404] PUT /api/reviews/6b144f0f8240f2e53b4505b8 - Route not found: /api/reviews/6b144f0f8240f2e53b4505b8
+[ERROR 404] DELETE /api/reviews/6b144f0f8240f2e53b4505b8 - Route not found: /api/reviews/6b144f0f8240f2e53b4505b8
+Γ£ö T7-4-2 XSS danh gia: khong co route ghi/chi payload eval duoc (152.064ms)
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - CSRF token khong hop le
+[ERROR 403] POST /api/profile/addresses - Origin khong duoc phep
+Γ£ö T7-4-2 CSRF: thieu/sai token va Origin khong duoc phep deu bi chan 403 (158.5822ms)
+[ERROR 401] GET /api/admin/access-check - Chua dang nhap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+[ERROR 403] GET /api/admin/access-check - Khong co quyen truy cap
+Γ£ö T7-4-2 RBAC: guest/customer/token tu khai admin bi chan, admin duoc phep (189.6754ms)
+Γä╣ tests 69
+Γä╣ suites 0
+Γä╣ pass 67
+Γä╣ fail 2
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 35518.2427
+
+Γ£û failing tests:
+
+test at test\integration\checkout.order.integration.test.js:256:1
+Γ£û T6-4-3: hß╗ºy ─æ╞ín ho├án kho ─æ├║ng 1 lß║ºn, ghi stockRestoredAt v├á lß╗ïch sß╗¡ (45.1217ms)
+  AssertionError [ERR_ASSERTION]: {"success":false,"error":"Vui l├▓ng nhß║¡p chi tiß║┐t l├╜ do kh├íc","code":"ORDER_CANCEL_REASON_INVALID"}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (D:\ABMT\test\integration\checkout.order.integration.test.js:272:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\integration\create-order.integration.test.js:263:1
+Γ£û IT-T6-2-1: owner huy pending - hoan kho mot lan, huy lai 409 (31.4334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (D:\ABMT\test\integration\create-order.integration.test.js:279:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -99,8 +99,8 @@ Lưu ý docx có thông báo nội bộ: *"Mục lục là trường tự độn
 
 | Kiểm tra | Kết quả hiện tại | Hành động khi thay đổi |
 |---|---|---|
-| 4 phân hệ use case có route tương ứng | Auth/Catalog/Quản trị SP có (`src/routes/`); Giỏ hàng & Đơn hàng chỉ có Cart route chạy chưa ổn, Order API chưa có | Cập nhật use case + `T1-4-1_REQUIREMENTS_SURVEY.md` khi order/cart vào code |
-| Trạng thái đơn khớp enum | Code có 6 trạng thái (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `cancelled`); sơ đồ hiện chưa có `completed` (`Order.js:4-20`) | Cập nhật cả `.svg`/`.png` để gồm `delivered → completed` |
+| 4 phân hệ use case có route tương ứng | Auth/Catalog/Quản trị SP có (`src/routes/`); Giỏ hàng & Đơn hàng đã có route: `GET /cart`, `GET /checkout`, `POST /api/orders`, `GET /api/orders`, `/api/orders/:code/*`; quản trị có `/api/admin/*` và `/admin/*` | Giữ đồng bộ khi thêm/bớt route |
+| Trạng thái đơn khớp enum | Code có **8 trạng thái** (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `return_requested`, `returned`, `cancelled`) trong `Order.js:4-13`; luồng hợp lệ + quyền tác nhân ở `Order.js:15-26` và `orderStatusService.js:15-33` | Sơ đồ `.svg`/`.png` cần vẽ lại đủ 8 trạng thái và nhánh hoàn trả |
 | Số liệu báo cáo khớp workbook | 96 task / 548 giờ / 47 phụ thuộc / 8 mốc / 10 rủi ro / 8 quyết định / 8 test case / 6 DoD | Đối chiếu lại sheet `01_Tổng quan`, `06_Phụ thuộc`, `07_Rủi ro`, `08_Điểm cần chốt`, `09_Kiểm thử & DoD` |
 | Link minh chứng trong docx | Các bảng/hình còn thiếu ảnh chụp kết quả thật (docx §5.8 đã nêu) | Bổ sung ảnh/log khi có kết quả chạy thật, giữ nguyên cách diễn đạt "đề xuất" nếu chưa kiểm chứng |
 

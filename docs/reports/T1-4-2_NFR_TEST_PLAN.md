@@ -41,12 +41,12 @@ Trạng thái được đánh giá theo code hiện tại (xem [`T1-4-1_REQUIREM
 |---|---|---|---|---|
 | TC01 | Đăng ký / đăng nhập | `npm test` → `test/auth.register.test.js`, `test/auth.login.test.js`; `npm run test:integration` | **PASS** | Đã có test trùng email 409, sai mật khẩu, cookie HttpOnly |
 | TC02 | Danh sách / chi tiết sản phẩm | `npm run test:api`, `npm run test:postman` | **PASS** | 4 collection Postman gồm Product + ProductFilter |
-| TC03 | Giỏ hàng (thêm/sửa/xóa, refresh) | Chưa có runner ổn định | **BLOCKED** | Không có session middleware; `_id:false` vs `$pull _id`; client `PATCH` vs server `PUT` |
-| TC04 | Đặt hàng / thanh toán | Chưa có runner | **BLOCKED** | `POST /api/orders` chưa đăng ký; Order service absent |
-| TC05 | Quản trị sản phẩm / đơn | `npm test` (`test/category.api`, `test/product.api`), Postman admin | **PARTIAL** | Vế sản phẩm PASS; vế đơn BLOCKED (chưa có API) |
-| TC06 | Tìm kiếm / lọc / đánh giá | `node --test test/product.filter.test.js`, `npm run test:postman` | **PARTIAL** | Lọc PASS; đánh giá BLOCKED (chỉ có `Review.js`) |
+| TC03 | Giỏ hàng (thêm/sửa/xóa, refresh) | `npm test` → `test/cart.api.test.js`, `test/cart.merge.test.js`, `test/cart.view.test.js` | **PASS** | Log `artifacts/WS3-2026-12-06/npm-test.txt`: `T5-4-1: xoa dong gio hang bang item _id`, `T5-4-3: gop gio khi dang nhap...`, `T5-2-3: guest cart tu chuyen thanh user cart qua GET /api/cart` đều pass; giỏ guest dùng cookie `cartId` + DB |
+| TC04 | Đặt hàng / thanh toán | `npm test` → `test/checkout.stock.test.js`, `test/checkout.view.test.js`; `npm run test:integration` → `test/integration/{checkout,create-order,customer-order-e2e}*.test.js` | **PASS** | Log: `checkout: thành công thì trừ kho, tạo đơn và xóa giỏ` (WS3 unit), `IT-CHECKOUT-STOCK: 2 request cung variant ton 1 chi 1 thanh cong`, `IT-T6-2-1: owner huy pending...`, `IT-ORDER: tao don that...` (WS0 integration 69/69) |
+| TC05 | Quản trị sản phẩm / đơn | `npm test` → `test/product.api.test.js`, `test/category.api.test.js`, `test/admin.order-status.test.js` | **PARTIAL** | Các test đã trích trước đó (`T5-1-3` quản lý người dùng, `IT-T6-2-2` dashboard) **không đúng loại kiểm thử TC05**. Có test liên quan (product/category API, admin order status) nhưng chưa đủ một luồng quản trị sản phẩm/đơn end-to-end |
+| TC06 | Tìm kiếm / lọc / đánh giá | `node --test test/product.filter.test.js`, `npm run test:postman` | **PARTIAL (đánh giá BLOCKED)** | Lọc PASS; đánh giá BLOCKED (chỉ có `Review.js`, chưa có endpoint ghi/duyệt) |
 | TC07 | Phân quyền | `npm test` → `test/auth.rbac.test.js`, `test/auth.admin-route.test.js` | **PASS** | Có route thật `/api/admin/access-check` + IDOR profile |
-| TC08 | Responsive & bảo mật cơ bản | Kiểm tra thủ công EJS + `test/auth.csrf.test.js`, `test/auth.rate-limit.test.js` | **PARTIAL** | View tồn tại nhưng nhiều trang chưa có route; chưa có browser E2E |
+| TC08 | Responsive & bảo mật cơ bản | `npm test` → `test/auth.view.test.js`, `test/home.view.test.js`, `test/catalog.view.test.js`, `test/auth.csrf.test.js`, `test/auth.rate-limit.test.js` | **PARTIAL** | Đã có route cho các trang chính; chưa có browser E2E |
 
 Ma trận kịch bản bảo mật tối thiểu (docx Bảng 18): RBAC/IDOR, XSS, CSRF, rate limit, mass assignment. Hiện phủ được RBAC/IDOR/CSRF/rate limit/mass assignment ở mức API; **XSS đã có 8 test tự động trong `test/nav-sanitize.test.js`** (T7-1-2, [report](PHASE4_DEV1_T7_1_2_SANITIZE_REPORT.md)) — payload XSS trong tên danh mục / tiêu đề cột / tên link, scheme href nguy hiểm, quét raw `<%- %>` và kiểm tra `renderMega`. Đã chạy trong PR #112 (CI xanh); phạm vi là output encoding của mega menu, **không phải browser E2E**. Các kịch bản chưa có test tự động vẫn giữ trạng thái chưa thực hiện.
 
@@ -91,7 +91,7 @@ Bổ sung theo docx §5.2 (khi làm T7): số lượng = 0, mã giảm giá hế
 - Trust proxy phải cấu hình đúng hạ tầng; không bật mặc định (`README.md:218`).
 - CSRF/Origin phụ thuộc `APP_ORIGIN`, cần kiểm tra lại khi đổi domain/deploy (`README.md:219`).
 - Chưa đo Lighthouse, chưa có ảnh chụp/log thực tế cho docx §5.8.
-- Chưa có coverage tool và browser E2E; TC03/TC04/TC05(vế đơn)/TC06(vế đánh giá) bị block bởi backend chưa tồn tại.
+- Chưa có browser E2E; coverage đã có ở T7-4-3 (`npm run test:coverage`). TC06 (vế đánh giá) vẫn bị block vì chỉ có model `Review.js`.
 
 ---
 

@@ -1,0 +1,53 @@
+Γ£ö T5-1-1: login co guest cart gop theo SKU, clamp theo stock va clear cookie cartId (757.8317ms)
+Γ£ö T5-1-1: guest cart duoc chuyen thanh user cart neu user chua co gio (559.646ms)
+Γ£ö T5-1-1: login khong co guest cart van 200 va khong doi user cart (464.5211ms)
+Γ£ö T5-1-1: login khong co guest cart va chua co user cart khong tao giß╗Å moi (420.5251ms)
+Γ£ö T5-1-1: merge loi van tra 200, co user, khong lo token va khong bao merge thanh cong (520.3596ms)
+Γ£ö T5-1-1: login lai sau khi cookie cartId bi clear khong cong qty lan 2 (908.7102ms)
+Γ£ö T5-1-1: login bo qua variant khong hop le/inactive/deleted (506.4854ms)
+Γ£ö T5-1-1: GET /api/cart sau login doc dung customer cart da merge (500.5869ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: login thanh cong tra 200, dat cookie HttpOnly va khong lo token trong body (10857.5481ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: cookie co Secure=true o production (10500.5565ms)
+[auth/login] cart merge skipped: Operation `carts.findOne()` buffering timed out after 10000ms
+Γ£ö T3-1-2: response body khong chua bat ky token bao mat nao (10502.316ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö T3-1-2: sai email tra 401 voi thong bao chung (29.1063ms)
+[ERROR 401] POST /api/auth/login - Email hoac mat khau khong chinh xac
+Γ£ö T3-1-2: sai password tra 401 voi cung thong bao (474.3434ms)
+[ERROR 400] POST /api/auth/login - Du lieu dau vao khong hop le
+Γ£ö T3-1-2: thieu du lieu tra 400 (44.6998ms)
+[ERROR 403] POST /api/auth/login - Tai khoan da bi khoa
+Γ£ö T3-1-2: tai khoan bi khoa tra 403 (517.0956ms)
+Γ£ö T3-1-2: token het han bi tu choi (5.306ms)
+Γ£ö T3-1-2: token bi chinh sua bi tu choi (3.055ms)
+[ERROR 500] POST /api/auth/login - Thieu JWT_SECRET trong bien moi truong
+Error: Thieu JWT_SECRET trong bien moi truong
+    at getSecret (D:\ABMT\src\services\tokenService.js:12:11)
+    at signAccessToken (D:\ABMT\src\services\tokenService.js:38:5)
+    at loginUser (D:\ABMT\src\services\authService.js:80:18)
+    at async D:\ABMT\src\controllers\authController.js:43:47
+Γ£ö T3-1-2: khong the dang nhap khi thieu JWT_SECRET (500.4998ms)
+Γ£ö T5-4-3: gop gio khi dang nhap khong nhan trung SKU va xoa gio guest (153.2529ms)
+[ERROR 409] POST /api/cart/merge - V╞░ß╗út qu├í tß╗ôn kho cho SKU SKU-USER (M/Den) ΓÇö c├▓n 10, giß╗Å kh├ích 9
+Γ£ö T5-2-1: merge vuot kho - API 409, trang /cart clamp va hien flash (10180.3108ms)
+[ERROR 409] POST /api/cart/merge - V╞░ß╗út qu├í tß╗ôn kho cho SKU SKU-GUEST (M/Den) ΓÇö c├▓n 10, giß╗Å kh├ích 11
+Γ£ö T5-2-1: merge item moi vuot kho - API 409 bao dung SKU (50.3379ms)
+Γ£ö T5-2-1: merge item moi trong kho - giu nguyen so luong (27.6494ms)
+Γ£ö T5-2-1: /cart clamp item moi vuot kho va hien flash (10070.3909ms)
+Γ£ö T5-2-1: merge bo qua bien the da xoa (24.09ms)
+Γ£ö T5-2-1: merge bo qua bien the ngung ban (25.7202ms)
+Γ£ö T5-4-3: gop gio tao user cart neu chua co (23.1131ms)
+Γ£ö T5-2-3: guest cart tu chuyen thanh user cart qua GET /api/cart (19.5079ms)
+[ERROR 401] POST /api/cart/merge - Chua dang nhap
+Γ£ö T5-4-3: gop gio chua dang nhap bi tu choi (21.8749ms)
+Γ£ö T5-4-3: trang /cart gop gio guest vao user khi da dang nhap (10045.6526ms)
+Γä╣ tests 29
+Γä╣ suites 0
+Γä╣ pass 29
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 82488.0396

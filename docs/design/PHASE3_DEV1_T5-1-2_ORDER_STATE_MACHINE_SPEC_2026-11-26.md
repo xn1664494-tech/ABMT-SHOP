@@ -26,7 +26,7 @@
 - `src/model/Order.js:315-316` — `orderSchema.statics.canTransition = (from, to) => (ORDER_STATUS_FLOW[from] || []).includes(to)`.
 - `test/order.model.test.js:202-209` — chỉ test static `canTransition`.
 - **Chưa có** `assertTransition`, service state machine, hook `pre('save'|'updateOne'|'findOneAndUpdate')`, hay caller nào gọi `canTransition` trong `src/**`.
-- `src/routes/order.route.js` chỉ có `POST /`, `GET /`, `GET /:id`; chưa có route đổi status/hủy đơn.
+- `src/routes/order.route.js` tại thời điểm 2026-11-26 chỉ có `POST /`, `GET /`, `GET /:id`; khi đó chưa triển khai route đổi status/hủy đơn.
 - `Order` **không có `expiresAt`** (chỉ `Cart` có TTL guest).
 
 Kết luận: model đã có primitives, nhưng **enforcement runtime = 0**. Service thiết kế dưới đây là phần còn thiếu.

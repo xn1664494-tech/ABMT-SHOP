@@ -11,6 +11,7 @@ const Cart = require('../src/model/Cart');
 const ErrorResponse = require('../src/utils/appError');
 const { createOrder } = require('../src/services/CheckoutService');
 const { decrementStock } = require('../src/services/ProductsServices');
+const notificationService = require('../src/services/notificationService');
 
 const productId = new mongoose.Types.ObjectId();
 const userId = new mongoose.Types.ObjectId();
@@ -354,4 +355,152 @@ test('checkout: qty không hợp lệ bị chặn trước khi trừ kho', async
   }).catch((err) => err);
 
   assert.equal(error.statusCode, 400);
+});
+
+const findReturning = (docs) => ({
+  select: () => ({ lean: async () => docs }),
+});
+
+test('low-stock: nhiều dòng cùng product cùng SKU dùng tồn sau khi trừ', async () => {
+  const notifications = [];
+  let stock = 7;
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          stock += update.$inc['variants.$.stock'];
+          return { modifiedCount: 1 };
+        },
+      ],
+      [
+        Product,
+        'find',
+        () =>
+          findReturning([
+            {
+              _id: productId,
+              name: 'Ao Thun Basic',
+              variants: [{ sku: 'SP-AO-001-M-DEN', stock }],
+            },
+          ]),
+      ],
+      [
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
+      ],
+    ],
+    async () => {
+      await decrementStock([
+        { productId, variantSku: 'SP-AO-001-M-DEN', qty: 2 },
+        { productId, variantSku: 'SP-AO-001-M-DEN', qty: 1 },
+      ]);
+    }
+  );
+
+  assert.equal(stock, 4);
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].type, 'stock_low');
+  assert.equal(notifications[0].data.stock, 4);
+});
+
+test('low-stock: nhiều dòng cùng product khác SKU so ngưỡng trên tồn sau khi trừ', async () => {
+  const notifications = [];
+  const stocks = { 'SP-AO-001-M-DEN': 3, 'SP-AO-001-M-XANH': 10 };
+
+  await withPatches(
+    [
+      [
+        Product,
+        'updateOne',
+        async (filter, update) => {
+          stocks[filter['variants.sku']] += update.$inc['variants.$.stock'];
+          return { modifiedCount: 1 };
+        },
+      ],
+      [
+        Product,
+        'find',
+        () =>
+          findReturning([
+            {
+              _id: productId,
+              name: 'Ao Thun Basic',
+              variants: [
+                { sku: 'SP-AO-001-M-DEN', stock: stocks['SP-AO-001-M-DEN'] },
+                { sku: 'SP-AO-001-M-XANH', stock: stocks['SP-AO-001-M-XANH'] },
+              ],
+            },
+          ]),
+      ],
+      [
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
+      ],
+    ],
+    async () => {
+      await decrementStock([
+        { productId, variantSku: 'SP-AO-001-M-DEN', qty: 3 },
+        { productId, variantSku: 'SP-AO-001-M-XANH', qty: 1 },
+      ]);
+    }
+  );
+
+  assert.equal(stocks['SP-AO-001-M-DEN'], 0);
+  assert.equal(stocks['SP-AO-001-M-XANH'], 9);
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].type, 'stock_out');
+  assert.equal(notifications[0].data.sku, 'SP-AO-001-M-DEN');
+  assert.equal(notifications[0].data.stock, 0);
+});
+
+test('low-stock: ngưỡng biên 5 báo sắp hết, 6 thì không báo', async () => {
+  const notifications = [];
+  const productA = new mongoose.Types.ObjectId();
+  const productB = new mongoose.Types.ObjectId();
+  const stocks = {
+    [String(productA)]: 5,
+    [String(productB)]: 6,
+  };
+
+  await withPatches(
+    [
+      [Product, 'updateOne', async () => ({ modifiedCount: 1 })],
+      [
+        Product,
+        'find',
+        (filter) => {
+          const docs = filter._id.$in.map((id) => {
+            const key = String(id);
+            return {
+              _id: id,
+              name: 'San pham ' + key,
+              variants: [{ sku: 'SKU-' + key, stock: stocks[key] }],
+            };
+          });
+          return findReturning(docs);
+        },
+      ],
+      [
+        notificationService,
+        'notifyStaff',
+        async (payload) => notifications.push(payload),
+      ],
+    ],
+    async () => {
+      await decrementStock([
+        { productId: productA, variantSku: 'SKU-' + productA, qty: 1 },
+        { productId: productB, variantSku: 'SKU-' + productB, qty: 1 },
+      ]);
+    }
+  );
+
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].type, 'stock_low');
+  assert.equal(notifications[0].data.productId, String(productA));
+  assert.equal(notifications[0].data.stock, 5);
 });

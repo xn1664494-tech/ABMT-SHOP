@@ -1,0 +1,26 @@
+Γ£ö checkout: CAS ─æ├║ng variant, chß╗ë ho├án d├▓ng ─æ├ú trß╗½ khi d├▓ng sau lß╗ùi (4.3592ms)
+[notification] low stock hook failed: MongooseError
+[notification] notifyStaff failed: Operation `users.find()` buffering timed out after 10000ms
+Γ£ö checkout: th├ánh c├┤ng th├¼ trß╗½ kho, tß║ío ─æ╞ín v├á x├│a giß╗Å (20034.6727ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö checkout: Order.create lß╗ùi th├¼ ho├án kho, kh├┤ng x├│a giß╗Å (10015.4487ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö checkout: x├│a giß╗Å thß║Ñt bß║íi th├¼ x├│a ─æ╞ín pending v├á ho├án kho (10018.9258ms)
+[notification] low stock hook failed: MongooseError
+Γ£ö B#4: xoa don compensation that bai thi khong hoan kho (10015.4025ms)
+[notification] low stock hook failed: MongooseError
+[checkout] don=6b1469f1aff4f120c7bf107e khong xoa duoc nen khong hoan kho
+Γ£ö B#4: deletedCount=0 thi khong hoan kho (10017.7068ms)
+Γ£ö checkout: CAS lß╗ùi th├¼ kh├┤ng tß║ío ─æ╞ín v├á kh├┤ng ho├án thß╗½a (1.3073ms)
+Γ£ö checkout: qty kh├┤ng hß╗úp lß╗ç bß╗ï chß║╖n tr╞░ß╗¢c khi trß╗½ kho (1.9164ms)
+Γ£ö low-stock: nhiß╗üu d├▓ng c├╣ng product c├╣ng SKU d├╣ng tß╗ôn sau khi trß╗½ (3.044ms)
+Γ£ö low-stock: nhiß╗üu d├▓ng c├╣ng product kh├íc SKU so ng╞░ß╗íng tr├¬n tß╗ôn sau khi trß╗½ (2.7042ms)
+Γ£ö low-stock: ng╞░ß╗íng bi├¬n 5 b├ío sß║»p hß║┐t, 6 th├¼ kh├┤ng b├ío (1.8741ms)
+Γä╣ tests 11
+Γä╣ suites 0
+Γä╣ pass 11
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 61900.017
