@@ -503,6 +503,7 @@ const orderSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret._id;
         delete ret.__v;
+        delete ret.stockRestorePending;
         return ret;
       },
     },

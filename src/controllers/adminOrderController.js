@@ -9,6 +9,16 @@ const {
   publishAuditEvent,
 } = require('../services/auditEvent');
 
+const toSafeOrderResponse = (order) => {
+  if (!order || typeof order !== 'object') return order;
+  const plain =
+    typeof order.toObject === 'function'
+      ? order.toObject({ virtuals: true })
+      : { ...order };
+  delete plain.stockRestorePending;
+  return plain;
+};
+
 const AdminOrderController = {
   /**
    * PATCH /api/admin/orders/:orderId/status
@@ -50,7 +60,7 @@ const AdminOrderController = {
       200,
       true,
       'Cap nhat trang thai don hang thanh cong',
-      { order },
+      { order: toSafeOrderResponse(order) },
     );
   }),
 
@@ -92,7 +102,7 @@ const AdminOrderController = {
     return sendResponse(res, 200, true, action.message || 'Cập nhật đơn hàng thành công', {
       code: order.code,
       status: order.status,
-      order,
+      order: toSafeOrderResponse(order),
     });
   }),
 
@@ -140,7 +150,7 @@ const AdminOrderController = {
     return sendResponse(res, 200, true, 'Giả lập giao hàng thành công', {
       code: order.code,
       status: order.status,
-      order,
+      order: toSafeOrderResponse(order),
     });
   }),
 
@@ -151,7 +161,7 @@ const AdminOrderController = {
     return sendResponse(res, 200, true, 'Đã xác nhận nhận tiền chuyển khoản', {
       code: order.code,
       paymentStatus: order.paymentStatus,
-      order,
+      order: toSafeOrderResponse(order),
     });
   }),
 
@@ -202,7 +212,11 @@ const AdminOrderController = {
       200,
       true,
       action === 'approve' ? 'Duyệt yêu cầu hoàn trả thành công' : 'Từ chối yêu cầu hoàn trả thành công',
-      { code: order.code, status: order.status, order },
+      {
+        code: order.code,
+        status: order.status,
+        order: toSafeOrderResponse(order),
+      },
     );
   }),
 };
