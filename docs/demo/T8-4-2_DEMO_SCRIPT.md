@@ -43,7 +43,7 @@
 | 8 | Driver | Mở 4 profile trình duyệt: Guest, Customer, Admin, HR (thêm PR nếu đủ máy) | Không dính cookie giữa các profile |
 | 9 | MC | Mở sẵn tab `postman/Cart`, `AdminOrders`, `AdminAuditLogs`, `ProductFilter` | Request đã có token/CSRF sẵn trong environment |
 | 10 | Observer | Bật ghi hình + đặt thư mục ảnh `docs/reports/artifacts/T8-4-2/` (local, không commit ảnh chụp màn hình chưa kiểm duyệt) | Có chỗ lưu bằng chứng |
-| 11 | MC | Dò lại Slide 8 với `Order.js`: 6 trạng thái (có `completed`) | Không chiếu nhầm sơ đồ 5 trạng thái |
+| 11 | MC | Dò lại Slide 8 với `Order.js`: 8 trạng thái (gồm `return_requested`, `returned`) | Không chiếu nhầm sơ đồ cũ thiếu nhánh hoàn trả |
 
 **Lệnh chạy app:** `npm run dev` → `http://localhost:3000/health` phải trả ok.
 

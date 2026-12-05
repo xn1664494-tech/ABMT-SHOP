@@ -38,7 +38,7 @@
 | 5 | Customer demo có `phoneVerified=true` và 1 địa chỉ mặc định | ☐ |
 | 6 | Mỗi vai trò dùng một profile trình duyệt riêng | ☐ |
 | 7 | Postman collections mở sẵn, token/CSRF hợp lệ | ☐ |
-| 8 | Slide đối chiếu `Order.js`: 6 trạng thái (có `completed`) | ☐ |
+| 8 | Slide đối chiếu `Order.js`: 8 trạng thái (gồm `return_requested`, `returned`) | ☐ |
 | 9 | Không có secret/OTP thật trên màn hình | ☐ |
 
 ### 2.2. Theo vai trò

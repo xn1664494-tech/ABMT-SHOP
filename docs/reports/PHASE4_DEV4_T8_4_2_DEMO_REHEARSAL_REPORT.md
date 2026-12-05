@@ -7,7 +7,7 @@
 **Tiêu chí hoàn thành:** Demo chạy trơn tru  
 **Phụ thuộc:** `T8-4-1` — [`Báo cáo tổng A–Z`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) đã có trên `main`  
 **Ưu tiên / thời gian:** Cao / 6h · Kế hoạch workbook: 2026-12-28 → 2027-01-03  
-**Base / nhánh:** `main @ 6b6410a` / `main` (docs-only)  
+**Base / nhánh:** `main @ a80db59` / `main` (docs-only)  
 **Người thực hiện / reviewer:** Dev 4 — Frontend Views & QA / Dev 3  
 **Trạng thái:** Đã bàn giao tài liệu slide + kịch bản + checklist; **chưa có biên bản tập dượt được xác nhận**
 
@@ -30,6 +30,7 @@
 | 2 | Kịch bản demo | [`T8-4-2_DEMO_SCRIPT.md`](../demo/T8-4-2_DEMO_SCRIPT.md) | Vai trò, preflight 11 bước, run-of-show theo phút với kỳ vọng/câu nói/fallback, kill-switch, cách chấm “Demo trơn tru” |
 | 3 | Checklist tập dượt | [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md) | 4 vòng R0–R3 (5h30 + 30' đệm), checklist chung/theo vai trò, Go/No-Go, issue log, biểu mẫu xác nhận |
 | 4 | Báo cáo này | `docs/reports/PHASE4_DEV4_T8_4_2_DEMO_REHEARSAL_REPORT.md` | Đối chiếu WBS/DoD, trạng thái thật, công việc tiếp theo |
+| 5 | Biên bản diễn tập (mẫu) | [`T8-4-2_REHEARSAL_MINUTES_TEMPLATE.md`](../demo/T8-4-2_REHEARSAL_MINUTES_TEMPLATE.md) | Trường ngày, người tham gia, lỗi, thời lượng để trống; chỉ điền sau buổi thật |
 
 Các file Markdown dùng link tương đối nên mở trực tiếp được từ `docs/`; slide dùng cú pháp Marp (`marp: true`) nhưng vẫn đọc được như một tài liệu Markdown thường.
 
@@ -54,7 +55,7 @@ Kịch bản được viết để chạy trong môi trường dev với dữ li
 
 | Nội dung demo | Đối chiếu nguồn | Ghi chú |
 |---|---|---|
-| 6 trạng thái đơn (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `cancelled`) | [`Order.js`](../../src/model/Order.js):4–20, [`orderStatus.js`](../../src/utils/orderStatus.js):1–17 | Slide dùng 6 trạng thái; [`Bảng 6`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) của T8-4-1 ghi 5 (thiếu `completed`). Không sửa báo cáo tổng để giữ nguyên phạm vi `T8-4-1`; cần đối chiếu trước khi chiếu chính thức. |
+| 8 trạng thái đơn (`pending`, `confirmed`, `shipping`, `delivered`, `completed`, `return_requested`, `returned`, `cancelled`) | [`Order.js`](../../src/model/Order.js):4–13,15–26, [`orderStatusService.js`](../../src/services/orderStatusService.js):15–33 | Slide dùng 8 trạng thái; [`Bảng 6`](PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) của T8-4-1 đã cập nhật khớp |
 | Admin/HR/PR theo section | [`permissions.js`](../../src/config/permissions.js):25–37 | HR: dashboard + accounts; PR: dashboard + products/categories; admin: toàn quyền |
 | Chặn trang HTML lẫn API | [`pages/admin.js`](../../src/routes/pages/admin.js):10–23, [`admin.route.js`](../../src/routes/admin.route.js):39–189 | Kịch bản demo cả 2 lớp (ví dụ HR vào `/admin/orders` → 403) |
 | Yêu cầu xác minh SĐT khi đặt hàng | [`order.route.js`](../../src/routes/order.route.js):40–45 | Mặc định `REQUIRE_PHONE_VERIFIED=true`; lỗi `403 PHONE_NOT_VERIFIED` |
@@ -72,8 +73,8 @@ Kịch bản được viết để chạy trong môi trường dev với dữ li
 | Tập dượt toàn nhóm | [`T8-4-2_REHEARSAL_CHECKLIST.md`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md): R0–R3, vai trò, Go/No-Go, issue log | Đã chuẩn bị kế hoạch; **chưa có xác nhận đã diễn ra** |
 | Demo chạy trơn tru | Tiêu chí đo trong kịch bản mục 4; cần Observer chấm trong R2/R3 | Chờ chấm điểm thật |
 | Số liệu có nguồn | Mỗi slide số liệu kèm link tới `docs/reports/` | Đạt |
-| Không tuyên bố quá mức | Slide 14 nêu 5 hạn chế; mục 4 báo cáo này nêu lệch 5/6 trạng thái | Đạt |
-| Không đụng code/workbook | Chỉ thêm 4 file trong `docs/` + 1 dòng index | Đạt |
+| Không tuyên bố quá mức | Slide 14 nêu 5 hạn chế; mục 4 báo cáo này đối chiếu 8 trạng thái khớp code (cập nhật tài liệu sau khi sửa slide, **chưa diễn tập lại**) | Đạt |
+| Không đụng code/workbook | Chỉ thêm 5 file trong `docs/` + 1 dòng index | Đạt |
 | Review chéo | Dev 3 chưa xác nhận tại thời điểm tạo tài liệu | Chờ |
 
 ---
@@ -86,16 +87,16 @@ Kịch bản được viết để chạy trong môi trường dev với dữ li
 | R1 Dry-run | Chưa chạy | MC + Driver + Observer đo nhịp từng scene |
 | R2 Full cast | Chưa chạy | Toàn nhóm; dừng ngay nếu RBAC/CSRF/IDOR sai kỳ vọng |
 | R3 Dress rehearsal | Chưa chạy | Ghi hình, chấm 6/6 tiêu chí, mới cho phép demo chính thức |
-| Lệch số trạng thái đơn | Phát hiện lúc đối chiếu | Giữ nguyên slide theo code; nhắc reviewer đối chiếu lại `Bảng 6` của T8-4-1 |
+| Lệch số trạng thái đơn | Đã sửa slide sang 8 trạng thái, khớp `Bảng 6` của T8-4-1 | Không còn lệch tài liệu; **chưa diễn tập lại** để xác nhận trên buổi thật |
 | Dữ liệu demo | Seed dev, không có production | Không seed/xoá DB thật; không commit ảnh chụp chưa kiểm duyệt |
 
 ---
 
 ## 7. Công việc tiếp theo
 
-1. Chạy R0–R3 theo [`checklist`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), điền issue log và biên bản xác nhận.
+1. Chạy R0–R3 theo [`checklist`](../demo/T8-4-2_REHEARSAL_CHECKLIST.md), điền issue log và [`biên bản xác nhận`](../demo/T8-4-2_REHEARSAL_MINUTES_TEMPLATE.md).
 2. Đối chiếu lại số trạng thái đơn giữa slide và `Bảng 6` của T8-4-1 với Dev 3 trước khi trình chiếu.
-3. Sau khi reviewer xác nhận: cập nhật `Q/R/T` dòng 95 (`02_WBS`) — mô tả, 100%, link tới báo cáo này — rồi mới chuyển `T8-4-2` sang Hoàn thành.
+3. Sau khi reviewer xác nhận: cập nhật `Q/R/T` dòng 96 (`02_WBS`) — mô tả, 100%, link tới báo cáo này — rồi mới chuyển `T8-4-2` sang Hoàn thành.
 4. Bàn giao cho `T8-4-3` (bảng đóng góp) theo đúng chuỗi phụ thuộc `T8-4-1 → T8-4-2 → T8-4-3`.
 
 ---

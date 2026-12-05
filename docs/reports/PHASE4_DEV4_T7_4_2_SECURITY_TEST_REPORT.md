@@ -9,6 +9,7 @@
 | Phụ thuộc | `T6-1-1`, `T6-4-1` — đã hoàn thành theo `docs/reports/PHASE3_DEV1_FINAL_ACCEPTANCE.md` và `docs/reports/T6-4-1_VIEW_ORDER.md` |
 | Branch | `test/T7-4-2-security` |
 | Base | `main` @ `d0443f6` sau `git pull origin main` |
+| Commit xác minh lại | `a80db59` (artifact WS0 2026-12-06) |
 
 ---
 
@@ -39,16 +40,20 @@ Không sửa logic ứng dụng; test xác nhận các cơ chế chặn hiện c
 
 ## 3. Kết quả kiểm thử
 
-| Lệnh | Kết quả |
+Xác minh lại trên HEAD `a80db59` (artifact WS0 2026-12-06, MongoDB test riêng; không dùng DB nhóm):
+
+| Lệnh | Kết quả (log thật) |
 |---|---|
-| `npm run test:security` | **6/6 pass**, 0 fail, 0 skip |
-| `npm test` | **378 tests — 372 pass, 0 fail, 6 skip** (6 skip cũ) |
-| `npm run test:integration` | **69 tests — 57 pass, 2 fail, 10 skip**; 6 test `T7-4-2` đều pass |
+| `npm run test:security` | **6 tests — 6 pass, 0 fail, 0 skip** |
+| `npm test` | **501 tests — 495 pass, 0 fail, 6 skip** |
+| `npm run test:integration` | **69 tests — 69 pass, 0 fail, 0 skip**; 6 test `T7-4-2` đều pass |
+| `npm run test:e2e` | **1 test — 1 pass, 0 fail, 0 skip** |
 
-Hai fail trong `npm run test:integration` là test cũ có sẵn trên `main`, không nằm trong diff của branch này:
+Trên HEAD này **không còn fail**. Hai test "admin-cancel" trước đây từng đỏ đã XANH:
+- `test/integration/checkout.order.integration.test.js` — "T6-4-3: hủy đơn hoàn kho đúng 1 lần..." PASS.
+- `test/integration/create-order.integration.test.js` — "IT-T6-2-1: owner huy pending..." PASS; "admin huy confirmed cua user khac, customer bi 403" PASS.
 
-- `test/integration/checkout.order.integration.test.js:284` — admin hủy đơn qua `POST /api/orders/:code/cancel` nhận `403` theo logic quyền mới của `src/services/orderStatusService.js`.
-- `test/integration/create-order.integration.test.js:289` — cùng kịch bản admin hủy confirmed qua route customer.
+6 skip của `npm test` là `test.skip` CSRF **cố ý** (5 ở `test/category.api.test.js`, 1 ở `test/product.api.test.js`), được phủ thay thế bởi `test/auth.csrf.test.js` và `test/integration/security.integration.test.js`. Ghi nhận thêm: `npm test` có 45 dòng `buffering timed out` do các file test chạy song song dùng chung kết nối mongoose (service bắt lỗi nên test vẫn xanh) — giới hạn hạ tầng test, không phải lỗi bảo mật/nghiệp vụ.
 
 Các test mới không bị skip; CSRF được kiểm tra bằng cách tạm đổi `NODE_ENV` sang `integration` trong lúc gửi request rồi khôi phục ngay sau đó.
 
@@ -57,7 +62,7 @@ Các test mới không bị skip; CSRF được kiểm tra bằng cách tạm đ
 ## 4. Ghi chú phạm vi
 
 - Địa chỉ được lưu raw theo thiết kế hiện tại; phòng XSS nằm ở lớp render EJS (`<%= %>` trong `src/views/pages/account.ejs`), không phải sanitize input.
-- Dự án hiện chưa có route/controller/service/view động cho đánh giá sản phẩm (`src/model/Review.js` mới chỉ có model). Test ghi nhận sự vắng mặt của surface ghi và kiểm tra payload không xuất hiện thô trên trang sản phẩm; khi nào có luồng đánh giá thật cần bổ sung test render tương ứng.
+- Dự án hiện chưa triển khai endpoint/controller/service/view động cho đánh giá sản phẩm (`src/model/Review.js` mới chỉ có model). Test ghi nhận sự vắng mặt của surface ghi và kiểm tra payload không xuất hiện thô trên trang sản phẩm; khi nào có luồng đánh giá thật cần bổ sung test render tương ứng.
 - Kiểm tra RBAC dùng token ký trực tiếp để mô phỏng client tự khai role; `src/middleware/authenticate.js` vẫn lấy role từ DB nên không bị vượt quyền.
 
 ---

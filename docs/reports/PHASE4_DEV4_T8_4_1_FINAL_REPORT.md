@@ -161,18 +161,26 @@ Hệ thống dùng mô hình MVC: `src/routes` → `src/middleware` → `src/con
 
 **Hình 5. Vòng đời đơn hàng**
 
-*Nguồn: [`order-lifecycle.png`](../thiet-ke-csdl/order-lifecycle.png); enum khớp `src/model/Order.js:4-18` theo [`T1-4-3_DOCS_INDEX.md`](T1-4-3_DOCS_INDEX.md).*
+*Nguồn: [`order-lifecycle.png`](../thiet-ke-csdl/order-lifecycle.png); enum 8 trạng thái khớp `src/model/Order.js:4-13`, luồng hợp lệ `Order.js:15-26` và `src/services/orderStatusService.js:15-33` theo [`T1-4-3_DOCS_INDEX.md`](T1-4-3_DOCS_INDEX.md). Sơ đồ PNG/SVG cũ có thể chưa vẽ đủ nhánh hoàn trả; bảng 6 là nguồn đối chiếu chính.*
 
-**Bảng 6. Trạng thái đơn hàng và chuyển hợp lệ**
+**Bảng 6. Trạng thái đơn hàng và chuyển hợp lệ (8 trạng thái)**
 
-| Từ | Sang | Điều kiện |
-|---|---|---|
-| `pending` | `confirmed`, `cancelled` | Admin xác nhận hoặc hủy; hủy hoàn kho |
-| `confirmed` | `shipping`, `cancelled` | Admin chuyển giao hoặc hủy; hủy hoàn kho |
-| `shipping` | `delivered` | Không chuyển lùi |
-| `delivered` | `completed` | Khách xác nhận đã nhận hàng hoặc job tự hoàn tất |
-| `completed` | — | Trạng thái cuối |
-| `cancelled` | — | Trạng thái cuối; `stockRestoredAt` được ghi |
+| Từ | Sang | Tác nhân | Điều kiện |
+|---|---|---|---|
+| `pending` | `confirmed` | admin | Admin xác nhận đơn |
+| `pending` | `cancelled` | admin, customer | Hủy; hoàn kho |
+| `confirmed` | `shipping` | admin | Admin chuyển giao |
+| `confirmed` | `cancelled` | admin | Hủy; hoàn kho |
+| `shipping` | `delivered` | carrier | Đơn vị vận chuyển giao; không chuyển lùi |
+| `delivered` | `completed` | customer, system | Khách xác nhận đã nhận hoặc job tự hoàn tất |
+| `delivered` | `return_requested` | customer | Trong hạn hoàn trả 7 ngày |
+| `completed` | `return_requested` | customer | Trong hạn hoàn trả |
+| `return_requested` | `returned` | admin | Duyệt hoàn trả; hoàn kho |
+| `return_requested` | `completed` | admin | Từ chối yêu cầu, quay lại `completed` |
+| `returned` | — | — | Trạng thái cuối |
+| `cancelled` | — | — | Trạng thái cuối; `stockRestoredAt` được ghi |
+
+*Nguồn: `ORDER_STATUSES`/`ORDER_STATUS_FLOW` tại `src/model/Order.js:4-13,15-26` và `ACTOR_PERMISSIONS` tại `src/services/orderStatusService.js:15-33`.*
 
 ### 2.3. API và hợp đồng dữ liệu
 
@@ -224,7 +232,7 @@ Lưu ý ID/lệch tên của một số file minh chứng đã được ghi nh�
 | Phase 3 Dev 1 | 6/6 task DONE; chấp nhận fail-open audit + ghi limitation | [PHASE3_DEV1_FINAL_ACCEPTANCE.md](PHASE3_DEV1_FINAL_ACCEPTANCE.md):10 |
 | Phase 4 Dev 1 | NFR test plan cập nhật, 8/8 link OK, CI PR PASS; chờ merge phê duyệt tại thời điểm báo cáo | [PHASE4_DEV1_NFR_TEST_PLAN_UPDATE_REPORT.md](PHASE4_DEV1_NFR_TEST_PLAN_UPDATE_REPORT.md):22-27 |
 | Phase 4 Dev 2 | Concurrency 3/3 vòng PASS; P0 query giảm số truy vấn; cache tree warm p95 giảm 93% | [T7-2-1](T7-2-1_CONCURRENCY_STOCK.md):92, [T7-2-2](T7-2-2_QUERY_OPTIMIZATION.md):48-54, [T7-2-3](T7-2-3_CATEGORY_CACHE.md):54 |
-| Phase 4 Dev 4 | Security 6/6 pass; coverage combined 81.43% lines, 65.76% branches, 77.12% functions | [T7-4-2](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md):44, [T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md):49 |
+| Phase 4 Dev 4 | Security 6/6 pass; unit 508 (502 pass, 0 fail, 6 skip), integration 69/69, e2e 1/1; coverage combined 76.23% lines, 64.77% branches, 66.47% functions (artifact đo trên HEAD a80db59, 501 test) | [T7-4-2](PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md):44, [T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md):49 |
 
 ---
 
@@ -257,19 +265,19 @@ Chi tiết tại [`PHASE4_DEV4_T7_4_2_SECURITY_TEST_REPORT.md`](PHASE4_DEV4_T7_4
 
 | Suite | Tests | Pass | Fail | Skip | Lines | Branches | Functions |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Unit | 378 | 372 | 0 | 6 | 73.47% | 73.48% | 70.26% |
-| Integration | 69 | 57 | 2 | 10 | 65.04% | 56.55% | 54.41% |
-| **Combined** | — | — | — | — | **81.43%** | **65.76%** | **77.12%** |
+| Unit | 501 | 495 | 0 | 6 | 72.49% | 70.20% | 62.41% |
+| Integration | 69 | 69 | 0 | 0 | 58.96% | 57.69% | 45.44% |
+| **Combined** | — | — | — | — | **76.23%** | **64.77%** | **66.47%** |
 
-Số liệu trên là artifact chính thức của `T7-4-3` trên base `e24bab7`; 2 fail integration đã được ghi là fail cũ liên quan tới admin hủy đơn qua route customer ([T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md):53-56).
+Số liệu trên là artifact `T7-4-3` tái tạo trên HEAD `a80db59` (2026-12-06); integration **0 fail** ([T7-4-3](PHASE4_DEV4_T7_4_3_COVERAGE_REPORT.md)). Sau WS3 (thêm 3 file view: `test/auth.view.test.js`, `test/home.view.test.js`, `test/catalog.view.test.js`), `npm test` hiện chạy **508 test / 502 pass / 0 fail / 6 skip**; bảng trên giữ số liệu coverage đo tại HEAD `a80db59` (501 test) vì coverage chưa được tái tạo sau WS3.
 
-![Tổng hợp độ phủ test](artifacts/T7-4-3/coverage-summary.png)
+![Tổng hợp độ phủ test](artifacts/T7-4-3/2026-12-06/coverage-summary.png)
 
 **Hình 6. Tổng hợp độ phủ test**
 
-*Nguồn: [`artifacts/T7-4-3/coverage-summary.png`](artifacts/T7-4-3/coverage-summary.png), sinh bởi `npm run test:coverage`.*
+*Nguồn: [`artifacts/T7-4-3/2026-12-06/coverage-summary.png`](artifacts/T7-4-3/2026-12-06/coverage-summary.png), sinh bởi `npm run test:coverage`.*
 
-![Độ phủ theo file](artifacts/T7-4-3/coverage-files.png)
+![Độ phủ theo file](artifacts/T7-4-3/2026-12-06/coverage-files.png)
 
 **Hình 7. Độ phủ theo file**
 

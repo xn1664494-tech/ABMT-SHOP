@@ -26,7 +26,7 @@ Nguyên tắc: **least privilege** — mỗi vai trò chỉ làm việc cần th
 
 ## 2. Ma trận RBAC (đối chiếu route thật)
 
-Ký hiệu: ✅ cho phép · 🔒 cần đăng nhập · 🛡 cần `admin` (+ CSRF cho route ghi) · ⚠️ có route nhưng chạy chưa ổn · ❌ chưa có route.
+Ký hiệu: ✅ cho phép · 🔒 cần đăng nhập · 🛡 cần `admin` (+ CSRF cho route ghi) · ⚠️ có route nhưng chạy chưa ổn · ❌ chưa triển khai.
 
 | Tài nguyên / hành động | Guest | Customer | Admin | Route | Task ID | Code |
 |---|---|---|---|---|---|---|
@@ -42,11 +42,12 @@ Ký hiệu: ✅ cho phép · 🔒 cần đăng nhập · 🛡 cần `admin` (+ C
 | CRUD danh mục / sản phẩm | ❌ | ❌ 403 | 🛡+CSRF | `POST/PUT/PATCH/DELETE /api/{categories,products}` | T3-2-1/2 | ✅ |
 | Giỏ tạm (session) | ⚠️ | ⚠️ | ⚠️ | `/api/cart*` | T5-2-3 | ⚠️ chưa có session middleware |
 | Giỏ đồng bộ DB / merge | ⚠️ | ⚠️ | ⚠️ | `GET /api/cart/merge`, `POST/PUT/DELETE /api/cart/items*` | T5-1-1, T5-2-1 | ⚠️ `_id`/verb lệch, xem T1-4-2 |
-| Checkout / tạo đơn / thanh toán | ❌ | ❌ | ❌ | `POST /api/orders` (client gọi, chưa đăng ký) | T6-2-1/2 | ❌ |
-| Xem / hủy đơn, đổi trạng thái | ❌ | ❌ | ❌ | — | T6-1-1 | ❌ |
-| Quản lý người dùng (đổi role) | ❌ | ❌ | ❌ | — | T5-1-3 | ❌ |
-| Dashboard / báo cáo tồn kho | ❌ | ❌ | ❌ | — | T6-2-3 | ❌ (có `homeService.js` nhưng không ai gọi) |
-| Đánh giá sản phẩm | ❌ | ❌ | ❌ | — | T5-2-x/T6 | ❌ chỉ có model `Review.js` |
+| Checkout / tạo đơn / thanh toán | ❌ | 🔒+CSRF | 🔒+CSRF | `GET /checkout`; `POST /api/orders` | T6-2-1/2, T6-3-1 | ✅ |
+| Xem / hủy đơn của mình | ❌ | 🔒 | 🔒 | `GET /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:code/cancel`, `POST /api/orders/:code/return*`; trang `GET /orders`, `/account/orders/:code` | T6-1-1, T6-4-1 | ✅ |
+| Đổi trạng thái đơn (admin) | ❌ | ❌ 403 | 🛡+CSRF | `PATCH /api/admin/orders/:orderId/status`, `POST /api/admin/orders/:code/{confirm,ship,cancel}`, `PATCH /api/admin/orders/:code/return{,/process}` | T5-1-2, T6-1-1 | ✅ |
+| Quản lý người dùng (đổi role) | ❌ | ❌ 403 | 🛡+CSRF | `GET/POST/PUT/PATCH/DELETE /api/admin/users*`, `PATCH /api/admin/users/:userId/{role,status}` | T5-1-3 | ✅ |
+| Dashboard / báo cáo tồn kho | ❌ | ❌ 403 | 🛡 | `GET /api/admin/stats`, `GET /api/admin/dashboard*`, `GET /api/admin/inventory*`; trang `/admin`, `/admin/reports`, `/admin/inventory` | T6-2-3 | ✅ |
+| Đánh giá sản phẩm | ❌ | ❌ | ❌ | — | T5-2-x/T6 | ❌ chỉ có model `Review.js` (chưa có endpoint ghi/duyệt) |
 
 Ghi chú RBAC: `requireAdmin` (`src/middleware/requireAdmin.js`) và `authorize('admin')` (`src/middleware/authenticate.js`) đang là hai convention song song; quyền được đọc từ User trong DB, không tin role trong JWT. CSRF double-submit chạy sau authenticate trên route ghi.
 
@@ -64,14 +65,37 @@ Ghi chú RBAC: `requireAdmin` (`src/middleware/requireAdmin.js`) và `authorize(
 | UC-06 | Tìm kiếm & lọc (cat/giá/từ khóa/Size+Màu) | Guest+ | T4-2-1 | Đã code |
 | UC-07 | Giỏ tạm (session) | Guest | T5-2-3 | Một phần (chưa chạy được) |
 | UC-08 | Giỏ đồng bộ DB + gộp khi đăng nhập | Customer | T5-1-1, T5-2-1 | Một phần |
-| UC-09 | Checkout 1 trang, COD/chuyển khoản | Customer | T6-2-1, T6-3-1 | Kế hoạch (chỉ có view `checkout.ejs`, chưa route/API) |
-| UC-10 | Xem / hủy đơn của mình | Customer | T6-1-1, T6-4-1 | Kế hoạch |
+| UC-09 | Checkout 1 trang, COD/chuyển khoản | Customer | T6-2-1, T6-3-1 | Đã code (`GET /checkout`, `POST /api/orders`, thanh toán COD/bank_transfer) |
+| UC-10 | Xem / hủy đơn của mình | Customer | T6-1-1, T6-4-1 | Đã code |
 | UC-11 | CRUD danh mục / sản phẩm | Admin | T3-2-1, T3-2-2 | Đã code |
-| UC-12 | Chuyển trạng thái đơn | Admin | T5-1-2, T6-1-1 | Kế hoạch (model + sơ đồ có, service chưa) |
-| UC-13 | Báo cáo tồn kho / dashboard | Admin | T6-2-3 | Kế hoạch |
-| UC-14 | Quản lý tài khoản, kiểm duyệt đánh giá | Admin | T5-1-3, T7 | Kế hoạch |
+| UC-12 | Chuyển trạng thái đơn | Admin, carrier, system | T5-1-2, T6-1-1 | Đã code (`orderStatusService`, 8 trạng thái) |
+| UC-13 | Báo cáo tồn kho / dashboard | Admin | T6-2-3 | Đã code |
+| UC-14 | Quản lý tài khoản, kiểm duyệt đánh giá | Admin | T5-1-3, T7 | Đã code phần tài khoản; kiểm duyệt đánh giá chưa có endpoint |
 
 Nhóm phân hệ theo [`use-case.svg`](../thiet-ke-csdl/use-case.svg): UC-01→04 = Xác thực & Bảo mật; UC-05→06 = Danh mục sản phẩm; UC-07→10 = Giỏ hàng & Đơn hàng; UC-11→14 = Quản trị.
+
+### 3.1. Máy trạng thái đơn hàng (8 trạng thái)
+
+Nguồn sự thật: `ORDER_STATUSES`, `ORDER_STATUS_FLOW`, `canTransition` trong [`src/model/Order.js:4-13,15-26`](../../src/model/Order.js) và quyền theo tác nhân `ACTOR_PERMISSIONS` trong [`src/services/orderStatusService.js:15-33`](../../src/services/orderStatusService.js).
+
+| Từ | Sang | Tác nhân được phép | Dòng trong `src/services/orderStatusService.js` | Ghi chú |
+|---|---|---|---|---|
+| `pending` | `confirmed` | admin | `:22` | Xác nhận đơn |
+| `pending` | `cancelled` | admin, customer | `:22`, `:17` | Hủy; hoàn kho + ghi `stockRestoredAt` |
+| `confirmed` | `shipping` | admin | `:23` | Bắt đầu giao |
+| `confirmed` | `cancelled` | admin | `:23` | Hủy; hoàn kho |
+| `shipping` | `delivered` | carrier | `:28` | Đơn vị vận chuyển giao |
+| `delivered` | `completed` | customer, system | `:18`, `:31` | Khách xác nhận hoặc job tự hoàn tất |
+| `delivered` | `return_requested` | customer | `:18` | Trong hạn hoàn trả 7 ngày |
+| `completed` | `return_requested` | customer | `:19` | Trong hạn hoàn trả |
+| `return_requested` | `returned` | admin | `:25` | Duyệt hoàn trả; hoàn kho |
+| `return_requested` | `completed` | admin | `:25` | Từ chối yêu cầu, quay lại `completed` |
+| `returned` | — | — | — | Trạng thái cuối |
+| `cancelled` | — | — | — | Trạng thái cuối |
+
+Call site tác nhân (HEAD): **carrier** được gọi tại `src/routes/shipping.route.js:90-94` và `src/controllers/adminOrderController.js:115-119` (giả lập giao hàng); **system** được gọi tại `src/jobs/autoCompleteOrders.js:35-39` (tự hoàn tất đơn `delivered`). `isActorAllowed` kiểm tra quyền tại `src/services/orderStatusService.js:43-46`; `transition` mặc định `actor='system'` tại `:115`.
+
+Kiểm tra hợp lệ chạy hai lớp: `Order.canTransition(from, to)` (luồng) và `isActorAllowed` (quyền theo tác nhân) trước khi ghi DB; trạng thái không hợp lệ trả lỗi `ORDER_INVALID_TRANSITION`.
 
 ---
 
@@ -79,13 +103,12 @@ Nhóm phân hệ theo [`use-case.svg`](../thiet-ke-csdl/use-case.svg): UC-01→0
 
 | Khoảng cách | Tác động tới QA (Dev 4) |
 |---|---|
-| Không có session middleware (`package.json` chỉ có `cookie-parser`) → `req.session` trong `src/routes/cart.route.js` luôn `undefined` | Không test được UC-07/UC-08 |
-| `cartItemSchema` khai báo `{ _id: false }` (`src/model/Cart.js:40`) nhưng route dùng `item._id.toString()` và `$pull ... _id` | Sửa/xóa dòng giỏ không chạy |
-| Client gọi `PATCH /api/cart/items/:id` (`src/public/js/cart.js:94`), server định nghĩa `PUT` (`src/routes/cart.route.js:187`) | 404 khi test UI |
-| `POST /api/orders` không tồn tại; Order/Checkout service, audit log, admin users, dashboard API đều ABSENT | TC03/TC04/TC05(vế đơn)/TC06(vế đánh giá) bị block |
-| Các view `catalog`, `product-detail`, `checkout`, `admin-*` có file EJS nhưng chưa có route | Không làm UI E2E được |
+| Không có session middleware (`package.json` chỉ có `cookie-parser`); giỏ guest dùng cookie `cartId` + DB (`src/routes/cart.route.js:25-31`) thay cho `req.session` | Khác mô tả "giỏ tạm session" ban đầu, nhưng đã có test cho giỏ DB/merge |
+| Client dùng `PUT /api/cart/items/:id` khớp route (`src/public/js/cart.js:179`, `src/routes/cart.route.js:155`) | Không còn lệch verb; đã có test |
+| Ghi/kiểm duyệt đánh giá sản phẩm chỉ có model `Review.js`, chưa có endpoint | TC06 vế đánh giá vẫn bị block |
+| Route checkout/orders/admin đã có: `GET /checkout`, `POST /api/orders`, `/api/orders/:code/*`, `/api/admin/orders/*`, `/api/admin/users*`, `/api/admin/dashboard*` | UI/API E2E chạy được; xem ma trận mục 2 |
 
-Các mục này đã được đưa vào ma trận kịch bản trong [`T1-4-2_NFR_TEST_PLAN.md`](T1-4-2_NFR_TEST_PLAN.md) với nhãn BLOCKED/PARTIAL, tránh báo cáo "đã test" khi chưa có luồng chạy. Link này nằm trên branch `docs/T1-4-2-nfr-test-plan` và hợp lệ sau khi merge cả ba branch `docs/T1-4-*`.
+Các mục này đã được đưa vào ma trận kịch bản trong [`T1-4-2_NFR_TEST_PLAN.md`](T1-4-2_NFR_TEST_PLAN.md) với nhãn BLOCKED/PARTIAL, tránh báo cáo "đã test" khi chưa có luồng chạy.
 
 ---
 

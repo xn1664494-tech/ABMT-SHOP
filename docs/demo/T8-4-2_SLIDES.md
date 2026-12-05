@@ -104,16 +104,19 @@ Người trình bày: `<điền>` · Ngày demo: `<điền>` · Base: `main @ 6b
 ## Scene 4 — Vòng đời đơn hàng
 
 `pending → confirmed → shipping → delivered → completed`  
-Nhánh hủy: `pending | confirmed → cancelled` (hoàn kho, ghi `stockRestoredAt`)
+Nhánh hủy: `pending | confirmed → cancelled` (hoàn kho, ghi `stockRestoredAt`)  
+Nhánh hoàn trả: `delivered | completed → return_requested → returned` (admin duyệt, hoàn kho) hoặc `return_requested → completed` (admin từ chối)
 
 | Tác nhân | Hành động | Kết quả |
 |---|---|---|
 | Admin | Xác nhận / bàn giao vận chuyển | `confirmed` / `shipping` |
 | Hệ thống | Giả lập carrier (dev) | `delivered` |
 | Customer | “Đã nhận hàng” | `completed` |
+| Customer | Yêu cầu hoàn trả trong hạn 7 ngày | `return_requested` |
+| Admin | Duyệt / từ chối hoàn trả | `returned` / `completed` |
 | Admin/Customer | Hủy ở trạng thái cho phép | `cancelled` + hoàn kho |
 
-*Nguồn: [`Order.js`](../../src/model/Order.js):4–20. Lưu ý: [`Bảng 6`](../reports/PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) của T8-4-1 ghi 5 trạng thái; cần đối chiếu lại trước khi trình chiếu chính thức.*
+*Nguồn: `ORDER_STATUSES`/`ORDER_STATUS_FLOW` tại [`Order.js`](../../src/model/Order.js):4–13,15–26 và `ACTOR_PERMISSIONS` tại [`orderStatusService.js`](../../src/services/orderStatusService.js):15–33. [`Bảng 6`](../reports/PHASE4_DEV4_T8_4_1_FINAL_REPORT.md) của T8-4-1 đã cập nhật đủ 8 trạng thái.*
 
 ---
 
