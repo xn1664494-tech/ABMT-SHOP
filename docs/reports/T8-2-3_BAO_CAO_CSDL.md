@@ -358,6 +358,19 @@ Nguồn: `src/services/ProductsServices.js:101-109`.
 - Ghi trực tiếp DB ngoài `categoryService` (seed, `repairCategories.js`, mongo shell, job) không gọi `invalidateCategoryCache()`; không có Redis/pub-sub trong T7-2-3 (`T7-2-3_CATEGORY_CACHE.md:114-115`).
 - Cache này là tối ưu đọc danh mục/Mega Menu, **không được dùng làm bằng chứng nhất quán tồn kho**; bằng chứng tồn kho là CAS ở mục 4 và artifact T7-2-1.
 
+### 6.4. Checkout không dùng transaction đa tài liệu
+
+- `CheckoutService.createOrder` trừ kho bằng CAS rồi `Order.create`, sau đó xóa giỏ/xóa dòng đã mua; nếu lỗi trong cùng tiến trình thì hoàn kho và xóa đơn `pending` (compensation) — `src/services/CheckoutService.js:19-92`.
+- Không mở multi-document transaction (DoD T6-2-1 cho phép "hoàn lại hoặc transaction"). Hệ quả: nếu process crash **giữa** `Order.create` và bước xóa giỏ, compensation không chạy và đơn `pending` vẫn giữ tồn kho.
+- Trường hợp đó được dọn nhờ TTL `expiresAt` (`Order.PENDING_TTL_MINUTES`, mặc định 30 phút) + job hủy đơn quá hạn (`src/jobs/cancelOverdueOrders.js`) gọi `OrderCancellationService`/`orderRestockService`; marker `stockRestoredAt` + `stockRestoreLines` chặn hoàn kho trùng.
+- Rủi ro còn lại: trong cửa sổ trước khi job chạy, tồn kho bị giữ bởi đơn `pending`; production cần đảm bảo job hủy đơn được lên lịch và theo dõi.
+
+### 6.5. Nợ kỹ thuật: phân trang tồn kho trong RAM
+
+- `inventoryService.listInventory` tải toàn bộ product khớp filter rồi phân trang/`sort`/tính `summary` trong bộ nhớ (`src/services/inventoryService.js:57-100`).
+- `total` tính sau khi lọc `status`, nhưng `summary` tính trên tập **trước** khi lọc `status`; khi dùng filter `low`/`out` số liệu tổng quan và danh sách có thể lệch nhau.
+- Chấp nhận được ở quy mô nhỏ (màn admin). Khi dữ liệu lớn cần chuyển sang `aggregate` + `$facet`/phân trang tại DB. **Chưa sửa trong đợt audit này — ghi nhận nợ kỹ thuật.**
+
 ---
 
 ## 7. Kết luận trạng thái bằng chứng
@@ -371,6 +384,8 @@ Nguồn: `src/services/ProductsServices.js:101-109`.
 | Query/category cache | Có artifact thật | T7-2-2, T7-2-3 |
 | Prod seed/check T8-2-2 | Design-only | Tooling + guard có sẵn, chưa có artifact thật |
 | Rủi ro TTL/IP/cache | Đã ghi nhận | T8-2-1 checklist + `Cart.js` + T7-2-3 |
+| Checkout không transaction (compensation + TTL dọn) | Đã ghi nhận | `CheckoutService.js` + `OrderCancellationService.js` + `orderRestockService.js` |
+| Phân trang tồn kho trong RAM | Nợ kỹ thuật | `inventoryService.js` (mục 6.5) |
 
 Báo cáo này không tạo số liệu mới, không thay đổi code/schema/index, và không chứa URI hay thông tin đăng nhập.
 
