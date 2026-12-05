@@ -4,6 +4,7 @@ const ErrorResponse = require('../utils/appError');
 const { isWithinReturnWindow } = require('../utils/orderStatus');
 const { normalizeCancelPayload } = require('../config/cancelReasons');
 const { restoreStock } = require('./ProductsServices');
+const { restoreCancelledOrderStock } = require('./orderRestockService');
 const { isKnownCarrier, normalizeCarrierName } = require('../config/shippingCarriers');
 
 const ACTORS = new Set(['customer', 'admin', 'carrier', 'system']);
@@ -413,7 +414,14 @@ async function transition(orderIdOrCode, to, { actor = 'system', userId = null, 
   }
 
   if (targetStatus === 'cancelled') {
-    await restoreStockForOrder(order);
+    const restockTarget = {
+      ...(updated.toObject ? updated.toObject() : updated),
+      items: order.items,
+    };
+    const restock = await restoreCancelledOrderStock(restockTarget);
+    if (restock && restock.stockRestoredAt) {
+      updated.stockRestoredAt = restock.stockRestoredAt;
+    }
   }
 
   if (targetStatus === 'returned' && shouldRestoreStock) {

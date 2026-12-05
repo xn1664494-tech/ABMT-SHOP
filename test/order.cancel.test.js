@@ -11,6 +11,7 @@ const {
   ADMIN_CANCEL_REASONS,
 } = require('../src/config/cancelReasons');
 const { cancelOrder } = require('../src/services/OrderCancellationService');
+const { transition } = require('../src/services/orderStatusService');
 const { restoreCancelledOrderStock } = require('../src/services/orderRestockService');
 const { restoreStock } = require('../src/services/ProductsServices');
 const { reconcileCancelledOrders } = require('../src/jobs/cancelOverdueOrders');
@@ -720,6 +721,34 @@ test('T6-2-2: reasonCode khong hop le bi tu choi', async () => {
       assert.equal(error.statusCode, 400);
       assert.equal(error.code, 'ORDER_CANCEL_REASON_INVALID');
       assert.match(error.message, /không hợp lệ/i);
+    },
+  );
+});
+
+test('T6-2-1: transition huy don tra ve stockRestoredAt sau khi hoan kho', async () => {
+  const calls = [];
+  await withPatches(
+    [
+      [Order, 'findById', async () => makeOrder()],
+      [Order, 'findOneAndUpdate', orderUpdateMock(calls)],
+      [Product, 'updateOne', async () => ({ modifiedCount: 1, matchedCount: 1 })],
+      [Product, 'exists', async () => ({ _id: productIdA })],
+    ],
+    async () => {
+      const result = await transition(orderId, 'cancelled', {
+        actor: 'customer',
+        userId,
+        note: 'Không còn nhu cầu',
+        extra: { reasonCode: 'changed_mind' },
+      });
+
+      assert.equal(result.status, 'cancelled');
+      assert.ok(result.stockRestoredAt instanceof Date);
+      assert.ok(
+        calls.some(
+          (call) => call[0] === 'orderUpdate' && call[2].$set && call[2].$set.stockRestoredAt,
+        ),
+      );
     },
   );
 });
