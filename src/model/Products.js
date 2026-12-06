@@ -3,7 +3,8 @@ const slugify = require('slugify');
 const { SKU_REGEX } = require('../utils/sku');
 const softDeletePlugin = require('../plugins/softDelete');
 
-const URL_REGEX = /^https?:\/\/\S+$/i;
+// Cho phép URL http(s) hoặc đường dẫn tĩnh nội bộ (/images/...).
+const URL_REGEX = /^(https?:\/\/\S+|\/\S+)$/i;
 
 /**
  * Biến thể được nhúng trong Product (Embedded Data) theo data dictionary:
@@ -100,7 +101,7 @@ const productSchema = new mongoose.Schema(
       validate: {
         validator: (urls) =>
           Array.isArray(urls) && urls.every((url) => URL_REGEX.test(url)),
-        message: 'Ảnh phải là URL hợp lệ (http/https)',
+        message: 'Ảnh phải là URL hợp lệ (http/https) hoặc đường dẫn /images/...',
       },
     },
     basePrice: {

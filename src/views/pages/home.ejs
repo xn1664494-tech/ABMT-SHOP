@@ -15,36 +15,26 @@
       <div class="container">
         <div class="hero">
           <div class="banner-slider" id="banner-slider" role="region" aria-roledescription="carousel" aria-label="Banner nổi bật">
-            <div class="banner-slide is-active" role="group" aria-roledescription="slide" aria-label="1 / 3">
-              <img src="/images/placeholder/banner-1.svg" alt="Bộ sưu tập mới ABMT SHOP" class="banner-image">
-              <div class="banner-content">
-                <p class="banner-eyebrow">Bộ sưu tập Thu Đông</p>
-                <h1 class="banner-title">Mặc đẹp mỗi ngày, thoải mái từ sáng đến tối</h1>
-                <p class="banner-desc">Thiết kế gọn gàng, dễ phối cho đi học, đi làm và đi chơi.</p>
-                <div class="banner-ctas">
-                  <a href="#section-new-men" class="btn btn-primary">Mua ngay</a>
-                  <a href="/catalog" class="btn btn-ghost">Xem tất cả</a>
+            <% (banners || []).forEach(function (banner, bIndex) { %>
+              <div class="banner-slide<%= bIndex === 0 ? ' is-active' : '' %>" role="group" aria-roledescription="slide" aria-label="<%= bIndex + 1 %> / <%= (banners || []).length %>">
+                <img src="<%= banner.src %>" alt="<%= banner.alt || 'Banner ABMT SHOP' %>" class="banner-image" loading="<%= bIndex === 0 ? 'eager' : 'lazy' %>" decoding="async" width="1600" height="700" onerror="this.onerror=null;this.src='/images/placeholder/banner.svg';">
+                <div class="banner-content">
+                  <p class="banner-eyebrow"><%= banner.eyebrow %></p>
+                  <% if (bIndex === 0) { %>
+                    <h1 class="banner-title"><%= banner.title %></h1>
+                  <% } else { %>
+                    <h2 class="banner-title"><%= banner.title %></h2>
+                  <% } %>
+                  <p class="banner-desc"><%= banner.desc %></p>
+                  <div class="banner-ctas">
+                    <a href="<%= banner.ctaHref %>" class="btn btn-primary"><%= banner.ctaLabel %></a>
+                    <% if (banner.cta2Href) { %>
+                      <a href="<%= banner.cta2Href %>" class="btn btn-ghost"><%= banner.cta2Label %></a>
+                    <% } %>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="banner-slide" role="group" aria-roledescription="slide" aria-label="2 / 3">
-              <img src="/images/placeholder/banner-2.svg" alt="Ưu đãi mùa mới" class="banner-image">
-              <div class="banner-content">
-                <p class="banner-eyebrow">Ưu đãi đặc biệt</p>
-                <h2 class="banner-title">Giảm giá lên đến 30%</h2>
-                <p class="banner-desc">Những mẫu được yêu thích đang có giá tốt, số lượng có hạn theo từng size.</p>
-                <a href="#section-sale" class="btn btn-primary">Mua ngay</a>
-              </div>
-            </div>
-            <div class="banner-slide" role="group" aria-roledescription="slide" aria-label="3 / 3">
-              <img src="/images/placeholder/banner.svg" alt="Gọn gàng cho ngày làm việc" class="banner-image">
-              <div class="banner-content">
-                <p class="banner-eyebrow">Gọn gàng đi làm</p>
-                <h2 class="banner-title">Áo sơ mi và quần dài cho ngày làm việc</h2>
-                <p class="banner-desc">Chất liệu thoáng, ít nhăn, mặc thoải mái cả ngày dài.</p>
-                <a href="#section-new-men" class="btn btn-primary">Khám phá</a>
-              </div>
-            </div>
+            <% }) %>
             <button type="button" class="banner-arrow banner-arrow--prev" aria-label="Banner trước">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
             </button>
@@ -52,9 +42,9 @@
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
             </button>
             <div class="banner-dots" id="banner-dots" aria-label="Chuyển banner">
-              <button class="banner-dot is-active" type="button" data-slide="0" aria-label="Banner 1"></button>
-              <button class="banner-dot" type="button" data-slide="1" aria-label="Banner 2"></button>
-              <button class="banner-dot" type="button" data-slide="2" aria-label="Banner 3"></button>
+              <% (banners || []).forEach(function (_banner, bIndex) { %>
+                <button class="banner-dot<%= bIndex === 0 ? ' is-active' : '' %>" type="button" data-slide="<%= bIndex %>" aria-label="Banner <%= bIndex + 1 %>"></button>
+              <% }) %>
             </div>
           </div>
           <div class="hero-side">

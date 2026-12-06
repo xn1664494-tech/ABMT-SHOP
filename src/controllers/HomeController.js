@@ -1,7 +1,81 @@
+const fs = require('fs');
+const path = require('path');
 const Category = require('../model/Category');
 const Product = require('../model/Products');
 
 const presentation = require('../utils/productPresentation');
+
+const BANNER_DIR = path.join(__dirname, '..', 'public', 'images', 'banner');
+const BANNER_FALLBACKS = [
+  '/images/placeholder/banner-1.svg',
+  '/images/placeholder/banner-2.svg',
+  '/images/placeholder/banner.svg',
+];
+
+const BANNER_COPY = [
+  {
+    eyebrow: 'Bộ sưu tập Thu Đông',
+    title: 'Mặc đẹp mỗi ngày, thoải mái từ sáng đến tối',
+    desc: 'Thiết kế gọn gàng, dễ phối cho đi học, đi làm và đi chơi.',
+    ctaHref: '#section-new-men',
+    ctaLabel: 'Mua ngay',
+    cta2Href: '/catalog',
+    cta2Label: 'Xem tất cả',
+    alt: 'Bộ sưu tập mới ABMT SHOP',
+  },
+  {
+    eyebrow: 'Ưu đãi đặc biệt',
+    title: 'Giảm giá lên đến 30%',
+    desc: 'Những mẫu được yêu thích đang có giá tốt, số lượng có hạn theo từng size.',
+    ctaHref: '#section-sale',
+    ctaLabel: 'Mua ngay',
+    alt: 'Ưu đãi mùa mới ABMT SHOP',
+  },
+  {
+    eyebrow: 'Gọn gàng đi làm',
+    title: 'Áo sơ mi và quần dài cho ngày làm việc',
+    desc: 'Chất liệu thoáng, ít nhăn, mặc thoải mái cả ngày dài.',
+    ctaHref: '#section-new-men',
+    ctaLabel: 'Khám phá',
+    alt: 'Gọn gàng cho ngày làm việc',
+  },
+  {
+    eyebrow: 'Phong cách hàng ngày',
+    title: 'Tự tin với outfit đơn giản mà nổi bật',
+    desc: 'Chọn nhanh những mẫu basic dễ mặc cho mọi dịp.',
+    ctaHref: '/catalog',
+    ctaLabel: 'Xem ngay',
+    alt: 'Phong cách hàng ngày ABMT SHOP',
+  },
+  {
+    eyebrow: 'Bộ sưu tập mới',
+    title: 'Lên đồ nhanh, luôn chỉn chu',
+    desc: 'Những thiết kế mới vừa cập bến, sẵn sàng cho tủ đồ của bạn.',
+    ctaHref: '/catalog?sort=newest&new=1',
+    ctaLabel: 'Khám phá',
+    alt: 'Bộ sưu tập mới ABMT SHOP',
+  },
+];
+
+const getBanners = () => {
+  let files = [];
+  try {
+    files = fs.readdirSync(BANNER_DIR)
+      .filter((f) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f))
+      .sort();
+  } catch (_) {
+    files = [];
+  }
+
+  const images = files.length
+    ? files.map((f) => `/images/banner/${f}`)
+    : BANNER_FALLBACKS;
+
+  return images.map((src, index) => {
+    const copy = BANNER_COPY[index % BANNER_COPY.length];
+    return { src, ...copy };
+  });
+};
 
 const buildCard = (product, categorySlug = '') => {
   const variants = Array.isArray(product.variants) ? product.variants : [];
@@ -101,8 +175,11 @@ const HomeController = {
       }
 
       const bestCards = latest.map((product) => buildCard(product, String(product.category || '')));
+      const banners = getBanners();
+
       res.render('pages/home', {
         title: 'ABMT SHOP - Trang chủ',
+        banners,
         vouchers: fallback.vouchers,
         categories,
         productsNewMen,

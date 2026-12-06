@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const asyncHandler = require('../../utils/asyncHandler');
 const User = require('../../model/User');
 const Order = require('../../model/Order');
@@ -166,11 +168,18 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
   const productIds = [...new Set((order.items || []).map((item) => String(item.product)))];
   if (Product && typeof Product.find === 'function' && productIds.length) {
     try {
-      const products = await Product.find({ _id: { $in: productIds } }).select('slug').lean();
-      const slugById = new Map(products.map((p) => [String(p._id), p.slug]));
+      const products = await Product.find({ _id: { $in: productIds } }).select('slug images').lean();
+      const byId = new Map(products.map((p) => [String(p._id), p]));
       detail.items.forEach((item, index) => {
         const source = (order.items || [])[index];
-        item.productSlug = source ? (slugById.get(String(source.product)) || '') : '';
+        const p = source ? byId.get(String(source.product)) : null;
+        item.productSlug = p ? (p.slug || '') : '';
+        const currentImg = typeof item.image === 'string' ? item.image.trim() : '';
+        const isPlaceholder = !currentImg || currentImg.includes('cdn.example.com') || currentImg.includes('/images/placeholder/');
+        const localMissing = currentImg.startsWith('/') && !fs.existsSync(path.join(__dirname, '..', '..', 'public', currentImg.replace(/^\/+/, '')));
+        if ((isPlaceholder || localMissing) && p && Array.isArray(p.images) && p.images[0]) {
+          item.image = p.images[0];
+        }
       });
     } catch (error) {
       // Product model bị fake trong test: giữ link trống, không ảnh hưởng chi tiết đơn.
