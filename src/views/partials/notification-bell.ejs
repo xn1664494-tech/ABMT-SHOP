@@ -3,6 +3,11 @@
   var _cu = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : ((typeof viewLocals !== 'undefined' && viewLocals && viewLocals.currentUser) ? viewLocals.currentUser : null);
   var _isLoggedIn = !!(_cu && (_cu.id || _cu._id));
   var _allHref = _bm === 'admin' ? '/admin/notifications' : '/notifications';
+  var _unreadRaw = (typeof notifUnread !== 'undefined')
+    ? notifUnread
+    : ((typeof viewLocals !== 'undefined' && viewLocals && typeof viewLocals.notifUnread !== 'undefined') ? viewLocals.notifUnread : 0);
+  var _unread = Math.max(0, parseInt(_unreadRaw, 10) || 0);
+  var _badgeLabel = _unread > 99 ? '99+' : String(_unread);
 %>
 <% if (_isLoggedIn) { %>
 <div class="notif-bell <%= _bm === 'admin' ? 'notif-bell--admin' : '' %>" data-notif-bell data-notif-mode="<%= _bm %>">
@@ -11,7 +16,7 @@
       <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5"/>
       <path d="M9 17a3 3 0 006 0"/>
     </svg>
-    <span class="notif-badge" data-notif-badge hidden>0</span>
+    <span class="notif-badge" data-notif-badge<%= _unread > 0 ? '' : ' hidden' %>><%= _badgeLabel %></span>
   </button>
   <div class="notif-dropdown" data-notif-dropdown hidden>
     <div class="notif-dropdown-head">

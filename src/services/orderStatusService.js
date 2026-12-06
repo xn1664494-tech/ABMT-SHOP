@@ -517,25 +517,25 @@ async function notifyOrderStatusChange(order, ctx) {
     const from = ctx.from;
     const toStatus = ctx.targetStatus;
     if (toStatus === 'confirmed') {
-      await notificationService.notify({ to, type: 'order_confirmed', title: '??n h?ng ?? ???c x?c nh?n', body: '??n ' + code + ' ?? ???c x?c nh?n.', link, data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'order_confirmed', title: 'Đơn hàng đã được xác nhận', body: 'Đơn ' + code + ' đã được xác nhận.', link, data: { orderCode: code } });
     } else if (toStatus === 'shipping') {
-      await notificationService.notify({ to, type: 'order_shipping', title: '??n h?ng ?ang ???c giao', body: '??n ' + code + ' ?ang giao. ' + (ctx.carrier ? ctx.carrier : '') + (ctx.trackingCode ? ' - M? v?n ??n: ' + ctx.trackingCode : ''), link, data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'order_shipping', title: 'Đơn hàng đang được giao', body: 'Đơn ' + code + ' đang giao. ' + (ctx.carrier ? ctx.carrier : '') + (ctx.trackingCode ? ' - Mã vận đơn: ' + ctx.trackingCode : ''), link, data: { orderCode: code } });
     } else if (toStatus === 'delivered') {
-      await notificationService.notify({ to, type: 'order_delivered', title: '??n h?ng ?? giao', body: '??n ' + code + ' ?? ???c giao th?nh c?ng.', link, data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'order_delivered', title: 'Đơn hàng đã giao', body: 'Đơn ' + code + ' đã được giao thành công.', link, data: { orderCode: code } });
     } else if (toStatus === 'cancelled') {
       if (ctx.actorName === 'admin') {
-        await notificationService.notify({ to, type: 'order_cancelled_admin', title: '??n h?ng b? h?y', body: '??n ' + code + ' ?? b? h?y.' + (ctx.reason ? ' L? do: ' + ctx.reason : ''), link, data: { orderCode: code } });
+        await notificationService.notify({ to, type: 'order_cancelled_admin', title: 'Đơn hàng bị hủy', body: 'Đơn ' + code + ' đã bị hủy.' + (ctx.reason ? ' Lý do: ' + ctx.reason : ''), link, data: { orderCode: code } });
       } else {
-        await notificationService.notifyStaff({ section: 'orders', type: 'order_cancelled_customer', title: 'Kh?ch ?? h?y ??n', body: 'Kh?ch ?? h?y ??n ' + code + '.', link: '/admin/orders/' + encodeURIComponent(code), data: { orderCode: code } });
+        await notificationService.notifyStaff({ section: 'orders', type: 'order_cancelled_customer', title: 'Khách đã hủy đơn', body: 'Khách đã hủy đơn ' + code + '.', link: '/admin/orders/' + encodeURIComponent(code), data: { orderCode: code } });
       }
     } else if (toStatus === 'return_requested') {
-      await notificationService.notifyStaff({ section: 'orders', type: 'return_requested', title: 'Y?u c?u ho?n tr? m?i', body: '??n ' + code + ' c? y?u c?u ho?n tr? m?i.', link: '/admin/orders/' + encodeURIComponent(code) + '#return', data: { orderCode: code } });
+      await notificationService.notifyStaff({ section: 'orders', type: 'return_requested', title: 'Yêu cầu hoàn trả mới', body: 'Đơn ' + code + ' có yêu cầu hoàn trả mới.', link: '/admin/orders/' + encodeURIComponent(code) + '#return', data: { orderCode: code } });
     } else if (toStatus === 'returned') {
       // ReturnService handles detailed messages; skip generic
     } else if (toStatus === 'completed' && from === 'return_requested') {
       // rejection handled by ReturnService
     } else if (toStatus === 'completed') {
-      await notificationService.notify({ to, type: 'order_completed', title: '??n h?ng ho?n t?t', body: '??n ' + code + ' ?? ho?n t?t.', link, data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'order_completed', title: 'Đơn hàng hoàn tất', body: 'Đơn ' + code + ' đã hoàn tất.', link, data: { orderCode: code } });
     }
   } catch (e) { console.warn('[notification] order status hook failed', e && e.message); }
 }

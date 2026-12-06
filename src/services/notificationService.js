@@ -81,12 +81,21 @@ const notify = async ({ to, type, title, body = '', link = '', data = {} }) => {
 const notifyStaff = async ({ section, type, title, body = '', link = '', data = {} }) => {
   try {
     const roles = STAFF_ROLES.filter((role) => canRoleAccessSection(role, section));
-    if (!roles.length) return [];
+    if (!roles.length) {
+      console.warn(`[notification] notifyStaff: không có role nào có quyền "${section}" (type=${type})`);
+      return [];
+    }
     const users = await User.find({
       role: { $in: roles },
       status: 'active',
-      isDeleted: false,
+      // $ne: true để tài khoản cũ thiếu trường isDeleted vẫn nhận được thông báo.
+      isDeleted: { $ne: true },
     }).select('_id role').lean();
+
+    if (!users.length) {
+      console.warn(`[notification] notifyStaff: không tìm thấy nhân sự nhận thông báo (section=${section}, type=${type})`);
+      return [];
+    }
 
     const results = await Promise.all(users.map((u) => notify({ to: u._id, type, title, body, link, data })));
     return results.filter(Boolean);
