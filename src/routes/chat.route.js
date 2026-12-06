@@ -7,7 +7,7 @@ const hub = require('../realtime/hub');
 const optionalAuth = require('../middleware/optionalAuth');
 
 const router = express.Router();
-const chatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, handler: (req, res) => res.status(429).json({ success: false, error: 'B?n thao t?c qu? nhanh, vui l?ng th? l?i.' }) });
+const chatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, handler: (req, res) => res.status(429).json({ success: false, error: 'Bạn thao tác quá nhanh, vui lòng thử lại.' }) });
 
 function getIdentity(req, res) {
   const userId = req.user && (req.user._id || req.user.id) ? String(req.user._id || req.user.id) : null;

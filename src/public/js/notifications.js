@@ -6,6 +6,7 @@
   var pollTimer = null;
   var sse = null;
   var lastUnread = 0;
+  var refreshPromise = null;
   var baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
 
   function api() {
@@ -16,9 +17,80 @@
       var token = (document.cookie.match(/(?:^|; )csrfToken=([^;]+)/) || [])[1];
       if (token) opts.headers['X-CSRF-Token'] = decodeURIComponent(token);
       if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-      return fetch(base + url, opts).then(function (r) { return r.json().catch(function(){ return {}; }).then(function(d){ if(!r.ok) throw d; return d; }); });
+      return fetch(base + url, opts).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) {
+            var err = new Error((d && (d.message || d.error)) || ('HTTP ' + r.status));
+            err.status = r.status;
+            err.data = d;
+            throw err;
+          }
+          return d;
+        });
+      });
     }
     return { get: function(url){ return req('GET', url); }, post: function(url, body){ return req('POST', url, body); } };
+  }
+
+  function statusOf(err) {
+    if (!err) return 0;
+    var status = Number(err.status || err.statusCode || err.code || (err.data && (err.data.status || err.data.statusCode)));
+    return isNaN(status) ? 0 : status;
+  }
+
+  function csrfToken() {
+    var match = document.cookie.match(/(?:^|; )csrfToken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  function ensureCsrfToken() {
+    var token = csrfToken();
+    if (token) return Promise.resolve(token);
+    return fetch('/api/auth/csrf', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json().catch(function () { return {}; }) : {}; })
+      .then(function (data) {
+        return (data && data.data && data.data.csrfToken) || csrfToken();
+      })
+      .catch(function () { return ''; });
+  }
+
+  function refreshSession() {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = ensureCsrfToken().then(function (token) {
+      var headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+      if (token) headers['X-CSRF-Token'] = token;
+      return fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: '{}',
+      });
+    }).then(function (r) {
+      if (!r.ok) {
+        console.warn('[notifications] refresh failed: HTTP ' + r.status);
+        return false;
+      }
+      return true;
+    }).catch(function (err) {
+      console.warn('[notifications] refresh failed:', (err && err.message) || err);
+      return false;
+    }).then(function (ok) {
+      refreshPromise = null;
+      return ok;
+    });
+    return refreshPromise;
+  }
+
+  function withRefreshRetry(requestFn) {
+    var attempt = function () { return Promise.resolve().then(requestFn); };
+    return attempt().catch(function (err) {
+      if (statusOf(err) !== 401) throw err;
+      console.warn('[notifications] gặp 401, thử làm mới phiên');
+      return refreshSession().then(function (ok) {
+        if (!ok) throw err;
+        return attempt();
+      });
+    });
   }
   function esc(s) { return String(s == null ? '' : s); }
   function fmtTime(iso) {
@@ -123,42 +195,84 @@
   function markRead(id) {
     var client = api();
     if (!client || !id) return Promise.resolve();
-    return client.post('/api/notifications/' + encodeURIComponent(id) + '/read', {}).then(function () {
+    return withRefreshRetry(function () {
+      return client.post('/api/notifications/' + encodeURIComponent(id) + '/read', {});
+    }).then(function () {
       refreshUnreadCount();
-    }).catch(function () {});
+    }).catch(function (err) {
+      console.warn('[notifications] mark read failed:', statusOf(err), (err && err.message) || err);
+    });
   }
 
   function markAllRead() {
     var client = api();
     if (!client) return Promise.resolve();
-    return client.post('/api/notifications/read-all', {}).then(function () {
+    return withRefreshRetry(function () {
+      return client.post('/api/notifications/read-all', {});
+    }).then(function () {
       refreshUnreadCount();
       document.querySelectorAll('.notif-item.is-unread').forEach(function (el) { el.classList.remove('is-unread'); var dot = el.querySelector('.notif-item-dot'); if (dot) dot.style.visibility = 'hidden'; });
       var pageList = document.querySelector('[data-notif-page-list]');
       if (pageList) pageList.querySelectorAll('.notif-item.is-unread').forEach(function (el) { el.classList.remove('is-unread'); });
-    }).catch(function () {});
+    }).catch(function (err) {
+      console.warn('[notifications] mark all read failed:', statusOf(err), (err && err.message) || err);
+    });
   }
 
   function refreshUnreadCount() {
     var client = api();
-    if (!client) return Promise.resolve();
-    return client.get('/api/notifications/unread-count').then(function (res) {
+    if (!client) return Promise.resolve(lastUnread);
+    return withRefreshRetry(function () {
+      return client.get('/api/notifications/unread-count');
+    }).then(function (res) {
       var count = res && res.data ? Number(res.data.count) || 0 : 0;
       setBadge(count);
       return count;
-    }).catch(function () { return lastUnread; });
+    }).catch(function (err) {
+      console.warn('[notifications] unread-count failed:', statusOf(err), (err && err.message) || err);
+      showErrorInOpenLists();
+      return lastUnread;
+    });
+  }
+
+  function renderError(container) {
+    if (!container) return;
+    container.innerHTML = '';
+    var p = document.createElement('p');
+    p.className = 'notif-empty';
+    p.appendChild(document.createTextNode('Không thể tải thông báo. '));
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'notif-link-btn';
+    retry.textContent = 'Thử lại';
+    retry.style.marginLeft = '6px';
+    retry.addEventListener('click', function () {
+      loadDropdown(container);
+      refreshUnreadCount();
+    });
+    p.appendChild(retry);
+    container.appendChild(p);
+  }
+
+  function showErrorInOpenLists() {
+    document.querySelectorAll('[data-notif-dropdown]:not([hidden]) [data-notif-list]').forEach(function (list) {
+      if (!list.querySelector('.notif-item')) renderError(list);
+    });
   }
 
   function loadDropdown(listEl) {
     var client = api();
     if (!client || !listEl) return;
     listEl.innerHTML = '<p class="notif-empty">Đang tải...</p>';
-    client.get('/api/notifications?limit=10').then(function (res) {
+    return withRefreshRetry(function () {
+      return client.get('/api/notifications?limit=10');
+    }).then(function (res) {
       var items = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
       // listForUser doesn't accept limit via query in our API; just slice
       renderItems(listEl, items.slice(0, 10), 'Chưa có thông báo.');
-    }).catch(function () {
-      listEl.innerHTML = '<p class="notif-empty">Không thể tải thông báo.</p>';
+    }).catch(function (err) {
+      console.warn('[notifications] dropdown load failed:', statusOf(err), (err && err.message) || err);
+      renderError(listEl);
     });
   }
 
@@ -171,6 +285,14 @@
       if (!btn || !dd) return;
 
       function open() {
+        // Chỉ mở một dropdown tại một thời điểm (nếu layout có nhiều chuông).
+        document.querySelectorAll('[data-notif-bell]').forEach(function (other) {
+          if (other === root) return;
+          var otherBtn = other.querySelector('[data-notif-toggle]');
+          var otherDropdown = other.querySelector('[data-notif-dropdown]');
+          if (otherDropdown) otherDropdown.hidden = true;
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
         dd.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
         loadDropdown(list);
@@ -304,13 +426,16 @@
       if (filter === 'unread') url += 'unread=1&';
       if (typeFilter) url += 'type=' + encodeURIComponent(typeFilter) + '&';
       if (!reset && cursor) url += 'cursor=' + encodeURIComponent(cursor) + '&';
-      return client.get(url).then(function (res) {
+      return withRefreshRetry(function () {
+        return client.get(url);
+      }).then(function (res) {
         var data = res && res.data ? res.data : {};
         var items = Array.isArray(data.items) ? data.items : [];
         renderPageItems(items, reset);
         cursor = data.nextCursor || '';
         if (loadMoreBtn) loadMoreBtn.hidden = !cursor;
-      }).catch(function () {
+      }).catch(function (err) {
+        console.warn('[notifications] page load failed:', statusOf(err), (err && err.message) || err);
         if (reset) listEl.innerHTML = '<p class="notif-empty">Không thể tải thông báo.</p>';
       });
     }
@@ -340,8 +465,24 @@
 
   function collectAllRendered() { return []; }
 
+  function readInitialUnread() {
+    var el = document.querySelector('[data-notif-badge]');
+    if (!el || el.hidden) return 0;
+    var text = String(el.textContent || '').trim();
+    if (!text) return 0;
+    if (text === '99+') return 100;
+    var count = parseInt(text, 10);
+    return isNaN(count) ? 0 : count;
+  }
+
   // Init
   document.addEventListener('DOMContentLoaded', function () {
+    // Trang công khai (login/register/error...) không có chuông: không gọi API
+    // thông báo để tránh 401/refresh không cần thiết.
+    if (!document.querySelector('[data-notif-bell]') && !document.querySelector('[data-notif-page]')) return;
+
+    // Số ban đầu do server render trong badge; API/SSE chỉ cập nhật tiếp.
+    lastUnread = readInitialUnread();
     initBell();
     initPage();
     refreshUnreadCount();

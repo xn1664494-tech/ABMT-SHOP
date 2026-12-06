@@ -544,17 +544,17 @@ async function notifyReturnAction(order, ctx) {
     const to = order.user;
     if (ctx.action === 'approve') {
       const deadline = ctx.shipDeadlineAt ? new Date(ctx.shipDeadlineAt).toLocaleDateString('vi-VN') : '';
-      await notificationService.notify({ to, type: 'return_approved', title: 'Y?u c?u ho?n tr? ???c duy?t', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' ?? ???c duy?t.' + (deadline ? ' H?n g?i h?ng: ' + deadline + '.' : ''), link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_approved', title: 'Yêu cầu hoàn trả được duyệt', body: 'Yêu cầu hoàn trả cho đơn ' + code + ' đã được duyệt.' + (deadline ? ' Hạn gửi hàng: ' + deadline + '.' : ''), link: link + '#return', data: { orderCode: code } });
     } else if (ctx.action === 'reject') {
-      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Yêu cầu hoàn trả bị từ chối', body: 'Yêu cầu hoàn trả cho đơn ' + code + ' bị từ chối.' + (ctx.note ? ' Lý do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
     } else if (ctx.action === 'receive') {
-      await notificationService.notify({ to, type: 'return_received', title: 'Shop ?? nh?n h?ng ho?n', body: 'Shop ?? nh?n h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_received', title: 'Shop đã nhận hàng hoàn', body: 'Shop đã nhận hàng hoàn cho đơn ' + code + '.', link: link + '#return', data: { orderCode: code } });
     } else if (ctx.action === 'refund') {
-      await notificationService.notify({ to, type: 'return_refunded', title: '?? ho?n ti?n', body: '??n ' + code + ' ?? ???c ho?n ti?n.', link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_refunded', title: 'Đã hoàn tiền', body: 'Đơn ' + code + ' đã được hoàn tiền.', link: link + '#return', data: { orderCode: code } });
     } else if (ctx.action === 'reject_after_inspection') {
-      await notificationService.notify({ to, type: 'return_rejected', title: 'Y?u c?u ho?n tr? b? t? ch?i', body: 'Y?u c?u ho?n tr? cho ??n ' + code + ' b? t? ch?i sau ki?m tra.' + (ctx.note ? ' L? do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_rejected', title: 'Yêu cầu hoàn trả bị từ chối', body: 'Yêu cầu hoàn trả cho đơn ' + code + ' bị từ chối sau kiểm tra.' + (ctx.note ? ' Lý do: ' + ctx.note : ''), link: link + '#return', data: { orderCode: code } });
     } else if (ctx.action === 'confirm_pickup') {
-      await notificationService.notify({ to, type: 'return_pickup_confirmed', title: '?? x?c nh?n l?ch l?y h?ng ho?n', body: 'Shop ?? x?c nh?n l?ch l?y h?ng ho?n cho ??n ' + code + '.', link: link + '#return', data: { orderCode: code } });
+      await notificationService.notify({ to, type: 'return_pickup_confirmed', title: 'Đã xác nhận lịch lấy hàng hoàn', body: 'Shop đã xác nhận lịch lấy hàng hoàn cho đơn ' + code + '.', link: link + '#return', data: { orderCode: code } });
     }
   } catch (e) { console.warn('[notification] return action hook failed', e && e.message); }
 }

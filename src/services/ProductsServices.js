@@ -150,18 +150,18 @@ async function notifyLowStockForItems(items) {
     if (!variant) continue;
     const stock = Number(variant.stock) || 0;
     if (stock <= 0) {
-      await notificationService.notifyStaff({ section: 'products', type: 'stock_out', title: 'S?n ph?m h?t h?ng', body: (product.name || 'S?n ph?m') + ' (SKU: ' + String(item.variantSku) + ') ?? h?t h?ng.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
+      await notificationService.notifyStaff({ section: 'products', type: 'stock_out', title: 'Sản phẩm hết hàng', body: (product.name || 'Sản phẩm') + ' (SKU: ' + String(item.variantSku) + ') đã hết hàng.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
     } else if (stock <= 5) {
-      await notificationService.notifyStaff({ section: 'products', type: 'stock_low', title: 'T?n kho s?p h?t', body: (product.name || 'S?n ph?m') + ' (SKU: ' + String(item.variantSku) + ') c?n ' + stock + ' s?n ph?m.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
+      await notificationService.notifyStaff({ section: 'products', type: 'stock_low', title: 'Tồn kho sắp hết', body: (product.name || 'Sản phẩm') + ' (SKU: ' + String(item.variantSku) + ') còn ' + stock + ' sản phẩm.', link: '/admin/products', data: { productId: String(product._id), sku: item.variantSku, stock } });
     }
   }
 }
 
 /**
- * Ho?n kho cho danh s?ch d?ng h?ng.
+ * Hoàn kho cho danh sách đơn hàng.
  * items: Array<{ productId, variantSku, qty }>
- * D?ng khi h?y ??n ho?c rollback t?o ??n th?t b?i.
- * Caller ph?i ch?n double-restore b?ng Order.stockRestoredAt (xem T6-1-3).
+ * Dùng khi hủy đơn hoặc rollback tạo đơn thất bại.
+ * Caller phải chặn double-restore bằng Order.stockRestoredAt (xem T6-1-3).
  */
 async function restoreStock(items) {
   const restored = [];

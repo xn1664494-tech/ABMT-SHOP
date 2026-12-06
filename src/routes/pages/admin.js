@@ -54,7 +54,7 @@ router.get('/admin', requirePageSection('dashboard'), asyncHandler(async (req, r
       : { labels: [], data: [] },
     donut: donutChart && Array.isArray(donutChart.labels) && donutChart.labels.length
       ? { labels: donutChart.labels, data: Array.isArray(donutChart.data) ? donutChart.data : [], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] }
-      : { labels: ['H?t h?ng', 'S?p h?t h?ng', 'C?n h?ng'], data: [stockSummary.outCount || 0, stockSummary.lowCount || 0, stockSummary.inCount || 0], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] },
+      : { labels: ['Hết hàng', 'Sắp hết hàng', 'Còn hàng'], data: [stockSummary.outCount || 0, stockSummary.lowCount || 0, stockSummary.inCount || 0], backgroundColor: ['#C0564B', '#D89A3A', '#4E7F6D'] },
   };
 
   res.render('pages/admin-dashboard', {
@@ -444,7 +444,7 @@ router.get(
     const data = await chatService.listConversations({ status: req.query.status || '', q: req.query.q || '' });
     res.set('Cache-Control', 'no-store');
     return res.render('pages/admin-inbox', {
-      title: 'H?p th? h? tr?',
+      title: 'Hộp thư hỗ trợ',
       flash,
       locals: { ...data, status: req.query.status || '', q: req.query.q || '', flash },
     });
