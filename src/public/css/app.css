@@ -2344,6 +2344,7 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 .notif-dropdown[hidden] { display: none !important; }
 .notif-dropdown-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef0f2; }
 .notif-dropdown-head strong { font-size: 14px; color: #111827; }
+.notif-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .notif-link-btn { border: 0; background: none; color: #2563eb; font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
 .notif-list { max-height: 360px; overflow: auto; }
 .notif-item { display: flex; gap: 10px; padding: 12px 14px; text-decoration: none; color: inherit; border-bottom: 1px solid #f3f4f6; align-items: flex-start; }
@@ -2361,6 +2362,60 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 .notif-toast-root { position: fixed; top: 84px; right: 16px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
 .notif-toast { background: #111827; color: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.18); font-size: 13px; line-height: 1.4; transition: opacity .25s ease, transform .25s ease; }
 .notif-toast.is-hide { opacity: 0; transform: translateY(-6px); }
+
+/* Notification page/list (shared: account tab + admin) */
+.notif-page-head { margin-bottom: 16px; }
+.notif-page-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.notif-page-toolbar .notif-filters { margin-bottom: 0; flex: 1 1 320px; }
+.notif-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.notif-filter { border: 1px solid #e5e7eb; background: #fff; color: #374151; padding: 8px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
+.notif-filter.is-active { background: #111827; color: #fff; border-color: #111827; }
+.notif-page-list { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.notif-empty-state { padding: 40px 20px; text-align: center; }
+.notif-empty-icon { font-size: 28px; margin: 0 0 8px; }
+.notif-empty-title { margin: 0; font-weight: 600; color: #111827; }
+.notif-empty-text { margin: 6px 0 0; color: #6b7280; font-size: 14px; line-height: 1.5; }
+.notif-page-more { margin-top: 16px; text-align: center; }
+
+.notif-bulk-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+.notif-link-btn--danger { color: #b91c1c; }
+
+.notif-item-wrap { position: relative; display: flex; align-items: stretch; border-bottom: 1px solid #f3f4f6; }
+.notif-item-wrap:last-child { border-bottom: 0; }
+.notif-item-wrap:hover { background: #f9fafb; }
+.notif-item-wrap.is-unread { background: #f5f9ff; }
+.notif-item-wrap .notif-item { flex: 1; min-width: 0; border-bottom: 0; background: transparent; }
+.notif-item-wrap .notif-item:hover { background: transparent; }
+.notif-item-wrap .notif-item-dot { visibility: hidden; }
+.notif-item-wrap.is-unread .notif-item-dot { visibility: visible; }
+
+.notif-delete-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 10px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9ca3af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.notif-delete-btn:hover { background: #fee2e2; color: #b91c1c; }
+.notif-delete-btn:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .notif-delete-btn { opacity: 0; pointer-events: none; }
+  .notif-item-wrap:hover .notif-delete-btn,
+  .notif-item-wrap:focus-within .notif-delete-btn { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 767.98px) {
+  .notif-delete-btn { opacity: 1; pointer-events: auto; }
+  .notif-bulk-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+}
 @media (max-width: 767.98px) {
   .notif-dropdown { position: fixed; top: calc(var(--header-offset, 69px) + 8px); right: 12px; left: 12px; width: auto; }
   .notif-toast-root { top: calc(var(--header-offset, 69px) + 8px); right: 12px; left: 12px; max-width: none; }

@@ -127,7 +127,7 @@
             </div>
             <div class="acc-detail-items">
               <% items.forEach(function (item) { %>
-                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku %>">
+                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku || '' %>" data-size="<%= item.size || '' %>" data-color="<%= item.color || '' %>" data-qty="<%= Number(item.qty) || 1 %>">
                   <span class="acc-thumb">
                     <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
                     <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>

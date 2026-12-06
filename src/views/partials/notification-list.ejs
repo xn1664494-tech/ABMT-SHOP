@@ -1,0 +1,62 @@
+﻿<%
+  var _items = Array.isArray(items) ? items : [];
+  var _nextCursor = nextCursor || '';
+  var _nextCursorIso = _nextCursor ? new Date(_nextCursor).toISOString() : '';
+  var _showStock = typeof showStock !== 'undefined' ? !!showStock : false;
+  var _emptyTitle = (typeof emptyTitle !== 'undefined' && emptyTitle) ? String(emptyTitle) : 'Chưa có thông báo';
+  var _emptyText = (typeof emptyText !== 'undefined' && emptyText)
+    ? String(emptyText)
+    : 'Khi có cập nhật về đơn hàng, hoàn trả hoặc tin nhắn, bạn sẽ thấy tại đây.';
+  var _listId = (typeof listId !== 'undefined' && listId) ? String(listId) : 'notif-page-list';
+  var _defaultLink = (typeof defaultLink !== 'undefined' && defaultLink) ? String(defaultLink) : '/account?tab=notifications';
+  var _loadMoreClass = (typeof loadMoreClass !== 'undefined' && loadMoreClass) ? String(loadMoreClass) : 'btn btn-outline';
+%>
+<div class="notif-page" data-notif-page data-next-cursor="<%= _nextCursorIso %>">
+  <div class="notif-page-toolbar">
+    <div class="notif-filters" role="tablist" aria-label="Bộ lọc thông báo">
+      <button type="button" class="notif-filter is-active" role="tab" aria-selected="true" data-notif-filter="all">Tất cả</button>
+      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="unread">Chưa đọc</button>
+      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="order">Đơn hàng</button>
+      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="return">Hoàn trả</button>
+      <% if (_showStock) { %>
+      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="stock">Tồn kho</button>
+      <% } %>
+      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="chat">Tin nhắn</button>
+    </div>
+    <div class="notif-bulk-actions">
+      <button type="button" class="notif-link-btn" data-notif-delete-read>Xóa đã đọc</button>
+      <button type="button" class="notif-link-btn notif-link-btn--danger" data-notif-delete-all>Xóa tất cả</button>
+    </div>
+  </div>
+
+  <div class="notif-page-list" data-notif-page-list id="<%= _listId %>">
+    <% if (!_items.length) { %>
+      <div class="notif-empty-state">
+        <p class="notif-empty-icon">🔔</p>
+        <p class="notif-empty-title"><%= _emptyTitle %></p>
+        <p class="notif-empty-text"><%= _emptyText %></p>
+      </div>
+    <% } else { %>
+      <% _items.forEach(function (item) { %>
+        <div class="notif-item-wrap <%= item.readAt ? '' : 'is-unread' %>" data-notif-id="<%= item.id %>">
+          <a class="notif-item" href="<%= item.link || _defaultLink %>" data-notif-link>
+            <span class="notif-item-icon"><%= (item.type || '').indexOf('order') !== -1 ? '🧾' : (item.type || '').indexOf('return') !== -1 ? '↩' : (item.type || '').indexOf('chat') !== -1 ? '💬' : (item.type || '').indexOf('stock') !== -1 ? '📦' : '🔔' %></span>
+            <span class="notif-item-body">
+              <span class="notif-item-title"><%= item.title %></span>
+              <% if (item.body) { %><span class="notif-item-text"><%= item.body %></span><% } %>
+              <span class="notif-item-time"><%= item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '' %></span>
+            </span>
+            <span class="notif-item-dot" aria-hidden="true"></span>
+          </a>
+          <button type="button" class="notif-delete-btn" data-notif-delete aria-label="Xóa thông báo" title="Xóa thông báo">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <div class="notif-page-more">
+    <button type="button" class="<%= _loadMoreClass %>" data-notif-load-more <%= _nextCursorIso ? '' : 'hidden' %>>Tải thêm</button>
+  </div>
+</div>

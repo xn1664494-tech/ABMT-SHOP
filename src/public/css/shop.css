@@ -1342,17 +1342,6 @@
 
 
 /* Notifications */
-/* Notification page */
-.notif-page-head { margin-bottom: 16px; }
-.notif-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.notif-filter { border: 1px solid #e5e7eb; background: #fff; color: #374151; padding: 8px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
-.notif-filter.is-active { background: #111827; color: #fff; border-color: #111827; }
-.notif-page-list { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.notif-empty-state { padding: 40px 20px; text-align: center; }
-.notif-empty-icon { font-size: 28px; margin: 0 0 8px; }
-.notif-empty-title { margin: 0; font-weight: 600; color: #111827; }
-.notif-empty-text { margin: 6px 0 0; color: #6b7280; font-size: 14px; line-height: 1.5; }
-.notif-page-more { margin-top: 16px; text-align: center; }
 
 /* Chat widget */
 .chat-fab-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 1400; }

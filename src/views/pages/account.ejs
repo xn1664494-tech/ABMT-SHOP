@@ -310,6 +310,24 @@
             </section>
           <% } %>
 
+          <% if (tab === 'notifications') { %>
+            <section class="acc-panel" aria-labelledby="acc-notifications-title">
+              <div class="acc-panel-head">
+                <h2 class="acc-panel-title" id="acc-notifications-title">Thông báo</h2>
+                <span class="acc-panel-link">Cập nhật về đơn hàng, hoàn trả và tin nhắn</span>
+              </div>
+              <%- include('../partials/notification-list', {
+                items: Array.isArray(L.notifications) ? L.notifications : [],
+                nextCursor: L.notificationNextCursor || '',
+                showStock: false,
+                defaultLink: '/account?tab=notifications',
+                loadMoreClass: 'btn btn-outline',
+                emptyTitle: 'Chưa có thông báo',
+                emptyText: 'Khi có cập nhật về đơn hàng, hoàn trả hoặc tin nhắn, bạn sẽ thấy tại đây.'
+              }) %>
+            </section>
+          <% } %>
+
           <% if (tab === 'addresses') { %>
             <section class="acc-panel" aria-labelledby="acc-addresses-title">
               <div class="acc-panel-head">

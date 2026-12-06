@@ -6,6 +6,7 @@ const User = require('../../model/User');
 const Order = require('../../model/Order');
 const Product = require('../../model/Products');
 const orderStatus = require('../../utils/orderStatus');
+const notificationService = require('../../services/notificationService');
 const { maskPhone } = require('../../utils/maskPhone');
 const { getFlash } = require('../../utils/flash');
 const { getAutoCompleteDays } = require('../../jobs/autoCompleteOrders');
@@ -37,7 +38,7 @@ router.get('/account', asyncHandler(async (req, res, next) => {
   }
 
   const tabQuery = queryValue(req, 'tab');
-  const tab = ['overview', 'orders', 'addresses', 'profile'].includes(tabQuery)
+  const tab = ['overview', 'orders', 'addresses', 'profile', 'notifications'].includes(tabQuery)
     ? tabQuery
     : 'overview';
 
@@ -60,6 +61,8 @@ router.get('/account', asyncHandler(async (req, res, next) => {
   let orders = [];
   let pagination = null;
   let recentOrders = [];
+  let notifications = [];
+  let notificationNextCursor = '';
 
   if (tab === 'orders') {
     const filter = { user: user._id };
@@ -97,6 +100,18 @@ router.get('/account', asyncHandler(async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(3)
       .lean();
+  } else if (tab === 'notifications') {
+    try {
+      const data = await notificationService.listForUser({
+        userId: user._id,
+        limit: 20,
+      });
+      notifications = Array.isArray(data.items) ? data.items : [];
+      notificationNextCursor = data.nextCursor || '';
+    } catch (error) {
+      notifications = [];
+      notificationNextCursor = '';
+    }
   }
 
   const addresses = Array.isArray(user.addresses) ? user.addresses : [];
@@ -112,6 +127,8 @@ router.get('/account', asyncHandler(async (req, res, next) => {
     title: 'Tài khoản của tôi',
     orders,
     recentOrders,
+    notifications,
+    notificationNextCursor,
     counts,
     totalOrders,
     processingCount,

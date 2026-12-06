@@ -48,25 +48,41 @@
   function appendTextWithLinks(container, text) {
     var s = String(text || '');
     var re = /(https?:\/\/[^\s]+|\/[a-zA-Z0-9][a-zA-Z0-9\-\/_?=&#%]*)/g;
+    var allowedPrefixes = ['/products/', '/catalog', '/cart', '/account/orders/', '/account', '/notifications', '/orders'];
     var last = 0;
     var m;
     while ((m = re.exec(s))) {
-      if (m.index > last) container.appendChild(document.createTextNode(s.slice(last, m.index)));
       var val = m[0];
+      var start = m.index;
+      var before = start > 0 ? s.charAt(start - 1) : '';
+      var boundaryOk = start === 0 || /\s|\(/.test(before);
+
+      // Cắt dấu câu cuối link (.,;:!?) để không dính vào href/text.
+      var trailing = '';
+      while (val.length > 1 && /[.,;:!?)]+$/.test(val)) {
+        trailing = val.slice(-1) + trailing;
+        val = val.slice(0, -1);
+      }
+
+      if (start > last) container.appendChild(document.createTextNode(s.slice(last, start)));
+
       var isInternal = val.charAt(0) === '/';
-      var ok = isInternal && !val.startsWith('//');
-      if (ok) {
+      var isAllowedInternal = isInternal && !val.startsWith('//') && boundaryOk && allowedPrefixes.some(function (prefix) {
+        return val === prefix || val.indexOf(prefix) === 0;
+      });
+
+      if (isAllowedInternal) {
         var a = document.createElement('a');
         a.href = val;
         a.textContent = val;
         a.className = 'chat-link';
         container.appendChild(a);
-      } else if (/^https?:\/\//i.test(val)) {
-        container.appendChild(document.createTextNode(val));
       } else {
         container.appendChild(document.createTextNode(val));
       }
-      last = m.index + val.length;
+
+      if (trailing) container.appendChild(document.createTextNode(trailing));
+      last = start + m[0].length;
     }
     if (last < s.length) container.appendChild(document.createTextNode(s.slice(last)));
   }
@@ -78,7 +94,7 @@
     products.forEach(function (p) {
       var a = document.createElement('a');
       a.className = 'chat-product-card';
-      a.href = p.link || '/products';
+      a.href = p.link || '/catalog';
       var name = document.createElement('div'); name.className = 'chat-product-name'; name.textContent = p.name || 'Sản phẩm';
       var price = document.createElement('div'); price.className = 'chat-product-price'; price.textContent = (Number(p.price) || 0).toLocaleString('vi-VN') + 'đ';
       var stock = document.createElement('div'); stock.className = 'chat-product-stock'; stock.textContent = p.inStock ? 'Còn hàng' : 'Hết hàng';
