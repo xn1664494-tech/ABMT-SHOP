@@ -13,6 +13,36 @@
   var currentId = null;
   var es = null;
 
+  function inboxDraftStorageKey(id) {
+    var uid = (document.body && document.body.getAttribute('data-user-id')) || 'guest';
+    return 'abmt:draft:v2:' + uid + ':admin-inbox-reply-' + String(id || '');
+  }
+  function saveInboxDraft(id) {
+    if (!replyText || !id) return;
+    try {
+      var val = replyText.value || '';
+      var key = inboxDraftStorageKey(id);
+      if (val.trim()) localStorage.setItem(key, JSON.stringify({ version:2, savedAt:Date.now(), expiresAt:Date.now()+86400000, data:{ value: val } }));
+      else localStorage.removeItem(key);
+    } catch (e) {}
+  }
+  function restoreInboxDraft(id) {
+    if (!replyText) return;
+    if (!id) { replyText.value = ''; return; }
+    try {
+      var raw = localStorage.getItem(inboxDraftStorageKey(id));
+      if (!raw) { replyText.value = ''; return; }
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.expiresAt || parsed.expiresAt < Date.now()) { replyText.value = ''; return; }
+      var val = parsed.data && parsed.data.value;
+      replyText.value = typeof val === 'string' ? val : '';
+    } catch (e) { replyText.value = ''; }
+  }
+  function clearInboxDraft(id) {
+    if (!id) return;
+    try { localStorage.removeItem(inboxDraftStorageKey(id)); } catch (e) {}
+  }
+
   function api() { return window.ABMT && window.ABMT.api ? window.ABMT.api : null; }
   function esc(s) { return String(s == null ? '' : s); }
   function fmtTime(v) { if (!v) return ''; var d = new Date(v); return isNaN(d.getTime()) ? '' : d.toLocaleString('vi-VN'); }
@@ -138,7 +168,7 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-canned]'), function (btn) {
     btn.addEventListener('click', function () {
-      if (replyText) { replyText.value = btn.getAttribute('data-canned') || ''; replyText.focus(); }
+      if (replyText) { replyText.value = btn.getAttribute('data-canned') || ''; saveInboxDraft(currentId); replyText.focus(); }
     });
   });
 

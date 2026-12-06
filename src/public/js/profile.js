@@ -173,7 +173,8 @@
           .patch('/api/profile/me', { name: name, email: email })
           .then(function (response) {
             renderProfile(response && response.data && response.data.user);
-            ABMT.toast.success('Cập nhật hồ sơ thành công');
+            if (window.FormDraft && profileForm) { try { window.FormDraft.clearForm(profileForm); } catch (e) {} }
+      ABMT.toast.success('Cập nhật hồ sơ thành công');
           })
           .catch(function (error) {
             if (handleUnauthorized(error)) return;

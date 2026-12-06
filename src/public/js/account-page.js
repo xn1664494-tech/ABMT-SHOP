@@ -123,7 +123,8 @@
 
         Promise.resolve(task)
           .then(function () {
-            if (toast) toast.success('Cập nhật địa chỉ thành công.');
+            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
+        if (toast) toast.success('Cập nhật địa chỉ thành công.');
             window.setTimeout(function () {
               window.location.reload();
             }, 400);

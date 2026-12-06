@@ -314,6 +314,7 @@
       var submit = form.querySelector('button[type="submit"]');
       if (submit) submit.disabled = true;
       client.put('/api/admin/users/' + encodeURIComponent(userId), payload).then(function () {
+        if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
         closeDialog('acc-edit-dialog');
         toast('Đã cập nhật tài khoản.', 'success');
         loadDetail(userId, true);
@@ -354,6 +355,7 @@
       if (submit) submit.disabled = true;
       client.post('/api/admin/users', payload).then(function (res) {
         var data = res && res.data ? res.data : {};
+        if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
         closeDialog('acc-create-dialog');
         toast('Đã tạo tài khoản.', 'success');
         if (data.tempPassword) showSecret('Mật khẩu ban đầu (chỉ hiển thị một lần)', data.tempPassword);

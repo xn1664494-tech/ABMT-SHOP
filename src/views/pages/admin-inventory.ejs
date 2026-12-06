@@ -23,7 +23,7 @@
 
       <section class="adm-pn" style="margin-top:16px;">
         <div class="adm-bd">
-          <form class="adm-filter" id="invFilterForm" onsubmit="return false;">
+          <form data-draft="off" class="adm-filter" id="invFilterForm" onsubmit="return false;">
             <label class="adm-field"><span class="adm-label">Tìm tên/SKU</span><input class="adm-input" type="search" id="invQ" placeholder="Từ khóa..."></label>
             <label class="adm-field"><span class="adm-label">Danh mục</span><select class="adm-select" id="invCategory"><option value="">Tất cả</option><% categories.forEach(function(c){ %><option value="<%= String(c._id) %>"><%= c.name %></option><% }) %></select></label>
             <label class="adm-field"><span class="adm-label">Trạng thái</span><select class="adm-select" id="invStatus"><option value="all">Tất cả</option><option value="low">Sắp hết</option><option value="out">Hết hàng</option></select></label>
@@ -44,7 +44,7 @@
       </section>
 
       <dialog id="inv-dialog" class="adm-dialog">
-        <form method="dialog" id="inv-dialog-form">
+        <form data-draft-key="admin-inventory-dialog" method="dialog" id="inv-dialog-form">
           <header><h3 id="inv-dialog-title">Điều chỉnh tồn kho</h3></header>
           <div class="adm-dialog-body">
             <p id="inv-dialog-info" class="adm-dialog-message"></p>

@@ -174,6 +174,9 @@
 
   function redirectAfterSuccess(response) {
     var checkoutForm = document.getElementById('checkoutForm');
+    if (checkoutForm && window.FormDraft && typeof window.FormDraft.clearForm === 'function') {
+      try { window.FormDraft.clearForm(checkoutForm); } catch (e) {}
+    }
     if (checkoutForm) {
       var event = document.createEvent('Event');
       event.initEvent('checkout:success', true, true);

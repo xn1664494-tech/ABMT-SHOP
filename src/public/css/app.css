@@ -1190,15 +1190,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .form-draft-restored {
   grid-column: 1 / -1;
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--mint);
-  color: var(--accent-deep);
+  padding: 8px 10px;
+  border: 1px solid #dbe7ff;
+  border-radius: 8px;
+  background: #f6f9ff;
+  color: #334155;
   font-size: 13px;
   line-height: 1.45;
 }
+.form-draft-restored-text { flex: 1 1 220px; }
+.form-draft-restored-note { color: #92400e; }
 /* Banner xác minh số điện thoại trên trang thanh toán (nằm ngoài lưới checkout). */
 .phone-verify-banner {
   grid-column: 1 / -1;

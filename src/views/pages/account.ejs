@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/shop.css">
 </head>
 <body class="shop"
+  data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>"
   <% if (typeof phoneVerifyOpen !== 'undefined' && phoneVerifyOpen) { %>data-phone-verify-open="1"<% } %>
   <% if (typeof phoneVerifyNext !== 'undefined' && phoneVerifyNext) { %>data-phone-verify-next="<%= phoneVerifyNext %>"<% } %>>
   <%- include('../partials/header') %>

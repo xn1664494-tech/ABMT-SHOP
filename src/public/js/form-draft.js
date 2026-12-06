@@ -1,29 +1,60 @@
-(function (global) {
+﻿(function (global) {
   'use strict';
 
-  var PREFIX = 'abmt:draft:';
-  var DEFAULT_TTL_MINUTES = 120;
+  var PREFIX = 'abmt:draft:v2:';
+  var LEGACY_PREFIX = 'abmt:draft:';
+  var DEFAULT_TTL_MINUTES = 1440;
   var DEBOUNCE_MS = 300;
-  var SENSITIVE_NAME_RE = /(password|pass|otp|code|token|csrf|card|cvv|secret)/i;
+  var MAX_BYTES = 50 * 1024;
+  var SENSITIVE_NAME_RE = /(password|passwd|otp|token|csrf|cvv|secret|cardnumber)/i;
 
-  function storage() {
+  function getStorage() {
+    var stores = [];
     try {
-      return global.sessionStorage || null;
-    } catch (error) {
-      return null;
-    }
+      if (global.localStorage) stores.push(global.localStorage);
+    } catch (error) {}
+    try {
+      if (global.sessionStorage) stores.push(global.sessionStorage);
+    } catch (error) {}
+    return stores[0] || null;
+  }
+
+  function getFallbackStorage(primary) {
+    try {
+      if (primary === global.localStorage && global.sessionStorage) return global.sessionStorage;
+    } catch (error) {}
+    try {
+      if (primary !== global.localStorage && global.localStorage) return global.localStorage;
+    } catch (error) {}
+    return null;
+  }
+
+  function allStores() {
+    var out = [];
+    try { if (global.localStorage) out.push(global.localStorage); } catch (error) {}
+    try { if (global.sessionStorage && out.indexOf(global.sessionStorage) === -1) out.push(global.sessionStorage); } catch (error) {}
+    return out;
+  }
+
+  function now() { return Date.now(); }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function formatTime(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
   function scopeKey(key, userId) {
-    return PREFIX + (userId || 'guest') + ':' + key;
+    return PREFIX + (userId || 'guest') + ':' + String(key || '');
   }
 
   function getUserId() {
     try {
       var body = global.document && global.document.body;
-      return (body && body.getAttribute('data-user-id')) || '';
+      return (body && body.getAttribute('data-user-id')) || 'guest';
     } catch (e) {
-      return '';
+      return 'guest';
     }
   }
 
@@ -34,42 +65,42 @@
 
   function isSensitiveElement(el) {
     if (!el) return true;
-    var name = el.name || el.getAttribute && el.getAttribute('name') || '';
-    if (isSensitiveName(name)) return true;
-    if (name === '_csrf' || String(name).toLowerCase() === 'csrf') return true;
     if (el.dataset && ('noDraft' in el.dataset)) return true;
+    if (el.closest && el.closest('[data-no-draft]')) return true;
+    var name = el.name || (el.getAttribute && el.getAttribute('name')) || '';
     var type = String(el.type || '').toLowerCase();
     if (type === 'password' || type === 'file') return true;
-    if (type === 'hidden' && String(name).toLowerCase() === 'item') return true;
     if (el.getAttribute && el.getAttribute('autocomplete') === 'one-time-code') return true;
-    if (el.closest && el.closest('[data-no-draft]')) return true;
+    if (name === '_csrf' || String(name).toLowerCase() === 'csrf') return true;
+    if (isSensitiveName(name)) return true;
     return false;
   }
 
-  function formHasSensitiveFields(form) {
+  function isFileElement(el) {
+    return !!(el && String(el.type || '').toLowerCase() === 'file');
+  }
+
+  function hasDraftableField(form) {
     if (!form || !form.elements) return false;
     for (var i = 0; i < form.elements.length; i++) {
       var el = form.elements[i];
-      var name = el.name || el.getAttribute && el.getAttribute('name') || '';
-      var type = String(el.type || '').toLowerCase();
-      if (type === 'password' || type === 'file') return true;
-      if (isSensitiveName(name)) return true;
-      if (name === '_csrf' || String(name).toLowerCase() === 'csrf') return true;
-      if (el.getAttribute && el.getAttribute('autocomplete') === 'one-time-code') return true;
+      if (isSensitiveElement(el)) continue;
+      if (!el.name) continue;
+      return true;
     }
     return false;
   }
 
   function snapshotForm(form) {
     var data = {};
-    var elements = form.elements;
+    var elements = form.elements || [];
     for (var i = 0; i < elements.length; i += 1) {
       var element = elements[i];
-      if (isSensitiveElement(element)) continue;
       var name = element.name;
       if (!name) continue;
+      if (isSensitiveElement(element)) continue;
       var type = String(element.type || '').toLowerCase();
-
+      if (type === 'button' || type === 'submit' || type === 'reset' || type === 'file') continue;
       if (type === 'radio') {
         if (element.checked) data[name] = { kind: 'radio', value: element.value };
         continue;
@@ -79,35 +110,84 @@
         if (element.checked) data[name].values.push(element.value);
         continue;
       }
-      if (type === 'file') continue;
       data[name] = { kind: 'value', value: element.value };
     }
     return data;
   }
 
-  function showRestoredNotice(formOrEl, message) {
+  function hasFileInputs(form) {
+    if (!form || !form.elements) return false;
+    for (var i = 0; i < form.elements.length; i++) {
+      if (isFileElement(form.elements[i])) return true;
+    }
+    return false;
+  }
+
+  function formDraftTtlMinutes(formOrEl) {
+    if (!formOrEl || !formOrEl.getAttribute) return DEFAULT_TTL_MINUTES;
+    var raw = formOrEl.getAttribute('data-draft-ttl');
+    if (!raw) return DEFAULT_TTL_MINUTES;
+    var n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : DEFAULT_TTL_MINUTES;
+  }
+
+  function escapeSelectorValue(value) {
+    var str = String(value || '');
+    if (global.CSS && typeof global.CSS.escape === 'function') return global.CSS.escape(str);
+    return str.replace(/[^a-zA-Z0-9_\-]/g, function (ch) { return '\\' + ch; });
+  }
+
+  function removeNoticeFor(formOrEl) {
+    if (!global.document || !formOrEl) return;
+    var idKey = formOrEl.id || (formOrEl.getAttribute && formOrEl.getAttribute('data-draft-key')) || '';
+    if (!idKey) return;
+    var existing = global.document.querySelector('[data-form-draft-restored-for="' + escapeSelectorValue(idKey) + '"]');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  }
+
+  function showRestoredNotice(formOrEl, message, options) {
     if (!formOrEl || !global.document || !formOrEl.parentNode) return;
-    var idKey = formOrEl.id || formOrEl.getAttribute && formOrEl.getAttribute('data-draft-key') || '';
-    var existing = global.document.querySelector('[data-form-draft-restored-for="' + CSS.escape ? CSS.escape(idKey) : idKey + '"]');
-    if (existing) existing.remove();
+    var opts = options || {};
+    var idKey = formOrEl.id || (formOrEl.getAttribute && formOrEl.getAttribute('data-draft-key')) || '';
+    if (idKey) {
+      var existing = global.document.querySelector('[data-form-draft-restored-for="' + escapeSelectorValue(idKey) + '"]');
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    }
     var notice = global.document.createElement('div');
     notice.className = 'form-draft-restored';
     notice.setAttribute('role', 'status');
-    notice.setAttribute('data-form-draft-restored-for', idKey);
-    notice.innerHTML = (message || 'Đã khôi phục bản nháp.') + ' <button type="button" class="form-draft-clear-btn" data-draft-clear-notice>Xóa bản nháp</button>';
-    formOrEl.parentNode.insertBefore(notice, formOrEl);
-    var btn = notice.querySelector('[data-draft-clear-notice]');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        if (formOrEl.tagName === 'FORM') clearForm(formOrEl);
-        else clearStandalone(formOrEl);
-        notice.remove();
-      });
+    if (idKey) notice.setAttribute('data-form-draft-restored-for', idKey);
+
+    var text = global.document.createElement('span');
+    text.className = 'form-draft-restored-text';
+    text.textContent = message || 'Đã khôi phục bản nháp.';
+    notice.appendChild(text);
+
+    if (opts.fileNote) {
+      var note = global.document.createElement('span');
+      note.className = 'form-draft-restored-note';
+      note.textContent = ' Tệp đính kèm cần chọn lại.';
+      notice.appendChild(note);
     }
+
+    var btn = global.document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'form-draft-clear-btn';
+    btn.setAttribute('data-draft-clear-notice', '');
+    btn.textContent = 'Xóa bản nháp';
+    notice.appendChild(btn);
+
+    formOrEl.parentNode.insertBefore(notice, formOrEl);
+    btn.addEventListener('click', function () {
+      if (formOrEl.tagName === 'FORM') clearForm(formOrEl);
+      else clearStandalone(formOrEl);
+      if (notice.parentNode) notice.parentNode.removeChild(notice);
+    });
   }
 
   function fire(element, type) {
-    var EventConstructor = global.Event || (global.document && global.document.defaultView && global.document.defaultView.Event);
+    if (!element || !global.document) return;
+    var EventConstructor = global.Event || (global.document.defaultView && global.document.defaultView.Event);
     if (!EventConstructor) return;
     var event;
     try {
@@ -151,28 +231,41 @@
       if (!entry || typeof entry !== 'object') return;
       var field = form.elements && form.elements.namedItem ? form.elements.namedItem(name) : null;
       if (!field) return;
+
       if (entry.kind === 'radio') {
-        var radios = form.querySelectorAll('input[type="radio"][name="' + CSS.escape(name) + '"]');
+        var radios = form.querySelectorAll('input[type="radio"][name="' + escapeSelectorValue(name) + '"]');
         var target = null;
         for (var i = 0; i < radios.length; i++) {
           if (radios[i].value === entry.value) { target = radios[i]; break; }
         }
         if (!target) return;
+        if (isSensitiveElement(target)) return;
         target.checked = true;
         fire(target, 'change');
         return;
       }
+
       if (entry.kind === 'checkbox') {
-        var boxes = form.querySelectorAll('input[type="checkbox"][name="' + CSS.escape(name) + '"]');
+        var boxes = form.querySelectorAll('input[type="checkbox"][name="' + escapeSelectorValue(name) + '"]');
+        var changed = null;
         (entry.values || []).forEach(function (value) {
           for (var j = 0; j < boxes.length; j++) {
-            if (boxes[j].value === value) boxes[j].checked = true;
+            if (boxes[j].value === value && !isSensitiveElement(boxes[j])) {
+              boxes[j].checked = true;
+              changed = boxes[j];
+            }
           }
         });
-        fire(boxes[0] || field, 'change');
+        if (changed) fire(changed, 'change');
         return;
       }
-      try { field.value = entry.value; } catch(e) {}
+
+      if (field.length && !field.tagName) {
+        // RadioNodeList - skip ambiguous case
+        return;
+      }
+      if (isSensitiveElement(field)) return;
+      try { field.value = entry.value; } catch (e) {}
       fire(field, 'input');
       fire(field, 'change');
     });
@@ -180,26 +273,87 @@
 
   function read(store, key) {
     if (!store) return null;
-    var raw = store.getItem(key);
+    var raw = null;
+    try { raw = store.getItem(key); } catch (error) { return null; }
     if (!raw) return null;
     try {
       var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.expiresAt || parsed.expiresAt < Date.now()) {
+      if (!parsed || typeof parsed !== 'object') {
         store.removeItem(key);
         return null;
       }
-      return parsed.data;
+      if (!parsed.expiresAt || parsed.expiresAt < now()) {
+        store.removeItem(key);
+        return null;
+      }
+      return parsed;
     } catch (error) {
-      store.removeItem(key);
+      try { store.removeItem(key); } catch (e) {}
       return null;
     }
   }
 
+  function cleanupExpired() {
+    allStores().forEach(function (store) {
+      var toRemove = [];
+      try {
+        for (var i = 0; i < store.length; i += 1) {
+          var key = store.key(i);
+          if (!key) continue;
+          if (key.indexOf(PREFIX) !== 0 && key.indexOf(LEGACY_PREFIX) !== 0) continue;
+          var raw = store.getItem(key);
+          if (!raw) { toRemove.push(key); continue; }
+          try {
+            var parsed = JSON.parse(raw);
+            if (!parsed || !parsed.expiresAt || parsed.expiresAt < now()) toRemove.push(key);
+          } catch (error) {
+            toRemove.push(key);
+          }
+        }
+      } catch (error) {}
+      toRemove.forEach(function (key) {
+        try { store.removeItem(key); } catch (error) {}
+      });
+    });
+  }
+
+  function removeKeyEverywhere(key) {
+    allStores().forEach(function (store) {
+      try { store.removeItem(key); } catch (error) {}
+    });
+  }
+
   function write(store, key, data, ttlMinutes) {
-    if (!store) return;
+    if (!store) return false;
+    var payload = {
+      version: 2,
+      savedAt: now(),
+      expiresAt: now() + (ttlMinutes || DEFAULT_TTL_MINUTES) * 60 * 1000,
+      data: data
+    };
+    var raw = '';
     try {
-      store.setItem(key, JSON.stringify({ expiresAt: Date.now() + (ttlMinutes || DEFAULT_TTL_MINUTES) * 60 * 1000, data: data }));
-    } catch (error) {}
+      raw = JSON.stringify(payload);
+    } catch (error) {
+      return false;
+    }
+    if (raw.length > MAX_BYTES) return false;
+    try {
+      store.setItem(key, raw);
+      return true;
+    } catch (error) {
+      cleanupExpired();
+      try {
+        store.setItem(key, raw);
+        return true;
+      } catch (retryError) {
+        var fallback = getFallbackStorage(store);
+        if (fallback) {
+          try { fallback.setItem(key, raw); return true; } catch (e) {}
+        }
+        return false;
+      }
+    }
   }
 
   var attachedForms = new WeakSet();
@@ -209,24 +363,38 @@
     if (!form || !global.document) return null;
     if (attachedForms.has(form)) return form._formDraftApi || null;
     if (form.dataset && form.dataset.draft === 'off') return null;
-    if (formHasSensitiveFields(form)) return null;
+    if (!hasDraftableField(form) && !(form.querySelector && form.querySelector('[data-draft-key]'))) {
+      // Vẫn attach nếu form có data-draft-key rõ ràng hoặc có thể có field sau này.
+      if (!(form.dataset && form.dataset.draftKey)) return null;
+    }
 
     var opts = options || {};
-    var key = String(opts.key || form.dataset.draftKey || form.id || form.name || (global.location ? (global.location.pathname + (form.getAttribute('action') || '')) : 'form'));
-    var ttlMinutes = Number(opts.ttlMinutes) || DEFAULT_TTL_MINUTES;
+    var key = String(opts.key || (form.dataset && form.dataset.draftKey) || form.id || form.getAttribute('name') || (global.location ? (global.location.pathname + '::' + (form.getAttribute('action') || form.id || 'form')) : 'form'));
+    var ttlMinutes = Number(opts.ttlMinutes) || formDraftTtlMinutes(form) || DEFAULT_TTL_MINUTES;
     var fullKey = scopeKey(key, getUserId());
-    var store = storage();
+    var store = getStorage();
     var timer = null;
 
     var saved = read(store, fullKey);
-    if (saved) {
-      restoreForm(form, saved);
-      showRestoredNotice(form, 'Đã khôi phục bản nháp.');
+    if (!saved) {
+      var fallbackStore = getFallbackStorage(store);
+      if (fallbackStore) saved = read(fallbackStore, fullKey);
+    }
+    if (saved && saved.data && typeof saved.data === 'object') {
+      restoreForm(form, saved.data);
+      var msg = 'Đã khôi phục bản nháp';
+      var timeLabel = formatTime(saved.savedAt);
+      if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
+      msg += '.';
+      showRestoredNotice(form, msg, { fileNote: hasFileInputs(form) });
       fire(form, 'formdraft:restored');
     }
 
     function persist() {
-      write(store, fullKey, snapshotForm(form), ttlMinutes);
+      var data = snapshotForm(form);
+      if (!data || !Object.keys(data).length) return;
+      var activeStore = getStorage();
+      write(activeStore, fullKey, data, ttlMinutes);
     }
     function schedule() {
       if (timer) global.clearTimeout(timer);
@@ -236,9 +404,13 @@
     form.addEventListener('input', schedule);
     form.addEventListener('change', schedule);
     form.addEventListener('submit', function () { persist(); });
-    form.addEventListener('formdraft:clear', function () { if (store) store.removeItem(fullKey); });
+    form.addEventListener('formdraft:clear', function () { removeKeyEverywhere(fullKey); removeNoticeFor(form); });
 
-    var api = { clear: function () { if (store) store.removeItem(fullKey); }, key: fullKey };
+    var api = {
+      clear: function () { removeKeyEverywhere(fullKey); removeNoticeFor(form); },
+      persist: persist,
+      key: fullKey
+    };
     form._formDraftApi = api;
     attachedForms.add(form);
     return api;
@@ -247,26 +419,37 @@
   function attachStandalone(el, options) {
     if (!el || !global.document) return null;
     if (attachedEls.has(el)) return el._formDraftApi || null;
+    if (el.tagName === 'FORM') return attachForm(el, options);
+    if (el.dataset && el.dataset.draft === 'off') return null;
     if (isSensitiveElement(el)) return null;
     var opts = options || {};
-    var key = String(opts.key || el.dataset.draftKey || el.id || el.name || 'draft-el');
+    var key = String(opts.key || (el.dataset && el.dataset.draftKey) || el.id || el.name || '');
     if (!key) return null;
-    var ttlMinutes = Number(opts.ttlMinutes) || DEFAULT_TTL_MINUTES;
+    var ttlMinutes = Number(opts.ttlMinutes) || formDraftTtlMinutes(el) || DEFAULT_TTL_MINUTES;
     var fullKey = scopeKey(key, getUserId());
-    var store = storage();
+    var store = getStorage();
     var timer = null;
 
     var saved = read(store, fullKey);
-    if (saved && typeof saved === 'object' && saved.value !== undefined) {
-      try { el.value = saved.value; } catch(e) {}
+    if (!saved) {
+      var fallbackStore = getFallbackStorage(store);
+      if (fallbackStore) saved = read(fallbackStore, fullKey);
+    }
+    if (saved && saved.data && typeof saved.data === 'object' && saved.data.value !== undefined) {
+      try { el.value = saved.data.value; } catch (e) {}
       fire(el, 'input');
-      showRestoredNotice(el, 'Đã khôi phục bản nháp.');
-    } else if (saved && typeof saved === 'string') {
-      try { el.value = saved; } catch(e) {}
+      fire(el, 'change');
+      var msg = 'Đã khôi phục bản nháp';
+      var timeLabel = formatTime(saved.savedAt);
+      if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
+      msg += '.';
+      showRestoredNotice(el, msg);
     }
 
     function persist() {
-      write(store, fullKey, { value: el.value }, ttlMinutes);
+      if (isSensitiveElement(el)) return;
+      var activeStore = getStorage();
+      write(activeStore, fullKey, { value: el.value }, ttlMinutes);
     }
     function schedule() {
       if (timer) global.clearTimeout(timer);
@@ -274,23 +457,29 @@
     }
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
-    el.addEventListener('formdraft:clear', function () { if (store) store.removeItem(fullKey); });
+    el.addEventListener('formdraft:clear', function () { removeKeyEverywhere(fullKey); removeNoticeFor(el); });
 
-    var api = { clear: function () { if (store) store.removeItem(fullKey); }, key: fullKey };
+    var api = {
+      clear: function () { removeKeyEverywhere(fullKey); removeNoticeFor(el); },
+      persist: persist,
+      key: fullKey
+    };
     el._formDraftApi = api;
     attachedEls.add(el);
     return api;
   }
 
   function clear(key, userId) {
-    var store = storage();
-    if (!store) return;
     var scope = userId === undefined ? getUserId() : userId;
-    store.removeItem(scopeKey(String(key || ''), scope));
+    removeKeyEverywhere(scopeKey(String(key || ''), scope));
   }
 
   function clearForm(form) {
     if (!form || !global.document) return;
+    if (form._formDraftApi && typeof form._formDraftApi.clear === 'function') {
+      form._formDraftApi.clear();
+      return;
+    }
     var event;
     var EventConstructor = global.Event || (global.document.defaultView && global.document.defaultView.Event);
     try {
@@ -304,6 +493,10 @@
 
   function clearStandalone(el) {
     if (!el || !global.document) return;
+    if (el._formDraftApi && typeof el._formDraftApi.clear === 'function') {
+      el._formDraftApi.clear();
+      return;
+    }
     var event;
     var EventConstructor = global.Event || (global.document.defaultView && global.document.defaultView.Event);
     try {
@@ -316,46 +509,53 @@
   }
 
   function clearAll() {
-    var store = storage();
-    if (!store) return;
-    var toRemove = [];
-    for (var i = 0; i < store.length; i += 1) {
-      var key = store.key(i);
-      if (key && key.indexOf(PREFIX) === 0) toRemove.push(key);
-    }
-    toRemove.forEach(function (k) { store.removeItem(k); });
+    allStores().forEach(function (store) {
+      var toRemove = [];
+      try {
+        for (var i = 0; i < store.length; i += 1) {
+          var key = store.key(i);
+          if (key && (key.indexOf(PREFIX) === 0 || key.indexOf(LEGACY_PREFIX) === 0)) toRemove.push(key);
+        }
+      } catch (error) {}
+      toRemove.forEach(function (k) {
+        try { store.removeItem(k); } catch (error) {}
+      });
+    });
   }
 
-  // Auto attach
+  function attachElementByNode(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (el.tagName === 'FORM') {
+      attachForm(el);
+      return;
+    }
+    if (el.hasAttribute && el.hasAttribute('data-draft-key')) {
+      attachStandalone(el);
+    }
+  }
+
   function autoAttachAll() {
     if (!global.document) return;
-    var forms = global.document.querySelectorAll('form');
-    forms.forEach(function (f) { attachForm(f); });
-    var els = global.document.querySelectorAll('[data-draft-key]');
-    els.forEach(function (el) {
+    Array.prototype.forEach.call(global.document.querySelectorAll('form'), function (f) { attachForm(f); });
+    Array.prototype.forEach.call(global.document.querySelectorAll('[data-draft-key]'), function (el) {
       if (el.tagName === 'FORM') attachForm(el);
       else attachStandalone(el);
     });
   }
 
-  // MutationObserver
   function observe() {
     if (!global.document || !global.MutationObserver) return;
     var mo = new MutationObserver(function (mutations) {
       mutations.forEach(function (m) {
-        m.addedNodes.forEach(function (node) {
-          if (node.nodeType !== 1) return;
-          if (node.tagName === 'FORM') attachForm(node);
+        Array.prototype.forEach.call(m.addedNodes || [], function (node) {
+          if (!node || node.nodeType !== 1) return;
+          attachElementByNode(node);
           if (node.querySelectorAll) {
-            node.querySelectorAll('form').forEach(function (f) { attachForm(f); });
-            node.querySelectorAll('[data-draft-key]').forEach(function (el) {
+            Array.prototype.forEach.call(node.querySelectorAll('form[data-draft-key], form'), function (f) { attachForm(f); });
+            Array.prototype.forEach.call(node.querySelectorAll('[data-draft-key]'), function (el) {
               if (el.tagName === 'FORM') attachForm(el);
               else attachStandalone(el);
             });
-          }
-          if (node.hasAttribute && node.hasAttribute('data-draft-key')) {
-            if (node.tagName === 'FORM') attachForm(node);
-            else attachStandalone(node);
           }
         });
       });
@@ -363,14 +563,13 @@
     mo.observe(global.document.body || global.document.documentElement, { childList: true, subtree: true });
   }
 
-  // Clear on logout/account switch hooks (listen for custom events)
   function setupGlobalClearEvents() {
-    if (!global.document) return;
-    global.addEventListener && global.addEventListener('formdraft:clear-all', clearAll);
-    // Also clear when user changes? We scope by userId; on login as different user, old scoped drafts remain but key differs. That's fine.
+    if (!global.addEventListener) return;
+    global.addEventListener('formdraft:clear-all', clearAll);
   }
 
   function init() {
+    cleanupExpired();
     autoAttachAll();
     observe();
     setupGlobalClearEvents();

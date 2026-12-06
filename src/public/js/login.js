@@ -142,7 +142,8 @@
           const nextFromUrl = getQueryParam('next');
           const redirectTarget = isSafeNext(nextFromUrl) ? nextFromUrl : '/';
           // replace để nút Back không quay lại trang login
-          window.location.replace(redirectTarget);
+          if (window.FormDraft) { try { window.FormDraft.clearForm(form); window.FormDraft.clear('login-form'); } catch (e) {} }
+      window.location.replace(redirectTarget);
         })
         .catch(function (error) {
           if (error && (error.code === 401 || error.status === 401)) {

@@ -35,7 +35,7 @@
 
       <section class="adm-pn" aria-label="Bộ lọc đơn hàng">
         <div class="adm-bd">
-          <form class="adm-filter" method="get" action="/admin/orders">
+          <form data-draft="off" class="adm-filter" method="get" action="/admin/orders">
             <% if (activeStatus && activeStatus !== 'all') { %>
               <input type="hidden" name="status" value="<%= activeStatus %>">
             <% } %>
@@ -201,7 +201,7 @@
         <% } %>
       <% } %>
   <dialog id="order-dialog" class="adm-dialog" aria-labelledby="order-dialog-title">
-    <form method="dialog" id="order-dialog-form">
+    <form data-draft-key="admin-order-dialog" method="dialog" id="order-dialog-form">
       <header><h3 id="order-dialog-title">Xác nhận thao tác</h3></header>
       <div class="adm-dialog-body">
         <p id="order-dialog-message" class="adm-dialog-message"></p>

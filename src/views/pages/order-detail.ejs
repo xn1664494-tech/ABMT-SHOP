@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -421,7 +421,6 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
-  <script src="/js/form-draft.js"></script>
   <script src="/js/image-lightbox.js"></script>
   <script src="/js/order-actions.js"></script>
 </body>

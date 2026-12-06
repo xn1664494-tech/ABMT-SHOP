@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -43,7 +43,7 @@
         <span class="badge <%= order.statusClass %>" data-status-label="<%= order.status %>"><%= order.statusLabel %></span>
       </header>
 
-      <form id="returnRequestForm" class="return-form" data-order-code="<%= order.code %>" data-max-images="<%= maxImages %>" data-max-bytes="<%= maxBytes %>" novalidate>
+      <form id="returnRequestForm" class="return-form" data-draft-key="order-return-<%= order.code %>" data-order-code="<%= order.code %>" data-max-images="<%= maxImages %>" data-max-bytes="<%= maxBytes %>" novalidate>
         <section class="return-section" aria-labelledby="return-items-title">
           <header class="return-section-head">
             <h2 id="return-items-title">Sản phẩm hoàn trả</h2>

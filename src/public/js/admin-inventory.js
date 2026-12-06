@@ -85,7 +85,8 @@
     if (!Number.isInteger(quantity) || quantity < 0) { document.getElementById('inv-dialog-error').textContent = 'Số lượng không hợp lệ'; document.getElementById('inv-dialog-error').hidden = false; return; }
     try {
       await window.ABMT.api.patch('/api/admin/inventory/' + pendingAdjust.productId + '/' + encodeURIComponent(pendingAdjust.sku), { mode: pendingAdjust.mode, quantity: quantity, reason: reason, note: note });
-      var t = toast(); if (t) t.success('Đã cập nhật tồn kho');
+      var _df = document.getElementById('inv-dialog-form'); if (window.FormDraft && _df) { try { window.FormDraft.clearForm(_df); } catch(e){} }
+        var t = toast(); if (t) t.success('Đã cập nhật tồn kho');
       document.getElementById('inv-dialog').close();
       loadData();
     } catch (err) {
