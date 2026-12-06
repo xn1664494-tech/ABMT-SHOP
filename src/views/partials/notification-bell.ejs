@@ -2,7 +2,7 @@
   var _bm = (typeof bellMode !== 'undefined' && bellMode) ? bellMode : 'customer';
   var _cu = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : ((typeof viewLocals !== 'undefined' && viewLocals && viewLocals.currentUser) ? viewLocals.currentUser : null);
   var _isLoggedIn = !!(_cu && (_cu.id || _cu._id));
-  var _allHref = _bm === 'admin' ? '/admin/notifications' : '/notifications';
+  var _allHref = _bm === 'admin' ? '/admin/notifications' : '/account?tab=notifications';
   var _unreadRaw = (typeof notifUnread !== 'undefined')
     ? notifUnread
     : ((typeof viewLocals !== 'undefined' && viewLocals && typeof viewLocals.notifUnread !== 'undefined') ? viewLocals.notifUnread : 0);
@@ -21,7 +21,11 @@
   <div class="notif-dropdown" data-notif-dropdown hidden>
     <div class="notif-dropdown-head">
       <strong>Thông báo</strong>
-      <button type="button" class="notif-link-btn" data-notif-read-all>Đánh dấu đã đọc hết</button>
+      <div class="notif-head-actions">
+        <button type="button" class="notif-link-btn" data-notif-read-all>Đánh dấu đã đọc hết</button>
+        <button type="button" class="notif-link-btn" data-notif-delete-read>Xóa đã đọc</button>
+        <button type="button" class="notif-link-btn notif-link-btn--danger" data-notif-delete-all>Xóa tất cả</button>
+      </div>
     </div>
     <div class="notif-list" data-notif-list>
       <p class="notif-empty">Đang tải...</p>

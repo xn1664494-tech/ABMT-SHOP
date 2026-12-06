@@ -56,6 +56,55 @@ router.post(
   }),
 );
 
+router.post(
+  '/delete-read',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const type = typeof req.body?.type === 'string' ? req.body.type : (typeof req.query.type === 'string' ? req.query.type : '');
+    const data = await notificationService.deleteManyForUser({
+      userId: req.user._id || req.user.id,
+      scope: 'read',
+      type,
+    });
+    return res.json({ success: true, data });
+  }),
+);
+
+router.post(
+  '/delete-all',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const type = typeof req.body?.type === 'string' ? req.body.type : (typeof req.query.type === 'string' ? req.query.type : '');
+    const data = await notificationService.deleteManyForUser({
+      userId: req.user._id || req.user.id,
+      scope: 'all',
+      type,
+    });
+    return res.json({ success: true, data });
+  }),
+);
+
+router.delete(
+  '/:id',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const result = await notificationService.deleteOneForUser({
+      userId: req.user._id || req.user.id,
+      id: req.params.id,
+    });
+    if (result.invalidId) {
+      return res.status(400).json({ success: false, error: 'Mã thông báo không hợp lệ' });
+    }
+    if (!result.deleted) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy thông báo' });
+    }
+    return res.json({ success: true, data: { deleted: result.deleted, unreadCount: result.unreadCount } });
+  }),
+);
+
 /**
  * SSE stream. Cần đăng nhập. Không thêm thư viện.
  */

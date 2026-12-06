@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Notification = require('../model/Notification');
 const User = require('../model/User');
 const { getRoleSections, STAFF_ROLES } = require('../config/permissions');
@@ -10,6 +11,18 @@ const safeLink = (value) => {
   if (!link) return '';
   if (!link.startsWith('/') || link.startsWith('//')) return '';
   return link;
+};
+
+const safeObjectId = (value) => {
+  const id = String(value || '').trim();
+  return mongoose.isValidObjectId(id) ? id : '';
+};
+
+const buildTypeFilter = (type) => {
+  const raw = safeText(type, 30);
+  if (!raw) return null;
+  const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return { $regex: '^' + escaped };
 };
 
 const canRoleAccessSection = (role, section) => {
@@ -108,7 +121,8 @@ const notifyStaff = async ({ section, type, title, body = '', link = '', data = 
 const listForUser = async ({ userId, cursor, unreadOnly = false, type = '', limit = 20 }) => {
   const filter = { user: userId };
   if (unreadOnly) filter.readAt = null;
-  if (type) filter.type = type;
+  const typeFilter = buildTypeFilter(type);
+  if (typeFilter) filter.type = typeFilter;
   if (cursor) {
     const d = new Date(cursor);
     if (!Number.isNaN(d.getTime())) filter.createdAt = { $lt: d };
@@ -136,6 +150,26 @@ const markAllRead = async (userId) => {
   return { modified: (res && (res.modifiedCount || res.nModified)) || 0 };
 };
 
+const deleteOneForUser = async ({ userId, id }) => {
+  const safeId = safeObjectId(id);
+  if (!safeId) return { deleted: 0, unreadCount: await countUnread(userId), invalidId: true };
+  const res = await Notification.deleteOne({ _id: safeId, user: userId });
+  const deleted = (res && (res.deletedCount || 0)) || 0;
+  const unreadCount = await countUnread(userId);
+  return { deleted, unreadCount };
+};
+
+const deleteManyForUser = async ({ userId, scope = 'all', type = '' }) => {
+  const filter = { user: userId };
+  if (scope === 'read') filter.readAt = { $ne: null };
+  const typeFilter = buildTypeFilter(type);
+  if (typeFilter) filter.type = typeFilter;
+  const res = await Notification.deleteMany(filter);
+  const deleted = (res && (res.deletedCount || 0)) || 0;
+  const unreadCount = await countUnread(userId);
+  return { deleted, unreadCount };
+};
+
 module.exports = {
   notify,
   notifyStaff,
@@ -143,5 +177,7 @@ module.exports = {
   countUnread,
   markRead,
   markAllRead,
+  deleteOneForUser,
+  deleteManyForUser,
   toPayload,
 };

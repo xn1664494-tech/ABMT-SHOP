@@ -7,9 +7,16 @@
   var accEmail = String(accUser.email || '');
   var accInitial = accName.trim() ? accName.trim().charAt(0).toUpperCase() : '?';
   var accRole = accUser.role || '';
+  var _notifUnreadRaw = (typeof notifUnread !== 'undefined')
+    ? notifUnread
+    : ((typeof locals !== 'undefined' && locals && typeof locals.notifUnread !== 'undefined') ? locals.notifUnread : 0);
+  var accNotifUnread = Number(_notifUnreadRaw);
+  if (!Number.isFinite(accNotifUnread) || accNotifUnread < 0) accNotifUnread = 0;
+  var accNotifBadge = accNotifUnread > 99 ? '99+' : String(accNotifUnread);
   var accMenu = [
     { key: 'overview', label: 'Tổng quan', href: '/account?tab=overview' },
     { key: 'orders', label: 'Đơn hàng', href: '/account?tab=orders' },
+    { key: 'notifications', label: 'Thông báo', href: '/account?tab=notifications' },
     { key: 'addresses', label: 'Sổ địa chỉ', href: '/account?tab=addresses' },
     { key: 'profile', label: 'Hồ sơ', href: '/account?tab=profile' }
   ];
@@ -33,6 +40,9 @@
         <span><%= item.label %></span>
         <% if (item.key === 'orders' && accHasProcessing) { %>
           <span class="acc-menu-badge"><%= accProcessing %></span>
+        <% } %>
+        <% if (item.key === 'notifications' && accNotifUnread > 0) { %>
+          <span class="acc-menu-badge" data-account-notif-badge><%= accNotifBadge %></span>
         <% } %>
       </a>
     <% }) %>

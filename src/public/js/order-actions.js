@@ -534,23 +534,92 @@
       if (action === 'buy-again') {
         event.preventDefault();
         if (!api()) return;
+        if (trigger.disabled) return;
+
         var rows = Array.prototype.slice.call(document.querySelectorAll('.acc-detail-item[data-product-id]'));
         var added = 0;
-        var skipped = 0;
+        var failed = [];
         trigger.disabled = true;
-        for (var i = 0; i < rows.length; i += 1) {
-          var productId = rows[i].getAttribute('data-product-id');
-          if (!productId) { skipped += 1; continue; }
+        trigger.setAttribute('aria-busy', 'true');
+
+        function rowName(row) {
+          var nameEl = row ? row.querySelector('.acc-detail-item-name') : null;
+          var name = nameEl ? String(nameEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+          return name || 'Sản phẩm';
+        }
+
+        function parseMaxAddable(error, desiredQty) {
+          var msg = String((error && (error.message || error.error)) || '');
+          var both = msg.match(/còn\s+(\d+)[\s,]+hiện có\s+(\d+)/i);
+          if (both) {
+            var stock = Number(both[1]);
+            var current = Number(both[2]);
+            var canAdd = stock - current;
+            return canAdd > 0 ? Math.min(canAdd, desiredQty - 1) : 0;
+          }
+          var only = msg.match(/chỉ còn\s+(\d+)/i) || msg.match(/còn\s+(\d+)/i);
+          if (only) {
+            var available = Number(only[1]);
+            return available > 0 ? Math.min(available, desiredQty - 1) : 0;
+          }
+          return 0;
+        }
+
+        function failureReason(error) {
+          var msg = String((error && (error.message || error.error)) || '').trim();
+          if (!msg) return 'không thêm được vào giỏ';
+          return msg;
+        }
+
+        async function addRow(row) {
+          var productId = row.getAttribute('data-product-id');
+          var size = String(row.getAttribute('data-size') || '').trim();
+          var color = String(row.getAttribute('data-color') || '').trim();
+          var qty = parseInt(row.getAttribute('data-qty'), 10);
+          var name = rowName(row);
+          if (!productId || !size || !color) {
+            failed.push(name + ': thiếu thông tin sản phẩm');
+            return;
+          }
+          if (!Number.isInteger(qty) || qty < 1) qty = 1;
+
           try {
-            await api().post('/api/cart/items', { product: productId, qty: 1 });
+            await api().post('/api/cart/items', { product: productId, size: size, color: color, qty: qty });
             added += 1;
+            return;
           } catch (error) {
-            skipped += 1;
+            var retryQty = parseMaxAddable(error, qty);
+            if (retryQty > 0) {
+              try {
+                await api().post('/api/cart/items', { product: productId, size: size, color: color, qty: retryQty });
+                added += 1;
+                failed.push(name + ': chỉ thêm được ' + retryQty + '/' + qty + ' (tồn kho không đủ)');
+                return;
+              } catch (retryError) {
+                failed.push(name + ': ' + failureReason(retryError));
+                return;
+              }
+            }
+            failed.push(name + ': ' + failureReason(error));
           }
         }
-        notify('Đã thêm ' + added + ' sản phẩm vào giỏ' + (skipped ? '; ' + skipped + ' sản phẩm hết hàng hoặc không thêm được' : ''), skipped ? 'info' : 'success');
+
+        for (var i = 0; i < rows.length; i += 1) {
+          await addRow(rows[i]);
+        }
+
         trigger.disabled = false;
-        window.location.href = '/cart';
+        trigger.removeAttribute('aria-busy');
+
+        if (added > 0) {
+          var summary = 'Đã thêm ' + added + '/' + rows.length + ' sản phẩm vào giỏ.';
+          if (failed.length) summary += ' Một số sản phẩm chưa thêm được: ' + failed.join('; ');
+          notify(summary, failed.length ? 'info' : 'success');
+          window.setTimeout(function () { window.location.href = '/cart'; }, 600);
+        } else {
+          var reason = failed.length ? failed.join('; ') : 'Không có sản phẩm hợp lệ để thêm vào giỏ.';
+          notify('Không thể mua lại. ' + reason, 'error');
+        }
         return;
       }
 
