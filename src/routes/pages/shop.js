@@ -386,7 +386,7 @@ ordersRouter.get('/orders/:id', asyncHandler(async (req, res, next) => {
     });
   }
 
-  const order = await Order.findById(req.params.id).lean();
+  const order = await Order.findById(req.params.id).populate('items.product', 'name slug images').lean();
   if (!order) {
     return res.status(404).render('error', {
       title: 'Không tìm thấy đơn hàng',

@@ -34,7 +34,8 @@
     "test:seed-verify": "node --require ./scripts/dns-fix.js --test test/index.seed.verify.test.js",
     "benchmark:product-list": "node scripts/benchmark-product-list.js",
     "evidence:query-optimization": "node --require ./scripts/dns-fix.js scripts/query-optimization-evidence.js",
-    "evidence:category-cache": "node --require ./scripts/dns-fix.js scripts/category-cache-evidence.js"
+    "evidence:category-cache": "node --require ./scripts/dns-fix.js scripts/category-cache-evidence.js",
+    "seed:images": "node scripts/seed-product-images.js"
   },
   "keywords": [],
   "author": "",

@@ -464,7 +464,7 @@ body.no-scroll { overflow: hidden; }
 .art-peach { background: var(--peach); }
 .art-lilac { background: var(--lilac); }
 .art-ico { width: 46%; height: 46%; fill: currentColor; stroke: none; }
-.product-photo { position: relative; z-index: 1; }
+.product-photo { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; font-size: 0; }
 .product-thumb.has-badge { position: relative; }
 .product-thumb.has-badge .badge { position: absolute; top: 8px; left: 8px; z-index: 1; }
 .product-thumb.has-badge .badge-count { top: 8px; right: 8px; left: auto; }

@@ -25,10 +25,11 @@
   }
   var artPastels = ['art-sky', 'art-mint', 'art-peach', 'art-lilac'];
   var artClass = artPastels[Math.abs(Number(artIndex) || 0) % artPastels.length];
+  var artFallback = '/images/placeholder/product.svg';
 %>
 <span class="product-art <%= artClass %>" aria-hidden="true">
   <svg class="art-ico"><use href="#<%= artSymbol %>"></use></svg>
 </span>
 <% if (artHasImage) { %>
-  <img src="<%= artImage %>" alt="<%= artName %>" loading="lazy" decoding="async" width="300" height="400" class="product-photo" data-product-photo>
+  <img src="<%= artImage %>" alt="<%= artName %>" loading="lazy" decoding="async" width="300" height="400" class="product-photo" data-product-photo onerror="this.onerror=null;this.style.display='none';">
 <% } %>

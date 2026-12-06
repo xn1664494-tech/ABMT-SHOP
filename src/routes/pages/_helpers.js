@@ -1,8 +1,25 @@
+const fs = require('fs');
+const path = require('path');
 const { ACCESS_COOKIE } = require('../../services/tokenService');
 const Order = require('../../model/Order');
 const { canCancelOrder } = require('../../services/OrderCancellationService');
 const orderPresentation = require('../../utils/orderPresentation');
 const orderStatus = require('../../utils/orderStatus');
+
+const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
+
+const isUsableImage = (value) => {
+  if (typeof value !== 'string') return false;
+  const v = value.trim();
+  if (!v) return false;
+  if (v.includes('cdn.example.com') || v.includes('/images/placeholder/')) return false;
+  if (/^https?:\/\//i.test(v)) return true;
+  if (v.startsWith('/')) {
+    const full = path.join(PUBLIC_DIR, v.replace(/^\/+/, ''));
+    return fs.existsSync(full);
+  }
+  return false;
+};
 
 const extractAccessToken = (req) => {
   const cookieToken = req.cookies ? req.cookies[ACCESS_COOKIE] : undefined;
@@ -167,17 +184,26 @@ const buildOrderDetail = (order, role, isOwner) => {
     statusClass: orderStatus.getStatusClass(status),
     paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
     paymentMethodLabel: orderPresentation.getPaymentMethodLabel(order.paymentMethod),
-    items: (order.items || []).map((item) => ({
-      productId: String(item.product || ''),
-      name: item.name || 'Sản phẩm',
-      image: item.image || '',
-      sku: item.sku || '-',
-      size: item.size || '-',
-      color: item.color || '-',
-      qty: Number(item.qty) || 0,
-      unitPriceLabel: orderPresentation.formatCurrency(item.unitPrice),
-      lineTotalLabel: orderPresentation.formatCurrency(item.lineTotal),
-    })),
+    items: (order.items || []).map((item) => {
+      const populatedProduct = item.product && typeof item.product === 'object' ? item.product : null;
+      const productImages = populatedProduct && Array.isArray(populatedProduct.images)
+        ? populatedProduct.images.filter(isUsableImage)
+        : [];
+      const snapshotImage = isUsableImage(item.image) ? String(item.image).trim() : '';
+      return {
+        productId: String((populatedProduct && populatedProduct._id) || item.product || ''),
+        productSlug: populatedProduct ? (populatedProduct.slug || '') : '',
+        name: item.name || (populatedProduct && populatedProduct.name) || 'Sản phẩm',
+        // Ưu tiên ảnh hiện tại của sản phẩm khi snapshot rỗng/ảnh cũ hỏng (chỉ phục vụ hiển thị).
+        image: snapshotImage || productImages[0] || '',
+        sku: item.sku || '-',
+        size: item.size || '-',
+        color: item.color || '-',
+        qty: Number(item.qty) || 0,
+        unitPriceLabel: orderPresentation.formatCurrency(item.unitPrice),
+        lineTotalLabel: orderPresentation.formatCurrency(item.lineTotal),
+      };
+    }),
     shipping: {
       fullName: address.fullName || '-',
       phone: address.phone || '-',
