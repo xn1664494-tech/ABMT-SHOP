@@ -370,6 +370,7 @@
 
           try {
             await cancelOrder(pendingCode, reasonCode, note, root);
+            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
           } catch (error) {
             handleConflict(error);
             updateCancelState();
@@ -389,13 +390,6 @@
         returnCloseButton.addEventListener('click', closeReturnDialog);
       }
       returnDialog.addEventListener('cancel', closeReturnDialog);
-
-      if (window.FormDraft && returnForm) {
-        window.FormDraft.attach(returnForm, { key: 'return-' + (pendingReturnCode || 'detail') });
-      }
-      if (window.FormDraft && form) {
-        window.FormDraft.attach(form, { key: 'cancel-' + (pendingCode || 'detail') });
-      }
 
       if (returnForm) {
         returnForm.addEventListener('submit', async function (event) {

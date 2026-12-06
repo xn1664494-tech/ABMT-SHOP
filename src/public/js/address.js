@@ -459,7 +459,8 @@
             if (window.history.length > 1) {
               window.history.back();
             } else {
-              window.location.href = '/account';
+              if (window.FormDraft && ownerForm) { try { window.FormDraft.clearForm(ownerForm); } catch (e) {} }
+      window.location.href = '/account';
             }
           }, 400);
         })

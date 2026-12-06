@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body class="shop">
+<body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});

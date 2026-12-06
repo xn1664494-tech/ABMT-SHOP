@@ -88,7 +88,7 @@
   <div class="acc-layout" style="margin-top:16px;">
     <section class="adm-pn acc-list-pane" aria-label="Danh sách tài khoản">
       <div class="adm-bd">
-        <form class="adm-filter acc-filter" method="get" action="/admin/accounts">
+        <form data-draft="off" class="adm-filter acc-filter" method="get" action="/admin/accounts">
           <input type="hidden" name="tab" value="<%= tab %>">
           <label class="adm-field">
             <span class="adm-label">Tìm theo tên, email hoặc SĐT</span>
@@ -135,7 +135,7 @@
 <% } %>
 
 <dialog id="acc-create-dialog" class="adm-dialog" aria-labelledby="acc-create-title">
-  <form method="dialog" id="acc-create-form" autocomplete="off">
+  <form data-draft-key="admin-account-create" method="dialog" id="acc-create-form" autocomplete="off">
     <header><h3 id="acc-create-title">Thêm tài khoản</h3></header>
     <div class="adm-dialog-body">
       <label class="adm-field"><span class="adm-label">Họ tên *</span><input class="adm-input" name="name" maxlength="80" required></label>
@@ -160,7 +160,7 @@
 </dialog>
 
 <dialog id="acc-edit-dialog" class="adm-dialog" aria-labelledby="acc-edit-title">
-  <form method="dialog" id="acc-edit-form" autocomplete="off">
+  <form data-draft-key="admin-account-edit" method="dialog" id="acc-edit-form" autocomplete="off">
     <header><h3 id="acc-edit-title">Sửa tài khoản</h3></header>
     <div class="adm-dialog-body">
       <input type="hidden" name="userId">
@@ -191,7 +191,7 @@
 </dialog>
 
 <dialog id="acc-secret-dialog" class="adm-dialog" aria-labelledby="acc-secret-title">
-  <form method="dialog">
+  <form data-draft="off" method="dialog">
     <header><h3 id="acc-secret-title">Mật khẩu tạm thời</h3></header>
     <div class="adm-dialog-body">
       <p class="adm-hint">Mật khẩu này chỉ hiển thị một lần. Hãy sao chép và gửi cho người dùng.</p>

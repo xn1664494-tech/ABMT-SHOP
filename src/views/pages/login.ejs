@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/shop.css">
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
   <%- include('../partials/flash') %>
   <main id="main-content" class="main-content">
@@ -18,7 +18,7 @@
           <p class="asw-add-note" role="status">Đang thêm tài khoản, tài khoản hiện tại vẫn được giữ.</p>
         <% } %>
         <div id="asw-login-cards" class="asw-cards" data-asw-login data-asw-next="<%= locals && locals.next ? locals.next : '' %>" hidden></div>
-        <form id="loginForm" class="auth-form" novalidate>
+        <form id="loginForm" class="auth-form" novalidate data-draft-key="login-form">
           <div class="field">
             <label class="label" for="loginEmail">Email</label>
             <input type="email" name="email" id="loginEmail" class="input" autocomplete="username" required aria-invalid="false" aria-describedby="loginEmailError" value="<%= locals && locals.email ? locals.email : '' %>">

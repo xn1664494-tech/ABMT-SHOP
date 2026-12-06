@@ -374,7 +374,10 @@
     api.post('/api/orders/' + encodeURIComponent(orderCode) + '/return', payload)
       .then(function () {
         clearDraft();
-        notify('Yêu cầu hoàn trả đã được gửi', 'success');
+        if (window.FormDraft && typeof window.FormDraft.clearForm === 'function') {
+        try { window.FormDraft.clearForm(form); window.FormDraft.clear('order-return-' + orderCode); } catch (e) {}
+      }
+      notify('Yêu cầu hoàn trả đã được gửi', 'success');
         window.location.href = '/account/orders/' + encodeURIComponent(orderCode);
       })
       .catch(function (error) {

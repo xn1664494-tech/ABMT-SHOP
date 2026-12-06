@@ -18,7 +18,7 @@
   <section class="adm-pn inbox-list-pane">
     <header><h3>Hội thoại</h3></header>
     <div class="adm-bd">
-      <form class="adm-filter" method="get" action="/admin/inbox" style="margin-bottom:10px;">
+      <form data-draft="off" class="adm-filter" method="get" action="/admin/inbox" style="margin-bottom:10px;">
         <label class="adm-field"><span class="adm-label">Tìm kiếm</span><input class="adm-input" name="q" value="<%= q %>" placeholder="Mã đơn hoặc nội dung"></label>
         <button class="adm-btn adm-btn--sm" type="submit">Tìm</button>
       </form>
@@ -66,7 +66,7 @@
           <button type="button" class="inbox-canned-btn" data-canned="Bạn vui lòng cho mình xin mã đơn hàng để mình kiểm tra giúp bạn nhé.">Hỏi mã đơn</button>
           <button type="button" class="inbox-canned-btn" data-canned="Mình đã ghi nhận thông tin của bạn. Mình sẽ kiểm tra và phản hồi sớm nhất.">Đã ghi nhận</button>
         </div>
-        <textarea id="inbox-reply-text" class="adm-input inbox-reply-text" rows="3" placeholder="Nhập trả lời cho khách..." maxlength="2000"></textarea>
+        <textarea id="inbox-reply-text" data-draft="off" class="adm-input inbox-reply-text" rows="3" placeholder="Nhập trả lời cho khách..." maxlength="2000"></textarea>
         <div class="inbox-reply-row">
           <span class="adm-hint" id="inbox-reply-hint"></span>
           <button type="button" class="adm-btn" id="inbox-send">Gửi</button>

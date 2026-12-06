@@ -6,7 +6,7 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
   <div data-flash data-type="info" hidden></div>
   <%
@@ -205,12 +205,13 @@
               <h3 class="size-finder-title">Tìm size cho tôi</h3>
               <div class="size-finder-fields">
                 <label>Chiều cao (cm)
-                  <input type="number" id="find-height" class="input" inputmode="numeric" min="120" max="220" placeholder="Ví dụ: 170">
+                  <input type="number" id="find-height" class="input" inputmode="numeric" min="120" max="220" placeholder="Ví dụ: 170" data-draft-key="size-finder-height">
                 </label>
                 <label>Cân nặng (kg)
-                  <input type="number" id="find-weight" class="input" inputmode="numeric" min="30" max="150" placeholder="Ví dụ: 65">
+                  <input type="number" id="find-weight" class="input" inputmode="numeric" min="30" max="150" placeholder="Ví dụ: 65" data-draft-key="size-finder-weight">
                 </label>
                 <button type="button" class="btn btn-sm btn-dark" id="find-size-btn">Gợi ý size</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="size-finder-clear-draft" data-size-finder-clear>Xóa bản nháp</button>
               </div>
               <div class="size-finder-result" id="size-finder-result" aria-live="polite" hidden>
                 <span id="size-finder-text"></span>
@@ -265,5 +266,25 @@
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/product-detail.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var btn = document.getElementById('size-finder-clear-draft');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        ['find-height', 'find-weight'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          el.value = '';
+          if (window.FormDraft && typeof window.FormDraft.clearStandalone === 'function') {
+            window.FormDraft.clearStandalone(el);
+          }
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        var result = document.getElementById('size-finder-result');
+        if (result) result.hidden = true;
+      });
+    });
+  </script>
 </body>
 </html>

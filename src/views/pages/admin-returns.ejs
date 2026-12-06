@@ -26,7 +26,7 @@
 
       <section class="adm-pn" aria-label="Bộ lọc hoàn trả">
         <div class="adm-bd">
-          <form class="adm-filter" method="get" action="/admin/returns">
+          <form data-draft="off" class="adm-filter" method="get" action="/admin/returns">
             <% if (activeStatus) { %>
               <input type="hidden" name="status" value="<%= activeStatus %>">
             <% } %>
