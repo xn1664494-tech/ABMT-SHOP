@@ -78,7 +78,7 @@
                   <div class="cart-line-controls">
                     <div class="qty-control" role="group" aria-label="Số lượng <%= productName %>">
                       <button type="button" class="qty-btn" data-action="dec" aria-label="Giảm số lượng">−</button>
-                      <input type="number" class="qty-field" value="<%= qty % data-draft="off">" min="1" max="<%= maxStock || qty %>" data-saved="<%= qty %>" inputmode="numeric" aria-label="Số lượng <%= productName %>">
+                      <input type="number" class="qty-field" value="<%= qty %>" data-draft="off" min="1" max="<%= maxStock || qty %>" data-saved="<%= qty %>" inputmode="numeric" aria-label="Số lượng <%= productName %>">
                       <button type="button" class="qty-btn" data-action="inc" aria-label="Tăng số lượng">+</button>
                     </div>
                     <button type="button" class="btn btn-ghost btn-sm" data-action="remove">Xóa</button>

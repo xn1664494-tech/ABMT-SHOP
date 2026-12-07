@@ -51,6 +51,14 @@
     var next = document.getElementById('invNext'); if (next) next.onclick = function(){ currentPage++; loadData(); };
   }
 
+  var invFilterForm = document.getElementById('invFilterForm');
+  if (invFilterForm) {
+    invFilterForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      currentPage = 1;
+      loadData();
+    });
+  }
   document.getElementById('invApplyBtn').addEventListener('click', function(){ currentPage = 1; loadData(); });
   document.querySelectorAll('[data-inv-status]').forEach(function(btn){
     btn.addEventListener('click', function(){
