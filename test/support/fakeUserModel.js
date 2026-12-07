@@ -170,6 +170,14 @@ const createFakeUserModel = () => {
       const q = { setOptions() { return q; }, lean() { return q; }, select() { return q; }, then(res, rej) { return exec().then(res, rej); }, catch(rej) { return exec().catch(rej); } };
       return q;
     },
+    async deleteOne(filter = {}) {
+      const index = users.findIndex((item) =>
+        String(item._id).toLowerCase() === String(filter._id).toLowerCase() &&
+        (filter.isDeleted === undefined || item.isDeleted === filter.isDeleted));
+      if (index === -1) return { deletedCount: 0 };
+      users.splice(index, 1);
+      return { deletedCount: 1 };
+    },
     findByIdAndUpdate(id, update = {}, options = {}) {
       const exec = async () => {
         const index = users.findIndex((item) => String(item._id).toLowerCase() === String(id).toLowerCase());

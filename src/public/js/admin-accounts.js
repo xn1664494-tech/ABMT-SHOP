@@ -117,6 +117,9 @@
     }
     if (PAGE.canManage && isDeleted) {
       html += '<button type="button" class="adm-btn adm-btn--sm" data-acc-action="restore">Khôi phục</button>';
+      if (!isSelf) {
+        html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="purge">Xóa vĩnh viễn</button>';
+      }
     }
     if (!isDeleted && !isSelf && ['admin','hr','pr'].indexOf(user.role) !== -1 && window.ABMTAccountSwitcher) {
       html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="login-as">Đăng nhập tài khoản này</button>';
@@ -259,6 +262,21 @@
         refreshListSilently();
         loadDetail(user.id, false);
       }).catch(function (e) { toast((e && e.message) || 'Không thể khôi phục.', 'error'); })
+        .finally(function () { btnDisable(action, false); });
+      return;
+    }
+
+    if (action === 'purge') {
+      if (!window.confirm('Xóa vĩnh viễn tài khoản ' + (user.name || '') + '? Hành động này KHÔNG THỂ khôi phục.')) return;
+      btnDisable(action, true);
+      client.del('/api/admin/users/' + encodeURIComponent(user.id) + '/permanent').then(function () {
+        toast('Đã xóa vĩnh viễn tài khoản.', 'success');
+        if (detailBody) detailBody.innerHTML = '<p class="adm-empty-item">Tài khoản đã bị xóa vĩnh viễn.</p>';
+        if (detailTitle) detailTitle.textContent = 'Chi tiết tài khoản';
+        if (detailHint) detailHint.textContent = 'Chọn một tài khoản từ danh sách';
+        currentDetail = null;
+        refreshListSilently();
+      }).catch(function (e) { toast((e && e.message) || 'Không thể xóa vĩnh viễn tài khoản.', 'error'); })
         .finally(function () { btnDisable(action, false); });
       return;
     }

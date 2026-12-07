@@ -262,6 +262,17 @@ router.delete(
 );
 
 /**
+ * DELETE /api/admin/users/:userId/permanent - Xoa vinh vien (chi tai khoan da xoa mem).
+ */
+router.delete(
+  '/users/:userId/permanent',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  AdminUserController.permanentDelete,
+);
+
+/**
  * PATCH /api/admin/users/:userId/restore - Khoi phuc tai khoan.
  */
 router.patch(

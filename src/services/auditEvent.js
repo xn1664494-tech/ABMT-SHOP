@@ -9,6 +9,7 @@ const AUDIT_ACTIONS = Object.freeze({
   ADMIN_USER_UPDATED: 'admin.user.updated',
   ADMIN_USER_DELETED: 'admin.user.deleted',
   ADMIN_USER_RESTORED: 'admin.user.restored',
+  ADMIN_USER_PURGED: 'admin.user.purged',
   ADMIN_USER_PASSWORD_RESET: 'admin.user.password_reset',
   ADMIN_USER_REVEALED: 'user.reveal',
   ADMIN_ROLE_PERMISSIONS_UPDATED: 'admin.role_permissions.updated',
