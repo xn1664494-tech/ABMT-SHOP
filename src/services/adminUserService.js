@@ -219,12 +219,16 @@ const ensureNotLastActiveAdmin = async (user, { changingRole, changingStatus, de
 
 const updateUserRole = async ({ targetUserId, role, actor }) => {
   if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  if (!actor || actor.role !== 'admin') {
+    throw new ErrorResponse('Chi quan tri vien moi duoc doi vai tro', 403);
+  }
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
   const isSelf = actorId === String(targetUserId).trim().toLowerCase();
   if (isSelf && role !== actor.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
 
   const existing = await getUserById(targetUserId, { includeDeleted: true });
   if (existing.isDeleted) throw new ErrorResponse('Khong the doi vai tro tai khoan da xoa', 400);
+  if (existing.status !== 'active') throw new ErrorResponse('Chi doi vai tro tai khoan dang hoat dong', 400);
   if (existing.role === role) return { user: toAdminUser(existing), changed: false };
   await ensureNotLastActiveAdmin(existing, { changingRole: role });
 
@@ -355,7 +359,9 @@ const updateUser = async ({ targetUserId, payload, actor }) => {
     }
   }
   if (payload.role !== undefined) {
+    if (!actor || actor.role !== 'admin') throw new ErrorResponse('Chi quan tri vien moi duoc doi vai tro', 403);
     if (isSelf && payload.role !== existing.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
+    if (existing.status !== 'active') throw new ErrorResponse('Chi doi vai tro tai khoan dang hoat dong', 400);
     await ensureNotLastActiveAdmin(existing, { changingRole: payload.role });
     next.role = payload.role;
   }
