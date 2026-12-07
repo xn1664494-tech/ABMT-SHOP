@@ -9,6 +9,8 @@ node_modules/
 
 # local report / scratch files
 file.pdf
+test-output.txt
+check-ejs.js
 
 # logs
 logs
