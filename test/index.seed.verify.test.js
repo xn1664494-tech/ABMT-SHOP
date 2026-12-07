@@ -6,7 +6,7 @@
  * - Tên database không chứa "test" (bảo vệ tránh xóa nhầm production).
  *
  * Chạy sau script seed:
- *   $env:SEED_CONFIRM="1"; npm run seed
+ *   $env:SEED_CONFIRM="abmt_shop_test"; $env:SEED_ADMIN_PASSWORD="<mat-khau-12-ky-tu>"; npm run seed
  *   npm run test:seed-verify
  */
 const path = require('node:path');

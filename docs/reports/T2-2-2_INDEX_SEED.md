@@ -48,8 +48,8 @@
 ## C. Script seed (`scripts/seed.js`)
 
 ### Tính năng chính
-- Yêu cầu `SEED_CONFIRM=1` trước khi chạy (bảo vệ sơ ce).
-- Yêu cầu `MONGODB_URI` trong `.env`; tên database **phải chứa "test"** (tránh xóa nhầm production).
+- Yêu cầu `SEED_CONFIRM=<dbName>` khớp đúng tên database trong `MONGODB_URI` trước khi chạy (bảo vệ sơ sể); tự từ chối database production.
+- Yêu cầu `MONGODB_URI` và `SEED_ADMIN_PASSWORD` (≥ 12 ký tự) trong môi trường; từ chối tên database production (`abmt_shop_prod`, hoặc tên chứa `prod`).
 - Kết nối MongoDB với retry (5 lần, delay 3000ms).
 - Gọi `User.init()`, `Category.init()`, `Product.init()` để tạo index trên DB thật.
 - **Idempotent:** xóa đúng bản ghi theo khóa seed (`email` cho User, `slug` cho Category/Product), sau đó tạo lại. Không dùng `deleteMany({})` toàn collection.
@@ -61,9 +61,9 @@
 
 ### Cách chạy
 ```powershell
-$env:SEED_CONFIRM="1"; npm run seed
+$env:SEED_CONFIRM="abmt_shop_test"; $env:SEED_ADMIN_PASSWORD="<mat-khau-12-ky-tu>"; npm run seed
 # hoặc
-SEED_CONFIRM=1 node scripts/seed.js
+SEED_CONFIRM=abmt_shop_test SEED_ADMIN_PASSWORD=<mat-khau-12-ky-tu> node scripts/seed.js
 ```
 
 ### Log chạy thực (Atlas, DB `abmt_shop_test`)
@@ -122,7 +122,7 @@ Test file chạy trên MongoDB thật (tự skip nếu không có DB hoặc tên
 
 Cách chạy:
 ```powershell
-$env:SEED_CONFIRM="1"; npm run seed   # seed trước (để có dữ liệu)
+$env:SEED_CONFIRM="abmt_shop_test"; $env:SEED_ADMIN_PASSWORD="<mat-khau-12-ky-tu>"; npm run seed   # seed trước (để có dữ liệu)
 npm run test:seed-verify               # verify index + số lượng
 ```
 

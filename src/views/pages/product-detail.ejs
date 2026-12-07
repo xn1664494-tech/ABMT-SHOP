@@ -266,7 +266,7 @@
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/product-detail.js"></script>
-  <script>
+  <script nonce="<%= cspNonce %>">
     document.addEventListener('DOMContentLoaded', function () {
       var btn = document.getElementById('size-finder-clear-draft');
       if (!btn) return;
