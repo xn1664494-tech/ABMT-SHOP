@@ -23,7 +23,7 @@
 
       <section class="adm-pn" style="margin-top:16px;">
         <div class="adm-bd">
-          <form data-draft="off" class="adm-filter" id="invFilterForm" onsubmit="return false;">
+          <form data-draft="off" class="adm-filter" id="invFilterForm">
             <label class="adm-field"><span class="adm-label">Tìm tên/SKU</span><input class="adm-input" type="search" id="invQ" placeholder="Từ khóa..."></label>
             <label class="adm-field"><span class="adm-label">Danh mục</span><select class="adm-select" id="invCategory"><option value="">Tất cả</option><% categories.forEach(function(c){ %><option value="<%= String(c._id) %>"><%= c.name %></option><% }) %></select></label>
             <label class="adm-field"><span class="adm-label">Trạng thái</span><select class="adm-select" id="invStatus"><option value="all">Tất cả</option><option value="low">Sắp hết</option><option value="out">Hết hàng</option></select></label>
