@@ -21,11 +21,33 @@ function serveMinifiedInProduction(req, res, next) {
 }
 
 // Cấu hình EJS view engine và static files
+const ONE_HOUR_SECONDS = 3600;
+const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
+// Anh/font it doi ten nen giu lau hon css/js (css/js ten co dinh -> maxAge ngan + ETag).
+const LONG_LIVED_EXTENSIONS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico',
+  '.woff', '.woff2', '.ttf', '.eot',
+]);
+
 function configViewEngine(app) {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.use(serveMinifiedInProduction);
-  app.use(express.static(path.join(__dirname, '..', 'public')));
+  // T7-3-3: cau hinh static tai MOT cho duy nhat (server.js khong con mount trung).
+  // Lua chon (a): css/js max-age ngan (1 gio) + ETag; anh/font max-age dai (30 ngay).
+  app.use(
+    express.static(path.join(__dirname, '..', 'public'), {
+      etag: true,
+      setHeaders(res, filePath) {
+        const ext = path.extname(filePath).toLowerCase();
+        if (ext === '.css' || ext === '.js') {
+          res.setHeader('Cache-Control', 'public, max-age=' + ONE_HOUR_SECONDS);
+        } else if (LONG_LIVED_EXTENSIONS.has(ext)) {
+          res.setHeader('Cache-Control', 'public, max-age=' + THIRTY_DAYS_SECONDS);
+        }
+      },
+    })
+  );
 }
 
 module.exports = configViewEngine;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T15:21:45.579Z",
+  "generatedAt": "2026-12-07T15:28:05.011Z",
   "acceptEncoding": "gzip",
   "nodeEnv": "test",
   "jsonPath": "C:\\ABMTSHOP\\ABMT-SHOP\\docs\\reports\\artifacts\\T7-3-1\\after.json",
@@ -10,7 +10,7 @@
       "originalBytes": 35267,
       "gzipResponseBytes": 6813,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "etag": "W/\"89c3-1a25010a1c6\""
@@ -21,7 +21,7 @@
       "originalBytes": 119607,
       "gzipResponseBytes": 21711,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "etag": "W/\"1d337-1a25075fb46\""
@@ -32,7 +32,7 @@
       "originalBytes": 42326,
       "gzipResponseBytes": 6947,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/css; charset=utf-8",
       "etag": "W/\"a556-1a25010a1ca\""
@@ -43,7 +43,7 @@
       "originalBytes": 21168,
       "gzipResponseBytes": 21168,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"52b0-1a240e3afbc\""
@@ -54,7 +54,7 @@
       "originalBytes": 21892,
       "gzipResponseBytes": 21892,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"5584-1a240e3afbd\""
@@ -65,7 +65,7 @@
       "originalBytes": 22032,
       "gzipResponseBytes": 22032,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"5610-1a240e3afbf\""
@@ -76,7 +76,7 @@
       "originalBytes": 22152,
       "gzipResponseBytes": 22152,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"5688-1a240e3afbf\""
@@ -87,7 +87,7 @@
       "originalBytes": 11532,
       "gzipResponseBytes": 11532,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"2d0c-1a240e3afc0\""
@@ -98,7 +98,7 @@
       "originalBytes": 12172,
       "gzipResponseBytes": 12172,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"2f8c-1a240e3afc1\""
@@ -109,7 +109,7 @@
       "originalBytes": 12176,
       "gzipResponseBytes": 12176,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"2f90-1a240e3afc1\""
@@ -120,7 +120,7 @@
       "originalBytes": 12468,
       "gzipResponseBytes": 12468,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "font/woff2",
       "etag": "W/\"30b4-1a240e3afc2\""
@@ -131,7 +131,7 @@
       "originalBytes": 1577192,
       "gzipResponseBytes": 1577192,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1810e8-1a24a49d778\""
@@ -142,7 +142,7 @@
       "originalBytes": 1317900,
       "gzipResponseBytes": 1317900,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"141c0c-1a24a49d787\""
@@ -153,7 +153,7 @@
       "originalBytes": 1458836,
       "gzipResponseBytes": 1458836,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"164294-1a24a49d798\""
@@ -164,7 +164,7 @@
       "originalBytes": 1269488,
       "gzipResponseBytes": 1269488,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"135ef0-1a24a49d7aa\""
@@ -175,7 +175,7 @@
       "originalBytes": 1394381,
       "gzipResponseBytes": 1394381,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1546cd-1a24a49d7c5\""
@@ -186,7 +186,7 @@
       "originalBytes": 488,
       "gzipResponseBytes": 488,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"1e8-1a1fb765eac\""
@@ -197,7 +197,7 @@
       "originalBytes": 505,
       "gzipResponseBytes": 505,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"1f9-1a1fb765eac\""
@@ -208,7 +208,7 @@
       "originalBytes": 367,
       "gzipResponseBytes": 367,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"16f-1a1f14046ed\""
@@ -219,7 +219,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e80096\""
@@ -230,7 +230,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e80096\""
@@ -241,7 +241,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e80097\""
@@ -252,7 +252,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e80097\""
@@ -263,7 +263,7 @@
       "originalBytes": 338,
       "gzipResponseBytes": 338,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"152-1a1f0e80098\""
@@ -274,7 +274,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e80099\""
@@ -285,7 +285,7 @@
       "originalBytes": 341,
       "gzipResponseBytes": 341,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"155-1a1f0e80099\""
@@ -296,7 +296,7 @@
       "originalBytes": 334,
       "gzipResponseBytes": 334,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"14e-1a1f0e8009a\""
@@ -307,7 +307,7 @@
       "originalBytes": 412,
       "gzipResponseBytes": 412,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"19c-1a1f14046ee\""
@@ -318,7 +318,7 @@
       "originalBytes": 335,
       "gzipResponseBytes": 335,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"14f-1a1f0e8009a\""
@@ -329,7 +329,7 @@
       "originalBytes": 335,
       "gzipResponseBytes": 335,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"14f-1a1f0e8009b\""
@@ -340,7 +340,7 @@
       "originalBytes": 335,
       "gzipResponseBytes": 335,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"14f-1a1f0e8009c\""
@@ -351,7 +351,7 @@
       "originalBytes": 335,
       "gzipResponseBytes": 335,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"14f-1a1f0e8009c\""
@@ -362,7 +362,7 @@
       "originalBytes": 412,
       "gzipResponseBytes": 412,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"19c-1a1f14046ef\""
@@ -373,7 +373,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009d\""
@@ -384,7 +384,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009d\""
@@ -395,7 +395,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009e\""
@@ -406,7 +406,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009e\""
@@ -417,7 +417,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009f\""
@@ -428,7 +428,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e8009f\""
@@ -439,7 +439,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e800a0\""
@@ -450,7 +450,7 @@
       "originalBytes": 336,
       "gzipResponseBytes": 336,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/svg+xml",
       "etag": "W/\"150-1a1f0e800a0\""
@@ -461,7 +461,7 @@
       "originalBytes": 1374255,
       "gzipResponseBytes": 1374255,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"14f82f-1a24a49d7d9\""
@@ -472,7 +472,7 @@
       "originalBytes": 2174536,
       "gzipResponseBytes": 2174536,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"212e48-1a24a49d81b\""
@@ -483,7 +483,7 @@
       "originalBytes": 1323076,
       "gzipResponseBytes": 1323076,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"143044-1a24a49d852\""
@@ -494,7 +494,7 @@
       "originalBytes": 1291572,
       "gzipResponseBytes": 1291572,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"13b534-1a24a49d8b6\""
@@ -505,7 +505,7 @@
       "originalBytes": 1424447,
       "gzipResponseBytes": 1424447,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"15bc3f-1a24a49d8e9\""
@@ -516,7 +516,7 @@
       "originalBytes": 1777115,
       "gzipResponseBytes": 1777115,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1b1ddb-1a24a49d91f\""
@@ -527,7 +527,7 @@
       "originalBytes": 1443470,
       "gzipResponseBytes": 1443470,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"16068e-1a24a49d936\""
@@ -538,7 +538,7 @@
       "originalBytes": 1618005,
       "gzipResponseBytes": 1618005,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"18b055-1a24a49d97e\""
@@ -549,7 +549,7 @@
       "originalBytes": 1816417,
       "gzipResponseBytes": 1816417,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1bb761-1a24a49da3a\""
@@ -560,7 +560,7 @@
       "originalBytes": 1159867,
       "gzipResponseBytes": 1159867,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"11b2bb-1a24a49da53\""
@@ -571,7 +571,7 @@
       "originalBytes": 1394411,
       "gzipResponseBytes": 1394411,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1546eb-1a24a49da79\""
@@ -582,7 +582,7 @@
       "originalBytes": 2418309,
       "gzipResponseBytes": 2418309,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"24e685-1a24a49dab2\""
@@ -593,7 +593,7 @@
       "originalBytes": 1592685,
       "gzipResponseBytes": 1592685,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"184d6d-1a24a49dac9\""
@@ -604,7 +604,7 @@
       "originalBytes": 1515618,
       "gzipResponseBytes": 1515618,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"172062-1a24a49daf1\""
@@ -615,7 +615,7 @@
       "originalBytes": 1461090,
       "gzipResponseBytes": 1461090,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"164b62-1a24a49db31\""
@@ -626,7 +626,7 @@
       "originalBytes": 2138834,
       "gzipResponseBytes": 2138834,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"20a2d2-1a24a49db5e\""
@@ -637,7 +637,7 @@
       "originalBytes": 1490776,
       "gzipResponseBytes": 1490776,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"16bf58-1a24a49db79\""
@@ -648,7 +648,7 @@
       "originalBytes": 1910856,
       "gzipResponseBytes": 1910856,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"1d2848-1a24a49db9f\""
@@ -659,7 +659,7 @@
       "originalBytes": 1640586,
       "gzipResponseBytes": 1640586,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"19088a-1a24a49dbb6\""
@@ -670,7 +670,7 @@
       "originalBytes": 1308084,
       "gzipResponseBytes": 1308084,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"13f5b4-1a24a49dbc8\""
@@ -681,7 +681,7 @@
       "originalBytes": 1474340,
       "gzipResponseBytes": 1474340,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"167f24-1a24a49dbde\""
@@ -692,7 +692,7 @@
       "originalBytes": 17571,
       "gzipResponseBytes": 3960,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"44a3-1a25083d484\""
@@ -703,7 +703,7 @@
       "originalBytes": 14999,
       "gzipResponseBytes": 3780,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"3a97-1a241a0184a\""
@@ -714,7 +714,7 @@
       "originalBytes": 1663,
       "gzipResponseBytes": 719,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"67f-1a239ac3985\""
@@ -725,7 +725,7 @@
       "originalBytes": 16332,
       "gzipResponseBytes": 4112,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"3fcc-1a2501cceaf\""
@@ -736,7 +736,7 @@
       "originalBytes": 20398,
       "gzipResponseBytes": 4910,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"4fae-1a250860680\""
@@ -747,7 +747,7 @@
       "originalBytes": 2215,
       "gzipResponseBytes": 969,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"8a7-1a241a0184d\""
@@ -758,7 +758,7 @@
       "originalBytes": 8818,
       "gzipResponseBytes": 2484,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2272-1a250254949\""
@@ -769,7 +769,7 @@
       "originalBytes": 6875,
       "gzipResponseBytes": 2134,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"1adb-1a24e9c9a30\""
@@ -780,7 +780,7 @@
       "originalBytes": 17881,
       "gzipResponseBytes": 4255,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"45d9-1a2501d57b7\""
@@ -791,7 +791,7 @@
       "originalBytes": 5073,
       "gzipResponseBytes": 1402,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"13d1-1a23eb421a7\""
@@ -802,7 +802,7 @@
       "originalBytes": 10255,
       "gzipResponseBytes": 2890,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"280f-1a2501d4487\""
@@ -813,7 +813,7 @@
       "originalBytes": 32826,
       "gzipResponseBytes": 7541,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"803a-1a25010a1d1\""
@@ -824,7 +824,7 @@
       "originalBytes": 7522,
       "gzipResponseBytes": 2432,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"1d62-1a25010a1d3\""
@@ -835,7 +835,7 @@
       "originalBytes": 4877,
       "gzipResponseBytes": 1516,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"130d-1a240e3afc6\""
@@ -846,7 +846,7 @@
       "originalBytes": 9678,
       "gzipResponseBytes": 2382,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"25ce-1a22f38228d\""
@@ -857,7 +857,7 @@
       "originalBytes": 6394,
       "gzipResponseBytes": 1749,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"18fa-1a241a01854\""
@@ -868,7 +868,7 @@
       "originalBytes": 12408,
       "gzipResponseBytes": 3806,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"3078-1a25025cd78\""
@@ -879,7 +879,7 @@
       "originalBytes": 256,
       "gzipResponseBytes": 256,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"100-1a241a01856\""
@@ -890,7 +890,7 @@
       "originalBytes": 12208,
       "gzipResponseBytes": 3162,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2fb0-1a24e9c9a3a\""
@@ -901,7 +901,7 @@
       "originalBytes": 1321,
       "gzipResponseBytes": 575,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"529-1a240e3afc7\""
@@ -912,7 +912,7 @@
       "originalBytes": 23737,
       "gzipResponseBytes": 5299,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"5cb9-1a2501b5ad3\""
@@ -923,7 +923,7 @@
       "originalBytes": 11913,
       "gzipResponseBytes": 2828,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2e89-1a21778334e\""
@@ -934,7 +934,7 @@
       "originalBytes": 1447,
       "gzipResponseBytes": 581,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"5a7-1a24e9c9a3d\""
@@ -945,7 +945,7 @@
       "originalBytes": 1752,
       "gzipResponseBytes": 597,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"6d8-1a241a01858\""
@@ -956,7 +956,7 @@
       "originalBytes": 5519,
       "gzipResponseBytes": 1781,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"158f-1a250768a7f\""
@@ -967,7 +967,7 @@
       "originalBytes": 28199,
       "gzipResponseBytes": 6542,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"6e27-1a24a9da17e\""
@@ -978,7 +978,7 @@
       "originalBytes": 26759,
       "gzipResponseBytes": 6196,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"6887-1a2507a8c5c\""
@@ -989,7 +989,7 @@
       "originalBytes": 14615,
       "gzipResponseBytes": 4061,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"3917-1a2507c7b9c\""
@@ -1000,7 +1000,7 @@
       "originalBytes": 11432,
       "gzipResponseBytes": 3101,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2ca8-1a250745e62\""
@@ -1011,7 +1011,7 @@
       "originalBytes": 1094,
       "gzipResponseBytes": 485,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"446-1a1fb765eb1\""
@@ -1022,7 +1022,7 @@
       "originalBytes": 12263,
       "gzipResponseBytes": 3165,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2fe7-1a250775b80\""
@@ -1033,7 +1033,7 @@
       "originalBytes": 24007,
       "gzipResponseBytes": 5750,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"5dc7-1a2501fc75d\""
@@ -1044,7 +1044,7 @@
       "originalBytes": 9601,
       "gzipResponseBytes": 2474,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"2581-1a250718801\""
@@ -1055,7 +1055,7 @@
       "originalBytes": 7211,
       "gzipResponseBytes": 1982,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"1c2b-1a25075b5b4\""
@@ -1066,7 +1066,7 @@
       "originalBytes": 1216,
       "gzipResponseBytes": 540,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"4c0-1a24a83eb98\""
@@ -1077,7 +1077,7 @@
       "originalBytes": 9187,
       "gzipResponseBytes": 2747,
       "contentEncoding": "gzip",
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=3600",
       "status": 200,
       "contentType": "text/javascript; charset=utf-8",
       "etag": "W/\"23e3-1a25010a1da\""
@@ -1088,7 +1088,7 @@
       "originalBytes": 56318,
       "gzipResponseBytes": 56318,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"dbfe-1a24b68aca0\""
@@ -1099,7 +1099,7 @@
       "originalBytes": 34542,
       "gzipResponseBytes": 34542,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"86ee-1a24b68a0e9\""
@@ -1110,7 +1110,7 @@
       "originalBytes": 56318,
       "gzipResponseBytes": 56318,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"dbfe-1a24b68d2bc\""
@@ -1121,7 +1121,7 @@
       "originalBytes": 16749,
       "gzipResponseBytes": 16749,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"416d-1a24b973ca7\""
@@ -1132,7 +1132,7 @@
       "originalBytes": 16749,
       "gzipResponseBytes": 16749,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"416d-1a24b987d4d\""
@@ -1143,7 +1143,7 @@
       "originalBytes": 19300,
       "gzipResponseBytes": 19300,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"4b64-1a24b9729fa\""
@@ -1154,7 +1154,7 @@
       "originalBytes": 60774,
       "gzipResponseBytes": 60774,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/png",
       "etag": "W/\"ed66-1a24b9889d9\""
@@ -1165,7 +1165,7 @@
       "originalBytes": 34051,
       "gzipResponseBytes": 34051,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"8503-1a24b96bc94\""
@@ -1176,7 +1176,7 @@
       "originalBytes": 16886,
       "gzipResponseBytes": 16886,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"41f6-1a24b989866\""
@@ -1187,7 +1187,7 @@
       "originalBytes": 16749,
       "gzipResponseBytes": 16749,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"416d-1a2500dd2f0\""
@@ -1198,7 +1198,7 @@
       "originalBytes": 34542,
       "gzipResponseBytes": 34542,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"86ee-1a24fde6bac\""
@@ -1209,7 +1209,7 @@
       "originalBytes": 19300,
       "gzipResponseBytes": 19300,
       "contentEncoding": null,
-      "cacheControl": "public, max-age=0",
+      "cacheControl": "public, max-age=2592000",
       "status": 200,
       "contentType": "image/jpeg",
       "etag": "W/\"4b64-1a24fde60f3\""
