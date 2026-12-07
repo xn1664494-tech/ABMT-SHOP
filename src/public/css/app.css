@@ -308,15 +308,18 @@ body.no-scroll { overflow: hidden; }
 .banner-section .container { position: relative; }
 .banner-slider {
   position: relative; overflow: hidden; border-radius: var(--r-lg);
-  min-height: 300px; margin-top: 20px;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
+  aspect-ratio: 4 / 5;
+  background: var(--mint);
 }
 .banner-slide {
   grid-area: 1/1;
-  display: grid;
-  grid-template-columns: 1fr;
+  position: relative;
+  display: block;
+  min-height: 0;
   background: var(--mint);
   opacity: 0;
   visibility: hidden;
@@ -330,33 +333,44 @@ body.no-scroll { overflow: hidden; }
   pointer-events: auto;
 }
 .banner-image {
-  grid-column: 2;
-  grid-row: 1;
-  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 28%;
   margin: 0;
   border-radius: 0;
 }
 .banner-content {
-  grid-column: 1;
-  grid-row: 1;
-  padding: 28px 24px 48px;
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  justify-content: center;
+  gap: 10px;
+  justify-content: flex-end;
+  border-radius: var(--r-md);
+  background: rgba(253, 252, 249, .88);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 28px rgba(20, 24, 29, .10);
 }
 .banner-eyebrow {
-  align-self: flex-start; font-size: 12px; background: var(--surface); color: var(--accent-deep);
-  padding: 3px 12px; border-radius: var(--r-pill);
+  align-self: flex-start; font-size: 11px; background: rgba(143, 185, 168, .22); color: var(--accent-deep);
+  padding: 3px 10px; border-radius: var(--r-pill);
 }
-.banner-title { font-size: clamp(24px, 3vw, 32px); line-height: 1.4; font-weight: 600; color: var(--ink-strong); }
-.banner-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.banner-title { font-size: clamp(20px, 5.4vw, 28px); line-height: 1.3; font-weight: 600; color: var(--ink-strong); overflow-wrap: anywhere; }
+.banner-desc { color: var(--ink-soft); max-width: 36ch; font-size: 14px; line-height: 1.5; }
+.banner-ctas { display: flex; flex-wrap: wrap; gap: 8px; }
 .banner-dots {
-  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 8px; z-index: 2;
+  position: absolute; top: 14px; right: 14px; left: auto; bottom: auto; transform: none;
+  display: flex; gap: 6px; z-index: 3;
 }
 .banner-dot {
   position: relative; width: 24px; height: 24px; padding: 0; border: 0;
@@ -365,26 +379,38 @@ body.no-scroll { overflow: hidden; }
 }
 .banner-dot::before {
   content: ""; position: absolute; width: 8px; height: 8px;
-  border-radius: 50%; background: rgba(42,47,54,.25);
+  border-radius: 50%; background: rgba(20, 24, 29, .28);
 }
 .banner-dot.is-active::before {
   width: 24px; height: 8px; border-radius: var(--r-pill); background: var(--ink);
 }
 
-@media (min-width: 768px) {
-  .banner-slider { min-height: 340px; }
-  .banner-slide { grid-template-columns: 1.05fr 1fr; }
-  .banner-content { padding: 40px 36px 40px 40px; }
-  .banner-image {
-    display: block;
-    border-radius: 0;
+@media (min-width: 700px) {
+  .banner-slider {
+    aspect-ratio: auto;
+    min-height: clamp(420px, 38vw, 520px);
+  }
+  .banner-slide { min-height: clamp(420px, 38vw, 520px); }
+  .banner-content {
+    left: clamp(24px, 4vw, 48px);
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: min(420px, 48%);
+    padding: 26px 28px;
+  }
+  .banner-title { font-size: clamp(28px, 3vw, 40px); }
+  .banner-desc { font-size: 15px; }
+  .banner-dots {
+    top: auto;
+    bottom: 22px;
+    left: clamp(24px, 4vw, 48px);
+    right: auto;
   }
 }
-@media (min-width: 1280px) {
-  .banner-slider { min-height: 380px; }
-}
 
-/* Nút mũi tên banner (chỉ hiển thị từ 768px) */
+/* Nút mũi tên banner (chỉ hiển thị từ 700px) */
 .banner-arrow {
   position: absolute; top: 50%; transform: translateY(-50%);
   width: 40px; height: 40px;
@@ -399,7 +425,7 @@ body.no-scroll { overflow: hidden; }
 .banner-arrow--next { right: 12px; }
 .banner-arrow:hover { background: var(--line-strong); color: var(--ink-strong); }
 
-@media (min-width: 768px) {
+@media (min-width: 700px) {
   .banner-arrow { display: inline-flex; }
 }
 
@@ -1806,12 +1832,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* ===== HOME v5: HERO (GIAI ĐOẠN 1) ===== */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
-.banner-section .banner-slider { margin-top: 0; min-height: 340px; }
-.banner-slide { min-height: 340px; }
+.banner-section .banner-slider { margin-top: 0; }
 .banner-slide:nth-child(3) { background: var(--sky); }
-.banner-desc { color: var(--ink-soft); max-width: 340px; }
-.banner-dots { left: 24px; bottom: 16px; transform: none; }
-.banner-arrow { top: auto; bottom: 14px; transform: none; width: 38px; height: 38px; display: none; }
+.banner-desc { color: var(--ink-soft); max-width: 36ch; }
+.banner-arrow { top: auto; bottom: 14px; transform: none; width: 38px; height: 38px; }
 .banner-arrow--prev { left: auto; right: 68px; }
 .banner-arrow--next { right: 20px; }
 .hero-side { display: grid; grid-template-columns: 1fr; gap: 16px; }
@@ -1827,16 +1851,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   position: absolute; top: 14px; right: 16px; width: 64px; height: 64px;
   color: var(--ink); opacity: .12; fill: currentColor; stroke: none;
 }
-@media (min-width: 700px) {
-  .banner-slide { grid-template-columns: 1.05fr 1fr; }
-  .banner-content { padding: 40px 36px 40px 40px; }
-  .banner-image {
-    display: block; object-fit: contain; border-radius: 20px;
-    margin: 20px 24px 20px 0; width: calc(100% - 24px); height: calc(100% - 40px);
-  }
-  .banner-arrow { display: inline-flex; }
-  .banner-dots { left: 40px; }
-}
 @media (min-width: 1000px) {
   .hero { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   .hero-side { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
@@ -1847,10 +1861,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .hero-promo { min-height: 130px; }
 }
 @media (max-width: 699.98px) {
-  .banner-section .banner-slider { min-height: 300px; }
-  .banner-slide { min-height: 300px; }
-  .banner-image { display: none; }
-  .banner-arrow { display: none; }
   .hero-side { grid-template-columns: 1fr; }
   .hero-promo { min-height: 96px; }
 }
