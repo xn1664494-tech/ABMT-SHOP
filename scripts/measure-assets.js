@@ -57,6 +57,7 @@ const TYPE_BY_EXT = {
 
 function listAssets() {
   return walk(PUBLIC_DIR)
+    .filter((file) => !/\.min\.(css|js)$/.test(file))
     .map((file) => {
       const ext = path.extname(file).toLowerCase();
       const type = TYPE_BY_EXT[ext];

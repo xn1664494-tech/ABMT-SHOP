@@ -1,5 +1,6 @@
 const express = require('express');
 const ejs = require('ejs');
+const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes');
 const apiRoutes = require('./routes/api');
@@ -57,6 +58,9 @@ app.use((req, res, next) => {
 
 // T7-1-1: security headers + CSP nonce cho moi request, dat truoc static/routes.
 app.use(securityHeaders);
+
+// T7-3-1: nen gzip cho response truoc static va route (khong ho tro brotli).
+app.use(compression());
 
 // View engine (EJS) + static files — bổ sung từ nhánh UI
 app.engine('ejs', ejs.__express);
