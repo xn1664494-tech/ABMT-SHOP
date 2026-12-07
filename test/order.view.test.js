@@ -35,6 +35,11 @@ const thenable = (value, extra = {}) => ({
   select() {
     return this;
   },
+  populate() {
+    // Cac route chi populate de lam giau du lieu hien thi; fake model giu nguyen
+    // snapshot da seed trong order.items nen khong can thay doi ket qua.
+    return this;
+  },
   lean() {
     return this;
   },
@@ -55,6 +60,9 @@ const fakeOrderModel = {
     let result = orders.filter((order) => String(order.user) === String(filter.user));
     const query = {
       select() {
+        return query;
+      },
+      populate() {
         return query;
       },
       sort() {

@@ -64,7 +64,10 @@ jobs:
       - name: Seed test database
         run: npm run seed
         env:
-          SEED_CONFIRM: '1'
+          # seedGuard requires SEED_CONFIRM to equal the dbName in MONGODB_URI
+          SEED_CONFIRM: abmt_shop_ci_test
+          # seed.js refuses to run without an explicit >= 12 char admin password
+          SEED_ADMIN_PASSWORD: ci-only-seed-password-32-characters
 
       - name: Seed + index verification
         run: npm run test:seed-verify
