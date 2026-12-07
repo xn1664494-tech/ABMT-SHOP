@@ -710,5 +710,8 @@
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) refreshUnreadCount();
     });
+    document.addEventListener('abmt:notifications-changed', function () {
+      refreshUnreadCount();
+    });
   });
 })();

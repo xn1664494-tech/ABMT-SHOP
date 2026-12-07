@@ -46,6 +46,15 @@ router.post('/handoff', chatLimiter, optionalAuth, csrfProtection, asyncHandler(
   return res.json({ success: true, data: result });
 }));
 
+router.post('/read', optionalAuth, csrfProtection, asyncHandler(async (req, res) => {
+  const identity = getIdentity(req, res);
+  if (identity.userId) {
+    const convo = await chatService.getCurrentConversation(identity);
+    if (convo) await chatService.markReadByCustomer(convo._id, convo.customer);
+  }
+  return res.json({ success: true, data: { ok: true } });
+}));
+
 router.get('/stream', optionalAuth, async (req, res) => {
   const identity = getIdentity(req, res);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

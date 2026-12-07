@@ -214,14 +214,21 @@
     } catch (e) { clearDraft(); }
   }
 
+  function markChatRead() {
+    setBadge(0);
+    req('POST', '/api/chat/read', {}).then(function () {
+      document.dispatchEvent(new Event('abmt:notifications-changed'));
+    }).catch(function () {});
+  }
+
   function openPanel() {
     panel.hidden = false;
     fabMenu.hidden = true;
     fab.setAttribute('aria-expanded', 'true');
     if (!loaded) loadConversation();
+    markChatRead();
     loadDraft();
     setTimeout(function () { input.focus(); }, 50);
-    setBadge(0);
   }
   function closePanel() {
     panel.hidden = true;
@@ -271,6 +278,7 @@
           if (panel.hidden) { setBadge(unread + 1); loaded = false; return; }
           renderMessage(msg);
           scrollBottom();
+          markChatRead();
         } catch (err) {}
       });
       es.addEventListener('chat_status', function (e) {
