@@ -31,7 +31,7 @@
               <p class="adm-label">Ảnh bằng chứng</p>
               <div style="display:flex; flex-wrap:wrap; gap:8px;">
                 <% rd.images.forEach(function (img) { %>
-                  <a href="<%= img %>" data-lightbox target="_blank" rel="noopener" style="display:block;"><img src="<%= img %>" alt="Ảnh bằng chứng" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);"></a>
+                  <a href="<%= img %>" data-lightbox target="_blank" rel="noopener" style="display:block;"><img src="<%= img %>" alt="Ảnh bằng chứng" width="80" height="80" loading="lazy" decoding="async" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #e3e6ea);"></a>
                 <% }) %>
               </div>
             </div>

@@ -17,7 +17,7 @@
           <div class="banner-slider" id="banner-slider" role="region" aria-roledescription="carousel" aria-label="Banner nổi bật">
             <% (banners || []).forEach(function (banner, bIndex) { %>
               <div class="banner-slide<%= bIndex === 0 ? ' is-active' : '' %>" role="group" aria-roledescription="slide" aria-label="<%= bIndex + 1 %> / <%= (banners || []).length %>">
-                <img src="<%= banner.src %>" alt="<%= banner.alt || 'Banner ABMT SHOP' %>" class="banner-image" loading="<%= bIndex === 0 ? 'eager' : 'lazy' %>" decoding="async" width="1600" height="700">
+                <img src="<%= banner.src %>" alt="<%= banner.alt || 'Banner ABMT SHOP' %>" class="banner-image" loading="<%= bIndex === 0 ? 'eager' : 'lazy' %>" fetchpriority="<%= bIndex === 0 ? 'high' : 'auto' %>" decoding="async" width="1600" height="700">
                 <div class="banner-content">
                   <p class="banner-eyebrow"><%= banner.eyebrow %></p>
                   <% if (bIndex === 0) { %>

@@ -73,7 +73,7 @@
           <div class="pdp-stage">
             <% for (var si = 0; si < galleryCount; si++) { %>
               <div class="pdp-slide" data-slide="<%= si %>" <%= si === 0 ? '' : 'hidden' %>>
-                <%- include('../partials/product-art', { product: { name: p.name, image: imgs[si] || '', category: p.category }, index: si }) %>
+                <%- include('../partials/product-art', { product: { name: p.name, image: imgs[si] || '', category: p.category }, index: si, eager: si === 0 }) %>
               </div>
             <% } %>
           </div>
