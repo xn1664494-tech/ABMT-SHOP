@@ -26,6 +26,7 @@
     "check:encoding": "node scripts/check-encoding.js",
     "check:csp": "node scripts/check-csp-inline.js",
     "smoke": "node scripts/smoke-test.js",
+    "measure:assets": "node scripts/measure-assets.js",
     "verify": "npm run check:syntax && npm run check:ejs && npm run check:encoding && npm run check:csp",
     "verify:connect-db": "node scripts/verify-connect-db.js",
     "seed": "node scripts/seed.js",
