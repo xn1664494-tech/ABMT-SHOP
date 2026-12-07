@@ -167,8 +167,8 @@
   async function sendMessage(text) {
     var clean = String(text || '').trim();
     if (!clean) return;
-    input.value = '';
     saveDraft();
+    input.value = '';
     renderMessage({ senderType: 'customer', text: clean, createdAt: new Date().toISOString() });
     scrollBottom();
     typingEl.hidden = false;
@@ -180,8 +180,10 @@
       // we already rendered customer message locally; render others
       msgs.forEach(function (m) { if (m.senderType !== 'customer') renderMessage(m); });
       if (data.conversation) setStatus(data.conversation.status);
+      clearDraft();
       scrollBottom();
     } catch (e) {
+      input.value = clean;
       renderMessage({ senderType: 'system', text: (e && e.error) || 'Không gửi được tin nhắn. Vui lòng thử lại.', createdAt: new Date().toISOString() });
     } finally {
       typingEl.hidden = true;
@@ -190,8 +192,27 @@
     }
   }
 
-  function saveDraft() { try { localStorage.setItem('abmt-chat-draft', input.value || ''); } catch (e) {} }
-  function loadDraft() { try { var v = localStorage.getItem('abmt-chat-draft'); if (v && input && !input.value) input.value = v; } catch (e) {} }
+  var CHAT_DRAFT_KEY = 'abmt-chat-draft';
+  var CHAT_DRAFT_TTL_MS = 5 * 60 * 1000;
+  function clearDraft() { try { localStorage.removeItem(CHAT_DRAFT_KEY); } catch (e) {} }
+  function saveDraft() {
+    try {
+      var value = input.value || '';
+      if (!value.trim()) { clearDraft(); return; }
+      localStorage.setItem(CHAT_DRAFT_KEY, JSON.stringify({ value: value, savedAt: Date.now() }));
+    } catch (e) {}
+  }
+  function loadDraft() {
+    try {
+      var raw = localStorage.getItem(CHAT_DRAFT_KEY);
+      if (!raw || !input || input.value) return;
+      var parsed = JSON.parse(raw);
+      var savedAt = parsed && Number(parsed.savedAt) || 0;
+      var value = parsed && typeof parsed.value === 'string' ? parsed.value : '';
+      if (!savedAt || !value || savedAt + CHAT_DRAFT_TTL_MS < Date.now()) { clearDraft(); return; }
+      input.value = value;
+    } catch (e) { clearDraft(); }
+  }
 
   function openPanel() {
     panel.hidden = false;

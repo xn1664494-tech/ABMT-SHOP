@@ -13,6 +13,8 @@
     initRegister();
   });
 
+  var REGISTERED_EMAIL_KEY = 'abmt:registered-email';
+
   function initRegister() {
     var form = document.getElementById('registerForm');
     if (!form) return;
@@ -144,27 +146,37 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (form.dataset.submitting === '1') return;
 
       clearAllErrors();
       if (!validateForm()) {
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.classList.add('is-loading');
-      submitBtn.setAttribute('aria-busy', 'true');
+      form.dataset.submitting = '1';
+      var registeredEmail = (emailInput.value || '').trim();
+      var request = function () {
+        return window.ABMT.api.post('/api/auth/register', {
+          name: (nameInput.value || '').trim(),
+          email: registeredEmail,
+          password: passwordInput.value
+        });
+      };
+      var task = window.ABMT.withButtonLock
+        ? window.ABMT.withButtonLock(submitBtn, request)
+        : request();
 
-      window.ABMT.api.post('/api/auth/register', {
-        name: (nameInput.value || '').trim(),
-        email: (emailInput.value || '').trim(),
-        password: passwordInput.value
-      })
+      if (!task) {
+        form.dataset.submitting = '0';
+        return;
+      }
+
+      Promise.resolve(task)
         .then(function () {
-          if (window.FormDraft) window.FormDraft.clearForm(form);
-          ABMT.toast.success('Đăng ký thành công. Vui lòng đăng nhập.');
-          setTimeout(function () {
-            window.location.href = '/login';
-          }, 1000);
+          if (window.FormDraft) { try { window.FormDraft.clearForm(form); } catch (draftError) {} }
+          if (window.ABMT && window.ABMT.toast) window.ABMT.toast.success('Đăng ký thành công. Vui lòng đăng nhập.');
+          try { window.sessionStorage.setItem(REGISTERED_EMAIL_KEY, registeredEmail); } catch (storageError) {}
+          window.location.href = '/login?registered=1';
         })
         .catch(function (error) {
           var status = error && error.status;
@@ -203,9 +215,7 @@
           }
         })
         .finally(function () {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove('is-loading');
-          submitBtn.removeAttribute('aria-busy');
+          form.dataset.submitting = '0';
         });
     });
   };

@@ -120,6 +120,7 @@
   function saveDraft() {
     try {
       window.localStorage.setItem(draftKey, JSON.stringify({
+        savedAt: Date.now(),
         reasonCode: selectedReasonCode(),
         reason: description ? description.value : '',
         images: uploadedImages,
@@ -293,6 +294,14 @@
     }
     try {
       var draft = JSON.parse(raw);
+      var savedAt = draft && Number(draft.savedAt) || 0;
+      if (!savedAt || savedAt + 5 * 60 * 1000 < Date.now()) {
+        clearDraft();
+        updateCounter();
+        updateImageCount();
+        validate(true);
+        return;
+      }
       if (draft && typeof draft.reason === 'string' && description) {
         description.value = draft.reason.slice(0, 2000);
       }
@@ -365,19 +374,28 @@
     };
 
     submitted = true;
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = 'Đang gửi…';
-    }
+    if (submitButton) submitButton.textContent = 'Đang gửi…';
     showFieldError(formError, '');
 
-    api.post('/api/orders/' + encodeURIComponent(orderCode) + '/return', payload)
+    var request = function () {
+      return api.post('/api/orders/' + encodeURIComponent(orderCode) + '/return', payload);
+    };
+    var task = (window.ABMT && typeof window.ABMT.withButtonLock === 'function' && submitButton)
+      ? window.ABMT.withButtonLock(submitButton, request)
+      : request();
+    if (!task) {
+      submitted = false;
+      if (submitButton) submitButton.textContent = 'Gửi yêu cầu hoàn trả';
+      return;
+    }
+
+    Promise.resolve(task)
       .then(function () {
         clearDraft();
         if (window.FormDraft && typeof window.FormDraft.clearForm === 'function') {
-        try { window.FormDraft.clearForm(form); window.FormDraft.clear('order-return-' + orderCode); } catch (e) {}
-      }
-      notify('Yêu cầu hoàn trả đã được gửi', 'success');
+          try { window.FormDraft.clearForm(form); window.FormDraft.clear('order-return-' + orderCode); } catch (e) {}
+        }
+        notify('Yêu cầu hoàn trả đã được gửi', 'success');
         window.location.href = '/account/orders/' + encodeURIComponent(orderCode);
       })
       .catch(function (error) {

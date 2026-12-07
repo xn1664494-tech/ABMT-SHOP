@@ -452,6 +452,7 @@
       Promise.resolve()
         .then(run)
         .then(function () {
+          if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
           if (window.ABMT && window.ABMT.toast) {
             window.ABMT.toast.success('Đã lưu địa chỉ mới.');
           }
@@ -459,8 +460,7 @@
             if (window.history.length > 1) {
               window.history.back();
             } else {
-              if (window.FormDraft && ownerForm) { try { window.FormDraft.clearForm(ownerForm); } catch (e) {} }
-      window.location.href = '/account';
+              window.location.href = '/account';
             }
           }, 400);
         })

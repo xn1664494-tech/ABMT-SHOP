@@ -17,6 +17,20 @@
       return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
     }
 
+    function clearDraft() {
+      if (window.FormDraft && form) {
+        try { window.FormDraft.clearForm(form); } catch (e) {}
+      }
+    }
+
+    function runLocked(button, request) {
+      if (button && button.loadingStatus) return null;
+      if (window.ABMT && typeof window.ABMT.withButtonLock === 'function') {
+        return window.ABMT.withButtonLock(button, request);
+      }
+      return request();
+    }
+
     function handleUnauthorized(error) {
       if (error && (error.status === 401 || error.code === 401)) {
         var next = encodeURIComponent(window.location.pathname + window.location.search);
@@ -35,17 +49,8 @@
       }
     }
 
-    function openEditor(card) {
-      if (!card || !dialog || !form) return;
-      var data = card.dataset || {};
-      form.elements.id.value = data.id || '';
-      form.elements.fullName.value = data.recipient || '';
-      form.elements.phone.value = data.phone || '';
-      form.elements.province.value = data.city || '';
-      form.elements.district.value = data.district || '';
-      form.elements.ward.value = data.ward || '';
-      form.elements.detail.value = data.street || '';
-
+    function showDialog() {
+      if (!dialog) return;
       if (typeof dialog.showModal === 'function') {
         if (!dialog.open) dialog.showModal();
       } else {
@@ -53,9 +58,245 @@
       }
     }
 
+    function addressFull(address) {
+      return [address.street, address.ward, address.city]
+        .filter(Boolean)
+        .join(', ');
+    }
+
+    function addressValue(address, names, fallback) {
+      for (var i = 0; i < names.length; i += 1) {
+        if (address && address[names[i]] !== undefined && address[names[i]] !== null && address[names[i]] !== '') {
+          return String(address[names[i]]);
+        }
+      }
+      return fallback || '';
+    }
+
+    function isDefaultAddress(address) {
+      return Boolean(address && (address.isDefault || address.dataset && address.dataset.isDefault === '1'));
+    }
+
+    function renderAddressCard(address) {
+      var id = addressValue(address, ['_id', 'id'], '');
+      var recipient = addressValue(address, ['recipient', 'fullName', 'label', 'name'], 'Người nhận');
+      var phone = addressValue(address, ['phone'], '');
+      var city = addressValue(address, ['city', 'province'], '');
+      var ward = addressValue(address, ['ward'], '');
+      var street = addressValue(address, ['street', 'detail', 'address'], '');
+      var provinceCode = addressValue(address, ['provinceCode'], '');
+      var wardCode = addressValue(address, ['wardCode'], '');
+      var addressLabel = addressValue(address, ['addressLabel'], '') || [ward, city].filter(Boolean).join(', ');
+      var isDefault = isDefaultAddress(address);
+
+      var card = document.createElement('article');
+      card.className = 'acc-address-card';
+      card.setAttribute('data-acc-address', '');
+      card.dataset.id = id;
+      card.dataset.recipient = recipient;
+      card.dataset.phone = phone;
+      card.dataset.city = city;
+      card.dataset.ward = ward;
+      card.dataset.street = street;
+      card.dataset.provinceCode = provinceCode;
+      card.dataset.wardCode = wardCode;
+      card.dataset.addressLabel = addressLabel;
+      card.dataset.isDefault = isDefault ? '1' : '0';
+
+      var head = document.createElement('div');
+      head.className = 'acc-address-head';
+      var name = document.createElement('p');
+      name.className = 'acc-address-name';
+      name.textContent = recipient;
+      head.appendChild(name);
+      if (isDefault) appendDefaultBadge(head);
+      card.appendChild(head);
+
+      var phoneLine = document.createElement('p');
+      phoneLine.className = 'acc-address-text';
+      phoneLine.textContent = phone || '—';
+      card.appendChild(phoneLine);
+
+      var addressLine = document.createElement('p');
+      addressLine.className = 'acc-address-text';
+      addressLine.textContent = addressFull({ street: street, ward: ward, city: city });
+      card.appendChild(addressLine);
+
+      var actions = document.createElement('div');
+      actions.className = 'acc-address-actions';
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn btn-sm btn-ghost';
+      edit.setAttribute('data-acc-edit', '');
+      edit.textContent = 'Sửa';
+      actions.appendChild(edit);
+
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-sm btn-danger';
+      remove.setAttribute('data-acc-delete', '');
+      remove.textContent = 'Xóa';
+      actions.appendChild(remove);
+
+      if (!isDefault) {
+        var makeDefault = document.createElement('button');
+        makeDefault.type = 'button';
+        makeDefault.className = 'btn btn-sm btn-ghost';
+        makeDefault.setAttribute('data-acc-default', '');
+        makeDefault.textContent = 'Đặt mặc định';
+        actions.appendChild(makeDefault);
+      }
+
+      card.appendChild(actions);
+      return card;
+    }
+
+    function appendDefaultBadge(head) {
+      var badge = document.createElement('span');
+      badge.className = 'acc-badge acc-badge--default';
+      badge.textContent = 'Mặc định';
+      head.appendChild(badge);
+    }
+
+    function addressSection() {
+      return document.querySelector('[aria-labelledby="acc-addresses-title"]');
+    }
+
+    function addressList(create) {
+      var section = addressSection();
+      if (!section) return null;
+      var list = section.querySelector('.acc-address-list');
+      if (!list && create) {
+        list = document.createElement('div');
+        list.className = 'acc-address-list';
+        var note = section.querySelector('.acc-address-note');
+        if (note) section.insertBefore(list, note);
+        else section.appendChild(list);
+      }
+      return list;
+    }
+
+    function syncAddressEmptyState() {
+      var section = addressSection();
+      if (!section) return;
+      var list = addressList(false);
+      var hasCards = Boolean(list && list.querySelector('.acc-address-card'));
+      var empty = section.querySelector('.acc-empty');
+      var note = section.querySelector('.acc-address-note');
+      if (empty) empty.hidden = hasCards;
+      if (list) list.hidden = !hasCards;
+      if (note) note.hidden = !hasCards;
+    }
+
+    function findCard(id) {
+      var list = addressList(false);
+      if (!list || !id) return null;
+      var cards = list.querySelectorAll('.acc-address-card');
+      for (var i = 0; i < cards.length; i += 1) {
+        if (cards[i].dataset.id === id) return cards[i];
+      }
+      return null;
+    }
+
+    function readCardData(card) {
+      if (!card) return {};
+      var data = card.dataset || {};
+      return {
+        _id: data.id || '',
+        recipient: data.recipient || '',
+        phone: data.phone || '',
+        city: data.city || '',
+        ward: data.ward || '',
+        street: data.street || '',
+        provinceCode: data.provinceCode || '',
+        wardCode: data.wardCode || '',
+        addressLabel: data.addressLabel || '',
+        isDefault: data.isDefault === '1',
+      };
+    }
+
+    function setDefaultBadge(card, isDefault) {
+      if (!card) return;
+      var head = card.querySelector('.acc-address-head');
+      var badge = card.querySelector('.acc-badge--default');
+      card.dataset.isDefault = isDefault ? '1' : '0';
+      if (isDefault && !badge && head) appendDefaultBadge(head);
+      if (!isDefault && badge) badge.remove();
+      var makeDefault = card.querySelector('[data-acc-default]');
+      if (isDefault && makeDefault) makeDefault.remove();
+      if (!isDefault && !makeDefault) {
+        var actions = card.querySelector('.acc-address-actions');
+        if (actions) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn-sm btn-ghost';
+          button.setAttribute('data-acc-default', '');
+          button.textContent = 'Đặt mặc định';
+          actions.appendChild(button);
+        }
+      }
+    }
+
+    function openEditor(card) {
+      if (!dialog || !form) return;
+      var data = readCardData(card);
+      var isAdding = !card;
+      var title = document.getElementById('accAddressDialogTitle');
+      var submit = form.querySelector('button[type="submit"]');
+
+      form.reset();
+      form.dataset.mode = isAdding ? 'add' : 'edit';
+      form.dataset.submitting = '0';
+      form.elements.id.value = data._id || '';
+      form.elements.fullName.value = data.recipient || '';
+      form.elements.phone.value = data.phone || '';
+      form.elements.province.value = data.city || '';
+      form.elements.provinceCode.value = data.provinceCode || '';
+      form.elements.ward.value = data.ward || '';
+      form.elements.wardCode.value = data.wardCode || '';
+      form.elements.addressLabel.value = data.addressLabel || [data.ward, data.city].filter(Boolean).join(', ');
+      form.elements.detail.value = data.street || '';
+
+      var combo = form.querySelector('[data-addr-combo]');
+      if (combo && window.ABMT && window.ABMT.address && typeof window.ABMT.address.initAutocomplete === 'function') {
+        window.ABMT.address.initAutocomplete(combo);
+      }
+      if (combo) {
+        var search = combo.querySelector('[data-addr-search]');
+        var chip = combo.querySelector('[data-addr-chip]');
+        var chipLabel = combo.querySelector('[data-addr-chip-label]');
+        if (search) search.value = data.ward || data.addressLabel || '';
+        if (chip) chip.hidden = !data.wardCode;
+        if (chipLabel) chipLabel.textContent = form.elements.addressLabel.value || '';
+        if (data.wardCode && form.elements.wardCode) {
+          form.elements.wardCode.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+
+      if (title) title.textContent = isAdding ? 'Thêm địa chỉ' : 'Sửa địa chỉ';
+      if (submit) submit.textContent = isAdding ? 'Lưu địa chỉ' : 'Lưu thay đổi';
+      showDialog();
+    }
+
+    function responseData(response) {
+      return response && response.data ? response.data : response || {};
+    }
+
+    function responseAddress(response) {
+      var data = responseData(response);
+      return data.address || response && response.address || data;
+    }
+
     document.addEventListener('click', function (event) {
       var target = event.target;
       if (!target || typeof target.closest !== 'function') return;
+
+      var addButton = target.closest('[data-acc-add]');
+      if (addButton) {
+        event.preventDefault();
+        openEditor(null);
+        return;
+      }
 
       var editButton = target.closest('[data-acc-edit]');
       if (editButton) {
@@ -67,7 +308,14 @@
       var deleteButton = target.closest('[data-acc-delete]');
       if (deleteButton) {
         event.preventDefault();
-        confirmDelete(deleteButton.closest('[data-acc-address]'));
+        confirmDelete(deleteButton.closest('[data-acc-address]'), deleteButton);
+        return;
+      }
+
+      var defaultButton = target.closest('[data-acc-default]');
+      if (defaultButton) {
+        event.preventDefault();
+        setAsDefault(defaultButton.closest('[data-acc-address]'), defaultButton);
         return;
       }
 
@@ -89,20 +337,19 @@
         if (form.dataset.submitting === '1') return;
 
         var id = (form.elements.id.value || '').trim();
-        if (!id) return;
-
         var payload = {
           fullName: (form.elements.fullName.value || '').trim(),
           phone: (form.elements.phone.value || '').replace(/\s+/g, ''),
           province: (form.elements.province.value || '').trim(),
-          district: (form.elements.district.value || '').trim(),
+          provinceCode: (form.elements.provinceCode.value || '').trim(),
           ward: (form.elements.ward.value || '').trim(),
+          wardCode: (form.elements.wardCode.value || '').trim(),
           detail: (form.elements.detail.value || '').trim(),
         };
 
         var toast = getToast();
 
-        if (!payload.fullName || !payload.phone || !payload.province || !payload.ward || !payload.detail) {
+        if (!payload.fullName || !payload.phone || !payload.province || !payload.provinceCode || !payload.ward || !payload.wardCode || !payload.detail) {
           if (toast) toast.error('Vui lòng nhập đầy đủ thông tin địa chỉ.');
           return;
         }
@@ -115,29 +362,72 @@
         form.dataset.submitting = '1';
         var button = form.querySelector('button[type="submit"]');
         var request = function () {
-          return window.ABMT.api.put('/api/profile/addresses/' + encodeURIComponent(id), payload);
+          if (id) {
+            return window.ABMT.api.put('/api/profile/addresses/' + encodeURIComponent(id), payload);
+          }
+          return window.ABMT.api.post('/api/profile/addresses', payload);
         };
-        var task = (window.ABMT && window.ABMT.withButtonLock && button)
-          ? window.ABMT.withButtonLock(button, request)
-          : request();
+
+        var task = runLocked(button, request);
+        if (!task) {
+          form.dataset.submitting = '0';
+          return;
+        }
 
         Promise.resolve(task)
-          .then(function () {
-            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
-        if (toast) toast.success('Cập nhật địa chỉ thành công.');
-            window.setTimeout(function () {
-              window.location.reload();
-            }, 400);
+          .then(function (result) {
+            var saved = responseAddress(result);
+            var previous = readCardData(findCard(id));
+            var renderedAddress = Object.assign({}, previous, {
+              recipient: payload.fullName,
+              phone: payload.phone,
+              city: payload.province,
+              ward: payload.ward,
+              street: payload.detail,
+              provinceCode: payload.provinceCode,
+              wardCode: payload.wardCode,
+              addressLabel: [payload.ward, payload.province].filter(Boolean).join(', '),
+            }, saved);
+
+            renderedAddress._id = renderedAddress._id || renderedAddress.id || id;
+            renderedAddress.recipient = renderedAddress.recipient || payload.fullName;
+            renderedAddress.phone = renderedAddress.phone || payload.phone;
+            renderedAddress.city = renderedAddress.city || payload.province;
+            renderedAddress.ward = renderedAddress.ward || payload.ward;
+            renderedAddress.street = renderedAddress.street || payload.detail;
+            renderedAddress.isDefault = typeof saved.isDefault === 'boolean'
+              ? saved.isDefault
+              : Boolean(previous.isDefault);
+
+            var list = addressList(true);
+            var card = renderAddressCard(renderedAddress);
+            var existing = id ? findCard(id) : null;
+            if (existing) existing.replaceWith(card);
+            else if (list) list.appendChild(card);
+
+            if (renderedAddress.isDefault) {
+              var cards = list ? list.querySelectorAll('.acc-address-card') : [];
+              Array.prototype.forEach.call(cards, function (item) {
+                setDefaultBadge(item, item === card);
+              });
+            }
+
+            syncAddressEmptyState();
+            closeDialog();
+            clearDraft();
+            if (toast) toast.success(id ? 'Cập nhật địa chỉ thành công.' : 'Đã lưu địa chỉ mới.');
           })
           .catch(function (error) {
-            form.dataset.submitting = '0';
             if (handleUnauthorized(error)) return;
             if (toast) toast.fromError(error);
+          })
+          .finally(function () {
+            form.dataset.submitting = '0';
           });
       });
     }
 
-    function confirmDelete(card) {
+    function confirmDelete(card, trigger) {
       if (!card) return;
       var id = (card.dataset && card.dataset.id) || '';
       if (!id) return;
@@ -145,13 +435,46 @@
       if (!window.confirm('Bạn có chắc muốn xóa địa chỉ này?')) return;
 
       var toast = getToast();
-      window.ABMT.api
-        .delete('/api/profile/addresses/' + encodeURIComponent(id))
+      var request = function () {
+        return window.ABMT.api.delete('/api/profile/addresses/' + encodeURIComponent(id));
+      };
+      var task = runLocked(trigger, request);
+      if (!task) return;
+
+      Promise.resolve(task)
         .then(function () {
+          card.remove();
+          syncAddressEmptyState();
+          clearDraft();
           if (toast) toast.success('Đã xóa địa chỉ.');
-          window.setTimeout(function () {
-            window.location.reload();
-          }, 400);
+        })
+        .catch(function (error) {
+          if (handleUnauthorized(error)) return;
+          if (toast) toast.fromError(error);
+        });
+    }
+
+    function setAsDefault(card, trigger) {
+      if (!card) return;
+      var id = (card.dataset && card.dataset.id) || '';
+      if (!id) return;
+
+      var toast = getToast();
+      var request = function () {
+        return window.ABMT.api.patch('/api/profile/addresses/' + encodeURIComponent(id) + '/default', {});
+      };
+      var task = runLocked(trigger, request);
+      if (!task) return;
+
+      Promise.resolve(task)
+        .then(function () {
+          var list = addressList(false);
+          var cards = list ? list.querySelectorAll('.acc-address-card') : [];
+          Array.prototype.forEach.call(cards, function (item) {
+            setDefaultBadge(item, item === card);
+          });
+          clearDraft();
+          if (toast) toast.success('Đã đặt địa chỉ mặc định.');
         })
         .catch(function (error) {
           if (handleUnauthorized(error)) return;

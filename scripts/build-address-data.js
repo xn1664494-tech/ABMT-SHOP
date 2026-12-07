@@ -144,7 +144,7 @@ function buildWardAliases() {
     const wardCode = String(r.ma_xa_moi || '').trim();
     const oldName = String(r.ten_xa_cu || '').trim();
     const newName = String(r.ten_xa_moi || '').trim();
-    const oldDistrict = String(r.quan_huyen_cu || '').trim();
+    const oldDistrict = String(r.quan_huyen_cu || '').trim().replace(/^(Quận|Huyện)\s+/u, '');
     const oldProvince = String(r.tinh_cu || '').trim();
 
     if (!provinceCode || !wardCode || !oldName) continue;

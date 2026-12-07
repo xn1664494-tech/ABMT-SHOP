@@ -3,7 +3,8 @@
 
   var PREFIX = 'abmt:draft:v2:';
   var LEGACY_PREFIX = 'abmt:draft:';
-  var DEFAULT_TTL_MINUTES = 1440;
+  var DEFAULT_TTL_MINUTES = 5;
+  var MAX_TTL_MINUTES = 5;
   var DEBOUNCE_MS = 300;
   var MAX_BYTES = 50 * 1024;
   var SENSITIVE_NAME_RE = /(password|passwd|otp|token|csrf|cvv|secret|cardnumber)/i;
@@ -123,12 +124,20 @@
     return false;
   }
 
+  function clampTtlMinutes(value, fallback) {
+    var n = Number(value);
+    var safeFallback = Number.isFinite(Number(fallback)) && Number(fallback) > 0
+      ? Math.min(Number(fallback), MAX_TTL_MINUTES)
+      : DEFAULT_TTL_MINUTES;
+    if (!Number.isFinite(n) || n <= 0) return safeFallback;
+    return Math.min(n, MAX_TTL_MINUTES);
+  }
+
   function formDraftTtlMinutes(formOrEl) {
     if (!formOrEl || !formOrEl.getAttribute) return DEFAULT_TTL_MINUTES;
     var raw = formOrEl.getAttribute('data-draft-ttl');
     if (!raw) return DEFAULT_TTL_MINUTES;
-    var n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? n : DEFAULT_TTL_MINUTES;
+    return clampTtlMinutes(raw, DEFAULT_TTL_MINUTES);
   }
 
   function escapeSelectorValue(value) {
@@ -282,7 +291,12 @@
         store.removeItem(key);
         return null;
       }
-      if (!parsed.expiresAt || parsed.expiresAt < now()) {
+      if (!parsed.savedAt || !parsed.expiresAt || parsed.expiresAt < now()) {
+        store.removeItem(key);
+        return null;
+      }
+      var savedAt = Number(parsed.savedAt) || 0;
+      if (!savedAt || savedAt + DEFAULT_TTL_MINUTES * 60 * 1000 < now()) {
         store.removeItem(key);
         return null;
       }
@@ -300,12 +314,20 @@
         for (var i = 0; i < store.length; i += 1) {
           var key = store.key(i);
           if (!key) continue;
-          if (key.indexOf(PREFIX) !== 0 && key.indexOf(LEGACY_PREFIX) !== 0) continue;
+          if (key.indexOf(PREFIX) !== 0) {
+            // Bản nháp kiểu cũ (abmt:draft:... không có v2) không dùng nữa.
+            if (key.indexOf(LEGACY_PREFIX) === 0) toRemove.push(key);
+            continue;
+          }
           var raw = store.getItem(key);
           if (!raw) { toRemove.push(key); continue; }
           try {
             var parsed = JSON.parse(raw);
-            if (!parsed || !parsed.expiresAt || parsed.expiresAt < now()) toRemove.push(key);
+            var savedAt = parsed && Number(parsed.savedAt) || 0;
+            var expiresAt = parsed && Number(parsed.expiresAt) || 0;
+            if (!savedAt || !expiresAt) toRemove.push(key);
+            else if (expiresAt < now()) toRemove.push(key);
+            else if (savedAt + DEFAULT_TTL_MINUTES * 60 * 1000 < now()) toRemove.push(key);
           } catch (error) {
             toRemove.push(key);
           }
@@ -325,10 +347,12 @@
 
   function write(store, key, data, ttlMinutes) {
     if (!store) return false;
+    var savedAt = now();
+    var safeTtlMinutes = clampTtlMinutes(ttlMinutes, DEFAULT_TTL_MINUTES);
     var payload = {
       version: 2,
-      savedAt: now(),
-      expiresAt: now() + (ttlMinutes || DEFAULT_TTL_MINUTES) * 60 * 1000,
+      savedAt: savedAt,
+      expiresAt: savedAt + safeTtlMinutes * 60 * 1000,
       data: data
     };
     var raw = '';
@@ -358,6 +382,14 @@
 
   var attachedForms = new WeakSet();
   var attachedEls = new WeakSet();
+  var activeClears = [];
+
+  function isRegularPostForm(form) {
+    var method = String((form && (form.method || (form.getAttribute && form.getAttribute('method')))) || 'get').toLowerCase();
+    if (method !== 'post') return false;
+    if (form.dataset && form.dataset.api) return false;
+    return true;
+  }
 
   function attachForm(form, options) {
     if (!form || !global.document) return null;
@@ -370,10 +402,11 @@
 
     var opts = options || {};
     var key = String(opts.key || (form.dataset && form.dataset.draftKey) || form.id || form.getAttribute('name') || (global.location ? (global.location.pathname + '::' + (form.getAttribute('action') || form.id || 'form')) : 'form'));
-    var ttlMinutes = Number(opts.ttlMinutes) || formDraftTtlMinutes(form) || DEFAULT_TTL_MINUTES;
+    var ttlMinutes = clampTtlMinutes(opts.ttlMinutes, formDraftTtlMinutes(form));
     var fullKey = scopeKey(key, getUserId());
     var store = getStorage();
     var timer = null;
+    var showNotice = !(form.dataset && (form.dataset.draftSilent === '1' || form.dataset.draftSilent === 'true'));
 
     var saved = read(store, fullKey);
     if (!saved) {
@@ -382,11 +415,14 @@
     }
     if (saved && saved.data && typeof saved.data === 'object') {
       restoreForm(form, saved.data);
-      var msg = 'Đã khôi phục bản nháp';
-      var timeLabel = formatTime(saved.savedAt);
-      if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
-      msg += '.';
-      showRestoredNotice(form, msg, { fileNote: hasFileInputs(form) });
+      if (form.dataset) form.dataset.formDraftRestored = '1';
+      if (showNotice) {
+        var msg = 'Đã khôi phục bản nháp';
+        var timeLabel = formatTime(saved.savedAt);
+        if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
+        msg += '.';
+        showRestoredNotice(form, msg, { fileNote: hasFileInputs(form) });
+      }
       fire(form, 'formdraft:restored');
     }
 
@@ -400,17 +436,29 @@
       if (timer) global.clearTimeout(timer);
       timer = global.setTimeout(persist, DEBOUNCE_MS);
     }
+    function cancelPending() {
+      if (timer) global.clearTimeout(timer);
+      timer = null;
+    }
+    function clearDraft() {
+      cancelPending();
+      removeKeyEverywhere(fullKey);
+      removeNoticeFor(form);
+    }
 
     form.addEventListener('input', schedule);
     form.addEventListener('change', schedule);
-    form.addEventListener('submit', function () { persist(); });
-    form.addEventListener('formdraft:clear', function () { removeKeyEverywhere(fullKey); removeNoticeFor(form); });
+    form.addEventListener('submit', function (event) {
+      if (isRegularPostForm(form) && !(event && event.defaultPrevented)) clearDraft();
+    });
+    form.addEventListener('formdraft:clear', clearDraft);
 
     var api = {
-      clear: function () { removeKeyEverywhere(fullKey); removeNoticeFor(form); },
+      clear: clearDraft,
       persist: persist,
       key: fullKey
     };
+    activeClears.push(cancelPending);
     form._formDraftApi = api;
     attachedForms.add(form);
     return api;
@@ -425,7 +473,7 @@
     var opts = options || {};
     var key = String(opts.key || (el.dataset && el.dataset.draftKey) || el.id || el.name || '');
     if (!key) return null;
-    var ttlMinutes = Number(opts.ttlMinutes) || formDraftTtlMinutes(el) || DEFAULT_TTL_MINUTES;
+    var ttlMinutes = clampTtlMinutes(opts.ttlMinutes, formDraftTtlMinutes(el));
     var fullKey = scopeKey(key, getUserId());
     var store = getStorage();
     var timer = null;
@@ -439,11 +487,15 @@
       try { el.value = saved.data.value; } catch (e) {}
       fire(el, 'input');
       fire(el, 'change');
-      var msg = 'Đã khôi phục bản nháp';
-      var timeLabel = formatTime(saved.savedAt);
-      if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
-      msg += '.';
-      showRestoredNotice(el, msg);
+      var showNotice = !(el.dataset && (el.dataset.draftSilent === '1' || el.dataset.draftSilent === 'true'));
+      if (showNotice) {
+        var msg = 'Đã khôi phục bản nháp';
+        var timeLabel = formatTime(saved.savedAt);
+        if (timeLabel) msg += ' (lưu lúc ' + timeLabel + ')';
+        msg += '.';
+        showRestoredNotice(el, msg);
+      }
+      fire(el, 'formdraft:restored');
     }
 
     function persist() {
@@ -455,15 +507,26 @@
       if (timer) global.clearTimeout(timer);
       timer = global.setTimeout(persist, DEBOUNCE_MS);
     }
+    function cancelPending() {
+      if (timer) global.clearTimeout(timer);
+      timer = null;
+    }
+    function clearDraft() {
+      cancelPending();
+      removeKeyEverywhere(fullKey);
+      removeNoticeFor(el);
+    }
+
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
-    el.addEventListener('formdraft:clear', function () { removeKeyEverywhere(fullKey); removeNoticeFor(el); });
+    el.addEventListener('formdraft:clear', clearDraft);
 
     var api = {
-      clear: function () { removeKeyEverywhere(fullKey); removeNoticeFor(el); },
+      clear: clearDraft,
       persist: persist,
       key: fullKey
     };
+    activeClears.push(cancelPending);
     el._formDraftApi = api;
     attachedEls.add(el);
     return api;
@@ -509,6 +572,9 @@
   }
 
   function clearAll() {
+    activeClears.forEach(function (cancelPending) {
+      try { cancelPending(); } catch (error) {}
+    });
     allStores().forEach(function (store) {
       var toRemove = [];
       try {
@@ -566,6 +632,12 @@
   function setupGlobalClearEvents() {
     if (!global.addEventListener) return;
     global.addEventListener('formdraft:clear-all', clearAll);
+    if (global.document) {
+      global.document.addEventListener('visibilitychange', function () {
+        if (!global.document.hidden) cleanupExpired();
+      });
+    }
+    global.addEventListener('pageshow', cleanupExpired);
   }
 
   function init() {

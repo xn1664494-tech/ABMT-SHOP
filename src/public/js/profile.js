@@ -103,16 +103,42 @@
     }
   }
 
-  function renderProfile(user) {
+  function updateProfileDisplays(user) {
+    var displayName = (user && user.name) || '';
+    var displayEmail = (user && user.email) || '';
+    var initial = displayName.trim() ? displayName.trim().charAt(0).toUpperCase() : '?';
+
+    setText('name', displayName || '—');
+    setText('email', displayEmail || '—');
+    document.querySelectorAll('.acc-user-name').forEach(function (node) {
+      node.textContent = displayName || 'Tài khoản';
+    });
+    document.querySelectorAll('.acc-user .acc-avatar, .acc-avatar, .adm-av').forEach(function (node) {
+      node.textContent = initial;
+    });
+    document.querySelectorAll('.acc-user-email, [data-asw-email]').forEach(function (node) {
+      node.textContent = displayEmail;
+    });
+    document.querySelectorAll('.adm-nm, [data-asw-name]').forEach(function (node) {
+      node.textContent = displayName || displayEmail || 'Tài khoản';
+    });
+    document.querySelectorAll('a.header-icon-btn[href="/account"], a.header-icon-btn[href^="/account?"]').forEach(function (node) {
+      node.setAttribute('aria-label', 'Tài khoản của ' + (displayName || 'bạn'));
+    });
+  }
+
+  function renderProfile(user, options) {
     if (!user) return;
     setText('name', user.name || '—');
     setText('email', user.email || '—');
     setText('phone', user.phoneMasked || '');
     setText('createdAt', formatDate(user.createdAt));
+    updateProfileDisplays(user);
     applyPhoneUi(user);
 
     var form = document.getElementById('profileForm');
-    if (form) {
+    var preserveDraft = Boolean(options && options.preserveDraft && form && form.dataset && form.dataset.formDraftRestored === '1');
+    if (form && !preserveDraft) {
       if (form.elements.name) form.elements.name.value = user.name || '';
       if (form.elements.email) form.elements.email.value = user.email || '';
     }
@@ -123,7 +149,7 @@
       .get('/api/profile/me')
       .then(function (response) {
         hideAlert('profileLoadError');
-        renderProfile(response && response.data && response.data.user);
+        renderProfile(response && response.data && response.data.user, { preserveDraft: true });
       })
       .catch(function (error) {
         if (handleUnauthorized(error)) return;
@@ -173,7 +199,7 @@
           .patch('/api/profile/me', { name: name, email: email })
           .then(function (response) {
             renderProfile(response && response.data && response.data.user);
-            if (window.FormDraft && profileForm) { try { window.FormDraft.clearForm(profileForm); } catch (e) {} }
+            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
       ABMT.toast.success('Cập nhật hồ sơ thành công');
           })
           .catch(function (error) {
@@ -234,6 +260,7 @@
           })
           .then(function () {
             form.reset();
+            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
             ABMT.toast.success('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
             window.setTimeout(function () {
               window.location.replace('/login');

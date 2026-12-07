@@ -84,7 +84,7 @@
       html += '<ul class="acc-addr-list">';
       addresses.forEach(function (a) {
         var line = revealed
-          ? [a.recipient, a.phone, a.street, a.detail, a.ward, a.district, a.city, a.provinceCode].filter(Boolean).join(', ')
+          ? [a.recipient, a.phone, a.street || a.detail, a.ward, a.city, a.provinceCode].filter(Boolean).join(', ')
           : [a.label || 'Địa chỉ', a.city || a.ward || ''].filter(Boolean).join(' - ');
         html += '<li>' + esc(line || 'Địa chỉ') + (a.isDefault ? ' <span class="adm-s2">(Mặc định)</span>' : '') + '</li>';
       });

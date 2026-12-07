@@ -170,7 +170,7 @@ const buildOrderDetail = (order, role, isOwner) => {
   const status = order.status || 'pending';
   const returnEligibility = getReturnEligibility(order, isOwner);
   const address = order.shippingAddress || {};
-  const addressLines = [address.detail, address.ward, address.district, address.province]
+  const addressLines = [address.detail, address.ward, address.province]
     .filter(Boolean)
     .join(', ');
 

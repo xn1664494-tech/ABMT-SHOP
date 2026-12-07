@@ -62,7 +62,7 @@
     }
     function addressFull(addr) {
       if (!addr) return '';
-      return [addr.street, addr.ward, addr.district, addr.city].filter(Boolean).join(', ');
+      return [addr.street, addr.ward, addr.city].filter(Boolean).join(', ');
     }
     function qs(params) {
       return Object.keys(params).filter(function (key) {
@@ -145,7 +145,7 @@
                   <div class="acc-empty">
                     <p class="acc-empty-title">Chưa có địa chỉ giao hàng</p>
                     <p class="acc-empty-text">Thêm địa chỉ để thanh toán nhanh hơn ở lần mua tiếp theo.</p>
-                    <a class="btn btn-primary btn-sm" href="/address/new">Thêm địa chỉ mới</a>
+                    <button type="button" class="btn btn-primary btn-sm" data-acc-add>Thêm địa chỉ mới</button>
                   </div>
                 <% } %>
               </section>
@@ -241,13 +241,13 @@
                     var shown = items.slice(0, 3);
                     var rest = Math.max(0, items.length - shown.length);
                   %>
-                    <article class="acc-order-card" data-order-card data-order-code="<%= order.code || '' %>">
+                    <article class="acc-order-card" data-order-card data-order-code="<%= order.code || '' %>" data-order-status="<%= order.status || '' %>">
                       <header class="acc-order-head">
                         <div>
                           <p class="acc-order-code"><%= order.code || '—' %></p>
                           <p class="acc-order-date"><%= fmtDate(order.createdAt) %></p>
                         </div>
-                        <span class="<%= order.returnBadgeClass || statusClass(order.status) %>" data-order-status-label><%= order.returnBadgeLabel || order.statusLabel || statusLabel(order.status) %></span>
+                        <span class="<%= order.returnBadgeClass || statusClass(order.status) %>" data-order-status-label data-status-label="<%= order.status || '' %>"><%= order.returnBadgeLabel || order.statusLabel || statusLabel(order.status) %></span>
                       </header>
 
                       <div class="acc-order-items">
@@ -333,84 +333,104 @@
             <section class="acc-panel" aria-labelledby="acc-addresses-title">
               <div class="acc-panel-head">
                 <h2 class="acc-panel-title" id="acc-addresses-title">Sổ địa chỉ</h2>
-                <a class="btn btn-primary btn-sm" href="/address/new">Thêm địa chỉ mới</a>
+                <button type="button" class="btn btn-primary btn-sm" data-acc-add>Thêm địa chỉ mới</button>
               </div>
 
-              <% if (addresses.length === 0) { %>
-                <div class="acc-empty">
-                  <p class="acc-empty-title">Chưa có địa chỉ nào</p>
-                  <p class="acc-empty-text">Lưu địa chỉ giao hàng để thanh toán nhanh hơn.</p>
-                  <a class="btn btn-primary" href="/address/new">Thêm địa chỉ mới</a>
-                </div>
-              <% } else { %>
-                <div class="acc-address-list">
-                  <% addresses.forEach(function (addr) {
-                    var addressId = addr && addr._id ? String(addr._id) : '';
-                    var recipient = (addr && (addr.recipient || addr.label)) || 'Người nhận';
-                  %>
-                    <article
-                      class="acc-address-card"
-                      data-acc-address
-                      data-id="<%= addressId %>"
-                      data-recipient="<%= recipient %>"
-                      data-phone="<%= (addr && addr.phone) || '' %>"
-                      data-city="<%= (addr && addr.city) || '' %>"
-                      data-district="<%= (addr && addr.district) || '' %>"
-                      data-ward="<%= (addr && addr.ward) || '' %>"
-                      data-street="<%= (addr && addr.street) || '' %>"
-                    >
-                      <div class="acc-address-head">
-                        <p class="acc-address-name"><%= recipient %></p>
-                        <% if (addr && addr.isDefault) { %>
-                          <span class="acc-badge acc-badge--default">Mặc định</span>
-                        <% } %>
-                      </div>
-                      <p class="acc-address-text"><%= (addr && addr.phone) || '—' %></p>
-                      <p class="acc-address-text"><%= addressFull(addr) %></p>
-                      <div class="acc-address-actions">
-                        <button type="button" class="btn btn-sm btn-ghost" data-acc-edit>Sửa</button>
-                        <button type="button" class="btn btn-sm btn-danger" data-acc-delete>Xóa</button>
-                      </div>
-                    </article>
-                  <% }) %>
-                </div>
-                <p class="acc-address-note">Bạn có thể lưu tối đa 3 địa chỉ.</p>
+              <div class="acc-empty" <%= addresses.length === 0 ? '' : ' hidden' %>>
+                <p class="acc-empty-title">Chưa có địa chỉ nào</p>
+                <p class="acc-empty-text">Lưu địa chỉ giao hàng để thanh toán nhanh hơn.</p>
+                <button type="button" class="btn btn-primary" data-acc-add>Thêm địa chỉ mới</button>
+              </div>
+              <div class="acc-address-list" <%= addresses.length === 0 ? ' hidden' : '' %>>
+                <% addresses.forEach(function (addr) {
+                  var addressId = addr && addr._id ? String(addr._id) : '';
+                  var recipient = (addr && (addr.recipient || addr.label)) || 'Người nhận';
+                %>
+                  <article
+                    class="acc-address-card"
+                    data-acc-address
+                    data-id="<%= addressId %>"
+                    data-recipient="<%= recipient %>"
+                    data-phone="<%= (addr && addr.phone) || '' %>"
+                    data-city="<%= (addr && addr.city) || '' %>"
+                    data-is-default="<%= addr && addr.isDefault ? '1' : '0' %>"
+                    data-ward="<%= (addr && addr.ward) || '' %>"
+                    data-street="<%= (addr && addr.street) || '' %>"
+                    data-province-code="<%= (addr && addr.provinceCode) || '' %>"
+                    data-ward-code="<%= (addr && addr.wardCode) || '' %>"
+                    data-address-label="<%= (addr && addr.addressLabel) || [(addr && addr.ward) || '', (addr && addr.city) || ''].filter(Boolean).join(', ') %>"
+                  >
+                    <div class="acc-address-head">
+                      <p class="acc-address-name"><%= recipient %></p>
+                      <% if (addr && addr.isDefault) { %>
+                        <span class="acc-badge acc-badge--default">Mặc định</span>
+                      <% } %>
+                    </div>
+                    <p class="acc-address-text"><%= (addr && addr.phone) || '—' %></p>
+                    <p class="acc-address-text"><%= addressFull(addr) %></p>
+                    <div class="acc-address-actions">
+                      <button type="button" class="btn btn-sm btn-ghost" data-acc-edit>Sửa</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-acc-delete>Xóa</button>
+                      <% if (addr && !addr.isDefault) { %>
+                        <button type="button" class="btn btn-sm btn-ghost" data-acc-default>Đặt mặc định</button>
+                      <% } %>
+                    </div>
+                  </article>
+                <% }) %>
+              </div>
+              <p class="acc-address-note" <%= addresses.length === 0 ? ' hidden' : '' %>>Bạn có thể lưu tối đa 3 địa chỉ.</p>
 
-                <dialog id="accAddressDialog" class="acc-dialog" aria-labelledby="accAddressDialogTitle">
-                  <form id="accAddressForm" class="acc-dialog-form" novalidate>
-                    <h2 class="acc-dialog-title" id="accAddressDialogTitle">Sửa địa chỉ</h2>
-                    <input type="hidden" name="id" value="">
-                    <div class="acc-field">
-                      <label for="acc-edit-name">Họ và tên</label>
-                      <input class="input" type="text" id="acc-edit-name" name="fullName" maxlength="80" required>
+              <dialog id="accAddressDialog" class="acc-dialog" aria-labelledby="accAddressDialogTitle">
+                <form id="accAddressForm" class="acc-dialog-form" novalidate>
+                  <h2 class="acc-dialog-title" id="accAddressDialogTitle">Thêm địa chỉ</h2>
+                  <input type="hidden" name="id" value="">
+                  <div class="acc-field">
+                    <label for="acc-edit-name">Họ và tên</label>
+                    <input class="input" type="text" id="acc-edit-name" name="fullName" maxlength="80" required>
+                  </div>
+                  <div class="acc-field">
+                    <label for="acc-edit-phone">Số điện thoại</label>
+                    <input class="input" type="tel" id="acc-edit-phone" name="phone" maxlength="12" required>
+                  </div>
+                  <div class="acc-field">
+                    <label for="acc-edit-search">Phường/Xã, Tỉnh/Thành <span class="form-required-star" aria-hidden="true">*</span></label>
+                    <div class="addr-combo" data-addr-combo>
+                      <input
+                        class="input"
+                        type="text"
+                        id="acc-edit-search"
+                        data-addr-search
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-expanded="false"
+                        aria-controls="acc-edit-suggestions"
+                        autocomplete="off"
+                        placeholder="Gõ tên phường/xã hoặc tỉnh, ví dụ: Giảng Võ"
+                        required
+                      >
+                      <ul class="addr-list" id="acc-edit-suggestions" data-addr-list role="listbox" hidden></ul>
+                      <div class="addr-chip" data-addr-chip hidden>
+                        <span class="addr-chip-label" data-addr-chip-label></span>
+                        <button type="button" class="addr-chip-change" data-addr-change>Đổi</button>
+                      </div>
+                      <input type="hidden" name="province" value="" required>
+                      <input type="hidden" name="provinceCode" value="" required>
+                      <input type="hidden" name="ward" value="" required>
+                      <input type="hidden" name="wardCode" value="" required>
+                      <input type="hidden" name="addressLabel" value="">
                     </div>
-                    <div class="acc-field">
-                      <label for="acc-edit-phone">Số điện thoại</label>
-                      <input class="input" type="tel" id="acc-edit-phone" name="phone" maxlength="12" required>
-                    </div>
-                    <div class="acc-field">
-                      <label for="acc-edit-province">Tỉnh/Thành phố</label>
-                      <input class="input" type="text" id="acc-edit-province" name="province" maxlength="100" required>
-                    </div>
-                    <div class="acc-field">
-                      <label for="acc-edit-district">Quận/Huyện</label>
-                      <input class="input" type="text" id="acc-edit-district" name="district" maxlength="100">
-                    </div>
-                    <div class="acc-field">
-                      <label for="acc-edit-ward">Phường/Xã</label>
-                      <input class="input" type="text" id="acc-edit-ward" name="ward" maxlength="100" required>
-                    </div>
-                    <div class="acc-field">
-                      <label for="acc-edit-detail">Địa chỉ cụ thể</label>
-                      <input class="input" type="text" id="acc-edit-detail" name="detail" maxlength="200" required>
-                    </div>
-                    <div class="acc-dialog-actions">
-                      <button type="button" class="btn btn-ghost" data-acc-cancel>Hủy</button>
-                      <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-                    </div>
-                  </form>
-                </dialog>
-              <% } %>
+                  </div>
+                  <div class="acc-field">
+                    <label for="acc-edit-detail">Địa chỉ cụ thể</label>
+                    <input class="input" type="text" id="acc-edit-detail" name="detail" maxlength="200" required>
+                  </div>
+                  <div class="acc-dialog-actions">
+                    <button type="button" class="btn btn-ghost" data-acc-cancel>Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                  </div>
+                  <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Các trường có dấu * là bắt buộc</p>
+                </form>
+              </dialog>
             </section>
           <% } %>
 

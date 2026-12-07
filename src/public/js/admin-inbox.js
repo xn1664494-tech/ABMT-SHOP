@@ -22,7 +22,7 @@
     try {
       var val = replyText.value || '';
       var key = inboxDraftStorageKey(id);
-      if (val.trim()) localStorage.setItem(key, JSON.stringify({ version:2, savedAt:Date.now(), expiresAt:Date.now()+86400000, data:{ value: val } }));
+      if (val.trim()) localStorage.setItem(key, JSON.stringify({ version:2, savedAt:Date.now(), expiresAt:Date.now()+5*60*1000, data:{ value: val } }));
       else localStorage.removeItem(key);
     } catch (e) {}
   }
@@ -30,10 +30,17 @@
     if (!replyText) return;
     if (!id) { replyText.value = ''; return; }
     try {
-      var raw = localStorage.getItem(inboxDraftStorageKey(id));
+      var rawKey = inboxDraftStorageKey(id);
+      var raw = localStorage.getItem(rawKey);
       if (!raw) { replyText.value = ''; return; }
       var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.expiresAt || parsed.expiresAt < Date.now()) { replyText.value = ''; return; }
+      var savedAt = parsed && Number(parsed.savedAt) || 0;
+      var expiresAt = parsed && Number(parsed.expiresAt) || 0;
+      if (!savedAt || !expiresAt || expiresAt < Date.now() || savedAt + 5*60*1000 < Date.now()) {
+        try { localStorage.removeItem(rawKey); } catch (removeError) {}
+        replyText.value = '';
+        return;
+      }
       var val = parsed.data && parsed.data.value;
       replyText.value = typeof val === 'string' ? val : '';
     } catch (e) { replyText.value = ''; }
@@ -160,6 +167,7 @@
       if (hintEl) hintEl.textContent = '';
       client.post('/api/admin/chat/conversations/' + encodeURIComponent(currentId) + '/reply', { text: text }).then(function () {
         replyText.value = '';
+        clearInboxDraft(currentId);
         loadConversation(currentId);
       }).catch(function (err) { if (hintEl) hintEl.textContent = (err && err.message) || 'Không gửi được.'; })
         .finally(function () { sendBtn.disabled = false; });

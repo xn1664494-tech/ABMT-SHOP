@@ -53,7 +53,7 @@
     var descLines = String(p.description || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
     var productId = p._id ? String(p._id) : (p.id || '');
     var basePrice = Number(p.basePrice) || 0;
-    var loggedIn = (typeof loggedIn !== 'undefined' && loggedIn) ? true : false;
+    var loggedIn = locals.loggedIn ? true : false;
   %>
   <main id="main-content" class="main-content">
     <div class="container page-shell">
@@ -148,6 +148,8 @@
             <span>Trạng thái: <strong id="status" aria-live="polite">Vui lòng chọn màu</strong></span>
           </div>
 
+          <%- include('../partials/product-reviews', { p: p, loggedIn: loggedIn, reviewSummary: reviewSummary, currentPath: currentPath }) %>
+
           <div class="pdp-section">
             <h2 class="pdp-section-title">Mô tả sản phẩm</h2>
             <% if (descLines.length > 0) { %>
@@ -211,7 +213,7 @@
                   <input type="number" id="find-weight" class="input" inputmode="numeric" min="30" max="150" placeholder="Ví dụ: 65" data-draft-key="size-finder-weight">
                 </label>
                 <button type="button" class="btn btn-sm btn-dark" id="find-size-btn">Gợi ý size</button>
-                <button type="button" class="btn btn-sm btn-ghost" id="size-finder-clear-draft" data-size-finder-clear>Xóa bản nháp</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="size-finder-clear-draft" data-size-finder-clear hidden>Xóa bản nháp</button>
               </div>
               <div class="size-finder-result" id="size-finder-result" aria-live="polite" hidden>
                 <span id="size-finder-text"></span>
@@ -220,20 +222,6 @@
             </div>
           </div>
           <% } %>
-
-
-          <div class="pdp-section">
-            <h2 class="pdp-section-title">Đánh giá</h2>
-            <div class="review-list">
-              <div class="review-item">
-                <div class="review-head">
-                  <span class="review-author">Chưa có đánh giá</span>
-                  <span>0/5</span>
-                </div>
-                <p class="review-text">Đánh giá sẽ hiển thị sau khi bạn mua và nhận sản phẩm.</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -266,25 +254,5 @@
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/product-detail.js"></script>
-  <script nonce="<%= cspNonce %>">
-    document.addEventListener('DOMContentLoaded', function () {
-      var btn = document.getElementById('size-finder-clear-draft');
-      if (!btn) return;
-      btn.addEventListener('click', function () {
-        ['find-height', 'find-weight'].forEach(function (id) {
-          var el = document.getElementById(id);
-          if (!el) return;
-          el.value = '';
-          if (window.FormDraft && typeof window.FormDraft.clearStandalone === 'function') {
-            window.FormDraft.clearStandalone(el);
-          }
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        var result = document.getElementById('size-finder-result');
-        if (result) result.hidden = true;
-      });
-    });
-  </script>
 </body>
 </html>

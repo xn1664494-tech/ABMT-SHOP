@@ -343,6 +343,11 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
     })),
     cartCount,
     loggedIn: Boolean(res.locals.currentUser),
+    reviewSummary: {
+      average: 0,
+      count: 0,
+      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    },
   });
 }));
 

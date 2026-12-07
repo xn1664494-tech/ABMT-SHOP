@@ -159,7 +159,6 @@ const seedOrder = (overrides = {}) => {
       fullName: 'Nguyen Van A',
       phone: '0901234567',
       province: 'Hà Nội',
-      district: 'Hoàn Kiếm',
       ward: 'Hàng Bạc',
       detail: '12 Lê Duẩn',
     },

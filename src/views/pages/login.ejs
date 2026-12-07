@@ -18,7 +18,7 @@
           <p class="asw-add-note" role="status">Đang thêm tài khoản, tài khoản hiện tại vẫn được giữ.</p>
         <% } %>
         <div id="asw-login-cards" class="asw-cards" data-asw-login data-asw-next="<%= locals && locals.next ? locals.next : '' %>" hidden></div>
-        <form id="loginForm" class="auth-form" novalidate data-draft-key="login-form">
+        <form id="loginForm" class="auth-form" novalidate data-draft-key="login-form" data-draft-silent="1">
           <div class="field">
             <label class="label" for="loginEmail">Email</label>
             <input type="email" name="email" id="loginEmail" class="input" autocomplete="username" required aria-invalid="false" aria-describedby="loginEmailError" value="<%= locals && locals.email ? locals.email : '' %>">
@@ -35,11 +35,13 @@
             </div>
             <p class="field-error" id="loginPasswordError" hidden></p>
           </div>
+          <div id="loginRegistered" class="form-alert form-alert--success" role="status" hidden>Đăng ký thành công, hãy đăng nhập</div>
           <div id="loginError" class="form-alert" role="alert"<% if (!locals || !locals.error) { %> hidden<% } %>>
             <% if (locals && locals.error) { %><%= locals.error %><% } %>
           </div>
           <input type="hidden" name="next" value="<%= locals && locals.next ? locals.next : '' %>">
           <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+          <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Các trường có dấu * là bắt buộc</p>
         </form>
         <p class="auth-switch">Chưa có tài khoản? <a href="/register">Tạo tài khoản mới</a></p>
       </div>

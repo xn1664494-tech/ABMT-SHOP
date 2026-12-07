@@ -119,7 +119,7 @@ const uploadReturnImage = (req, res, next) => {
 
 /**
  * POST /api/orders - Tạo đơn hàng mới (yêu cầu đăng nhập + CSRF)
- * Body: { item?, addressId | address{fullName, phone, province, district, ward, detail}, note, paymentMethod }
+ * Body: { item?, addressId | address{fullName, phone, province, ward, detail}, note, paymentMethod }
  */
 router.post(
   '/',
@@ -190,14 +190,13 @@ router.post(
         fullName: addr.recipient || addr.label || 'Người nhận',
         phone: addr.phone,
         province,
-        district: addr.district,
         ward,
         detail: addr.street,
         provinceCode,
         wardCode,
       };
     } else if (address && typeof address === 'object') {
-      const { fullName, phone, province, district, ward, detail, provinceCode, wardCode } = address;
+      const { fullName, phone, province, ward, detail, provinceCode, wardCode } = address;
       if (!fullName || !phone || !detail) {
         return next(new ErrorResponse('Thiếu thông tin địa chỉ giao hàng', 400));
       }
@@ -224,7 +223,6 @@ router.post(
         fullName,
         phone,
         province: finalProvince,
-        district: district || undefined,
         ward: finalWard,
         detail,
         provinceCode: finalProvinceCode || undefined,

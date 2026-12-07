@@ -13,7 +13,7 @@
     <section class="auth-page">
       <div class="auth-card">
         <h1 class="auth-title">Đăng ký</h1>
-        <form id="registerForm" class="auth-form" novalidate data-draft-key="register-form">
+        <form id="registerForm" class="auth-form" novalidate data-draft-key="register-form" data-draft-silent="1">
           <div class="field">
             <label class="label" for="registerName">Họ và tên</label>
             <input type="text" name="name" id="registerName" class="input" autocomplete="name" required aria-invalid="false" aria-describedby="registerNameError">
@@ -49,6 +49,7 @@
           </div>
           <div id="registerError" class="form-alert" role="alert" hidden></div>
           <button type="submit" class="btn btn-primary btn-block">Tạo tài khoản</button>
+          <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Các trường có dấu * là bắt buộc</p>
         </form>
         <p class="auth-switch">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
       </div>

@@ -35,17 +35,17 @@
       <form id="aForm" class="form-card" novalidate data-draft-key="address-new">
         <div class="form-grid two">
           <div class="field">
-            <label class="label" for="ad-name">Họ và tên</label>
-            <input type="text" id="ad-name" name="name" class="input" autocomplete="name" placeholder="Nguyễn Văn A">
+            <label class="label" for="ad-name">Họ và tên <span class="form-required-star" aria-hidden="true">*</span></label>
+            <input type="text" id="ad-name" name="name" class="input" autocomplete="name" placeholder="Nguyễn Văn A" required>
             <small class="field-error-msg"></small>
           </div>
           <div class="field">
-            <label class="label" for="ad-phone">Số điện thoại</label>
-            <input type="tel" id="ad-phone" name="phone" class="input" autocomplete="tel" placeholder="0901234567">
+            <label class="label" for="ad-phone">Số điện thoại <span class="form-required-star" aria-hidden="true">*</span></label>
+            <input type="tel" id="ad-phone" name="phone" class="input" autocomplete="tel" placeholder="0901234567" required>
             <small class="field-error-msg"></small>
           </div>
           <div class="field">
-            <label class="label" for="ad-search">Phường/Xã, Tỉnh/Thành</label>
+            <label class="label" for="ad-search">Phường/Xã, Tỉnh/Thành <span class="form-required-star" aria-hidden="true">*</span></label>
             <div class="addr-combo" data-addr-combo>
               <input type="text" id="ad-search" class="input" data-addr-search
                 role="combobox" aria-autocomplete="list" aria-expanded="false"
@@ -56,17 +56,17 @@
                 <span class="addr-chip-label" data-addr-chip-label></span>
                 <button type="button" class="addr-chip-change" data-addr-change>Đổi</button>
               </div>
-              <input type="hidden" name="province" value="">
-              <input type="hidden" name="provinceCode" value="">
-              <input type="hidden" name="ward" value="">
-              <input type="hidden" name="wardCode" value="">
+              <input type="hidden" name="province" value="" required>
+              <input type="hidden" name="provinceCode" value="" required>
+              <input type="hidden" name="ward" value="" required>
+              <input type="hidden" name="wardCode" value="" required>
               <input type="hidden" name="addressLabel" value="">
             </div>
             <small class="field-error-msg"></small>
           </div>
           <div class="field">
-            <label class="label" for="ad-street">Địa chỉ cụ thể</label>
-            <input type="text" id="ad-street" name="street" class="input" autocomplete="street-address" placeholder="Số nhà, tên đường">
+            <label class="label" for="ad-street">Địa chỉ cụ thể <span class="form-required-star" aria-hidden="true">*</span></label>
+            <input type="text" id="ad-street" name="street" class="input" autocomplete="street-address" placeholder="Số nhà, tên đường" required>
             <small class="field-error-msg"></small>
           </div>
         </div>
@@ -82,6 +82,7 @@
           <button type="submit" class="btn btn-primary">Lưu địa chỉ</button>
           <a href="/account" class="btn btn-ghost">Hủy</a>
         </div>
+        <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Các trường có dấu * là bắt buộc</p>
       </form>
     </div>
   </main>

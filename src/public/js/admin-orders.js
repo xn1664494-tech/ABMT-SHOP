@@ -327,6 +327,7 @@
       }
       var t = toast();
       if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
+      if (window.FormDraft && dialogForm) { try { window.FormDraft.clearForm(dialogForm); } catch (e) {} }
       closeDialog();
       await refreshOrdersTable();
     } catch (error) {

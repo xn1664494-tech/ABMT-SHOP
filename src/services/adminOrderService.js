@@ -144,7 +144,6 @@ const getOrderByCode = async (code) => {
   const addressLines = [
     address.detail,
     address.ward,
-    address.district,
     address.province,
   ].filter(Boolean);
   const currentStatus = order.status || 'pending';

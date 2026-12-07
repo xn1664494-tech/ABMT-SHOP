@@ -220,7 +220,6 @@ test('T4-1-3: GET /api/profile/addresses khong bi route /:userId bat nham', asyn
     recipient: 'Nguyen Van A',
     phone: '0900000000',
     city: 'Ha Noi',
-    district: 'Hoan Kiem',
     ward: 'Hang Bac',
     street: '1 Test',
     isDefault: true,

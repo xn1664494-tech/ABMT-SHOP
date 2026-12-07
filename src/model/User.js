@@ -13,6 +13,7 @@ const addressSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
     street: { type: String, trim: true, maxlength: 200 },
     ward: { type: String, trim: true, maxlength: 100 },
+    // deprecated - không còn dùng; giữ field cho dữ liệu cũ nhưng không ghi giá trị mới.
     district: { type: String, trim: true, maxlength: 100 },
     city: { type: String, trim: true, maxlength: 100 },
     provinceCode: { type: String, trim: true, maxlength: 20 },

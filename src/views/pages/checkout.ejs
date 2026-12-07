@@ -94,7 +94,7 @@
               <% } %>
               <% savedAddresses.forEach(function (addr, index) {
                 var addrId = addr && addr._id ? String(addr._id) : '';
-                var fullAddress = [addr.street, addr.ward, addr.district, addr.city].filter(Boolean).join(', ');
+                var fullAddress = [addr.street, addr.ward, addr.city].filter(Boolean).join(', ');
                 var recipientName = addr.recipient || addr.label || 'Người nhận';
               %>
                 <label class="address-option">
@@ -277,6 +277,7 @@
           </label>
           <p class="field-error-msg" id="agreePolicyError" aria-live="polite"></p>
           <button type="submit" id="placeOrder" class="btn btn-primary btn-block">Đặt hàng · <%= total.toLocaleString('vi-VN') %>₫</button>
+          <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Các trường có dấu * là bắt buộc</p>
           <a href="/cart" class="cart-continue">Chỉnh sửa giỏ hàng</a>
         </aside>
       </form>

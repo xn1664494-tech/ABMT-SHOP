@@ -33,7 +33,7 @@
       badge.hidden = false;
       badge.setAttribute('data-phone-badge', verified ? 'verified' : 'unverified');
       badge.className = 'acc-badge ' + (verified ? 'acc-badge--verified' : 'acc-badge--unverified');
-      badge.textContent = verified ? 'Đã xác thực' : 'Chưa xác thực';
+      badge.textContent = verified ? 'Đã xác minh' : 'Chưa xác minh';
     }
   }
 
@@ -152,21 +152,34 @@
     window.dispatchEvent(event);
   }
 
-  function verifyCode(code) {
-    window.ABMT.api.post('/api/profile/phone/verify', { code: code })
+  function verifyCode(code, trigger) {
+    if (trigger && trigger.loadingStatus) return;
+    var request = function () {
+      return window.ABMT.api.post('/api/profile/phone/verify', { code: code });
+    };
+    var task = trigger && window.ABMT.withButtonLock
+      ? window.ABMT.withButtonLock(trigger, request)
+      : request();
+    if (!task) return;
+
+    Promise.resolve(task)
       .then(function (res) {
         var data = (res && res.data) || {};
         var overlay = document.getElementById('phone-verify-overlay');
         if (overlay) overlay.hidden = true;
         showError('');
         setDisplay(data.phoneMasked);
-        applyPhoneState(data.phoneMasked, data.phoneVerified);
+        applyPhoneState(data.phoneMasked, true);
+        if (document.body) document.body.setAttribute('data-phone-verified', 'true');
+        var phoneVerifyBanner = document.getElementById('phoneVerifyBanner');
+        if (phoneVerifyBanner) phoneVerifyBanner.hidden = true;
         var onCheckout = document.body && document.body.getAttribute('data-phone-verify-host') === 'checkout';
         if (!onCheckout && window.ABMT && window.ABMT.toast) window.ABMT.toast.success('Xác minh thành công.');
-        var next = state.redirectNext;
+        var phoneInput = document.getElementById('phone-verify-phone');
+        if (phoneInput && window.FormDraft && typeof window.FormDraft.clearStandalone === 'function') {
+          try { window.FormDraft.clearStandalone(phoneInput); } catch (draftError) {}
+        }
         dispatchVerified(data.phoneMasked);
-        // next chỉ được truyền từ server sau khi đã đi qua isSafeNext.
-        if (next) window.location.assign(next);
       })
       .catch(function (err) {
         if (handleUnauthorized(err)) return;
@@ -222,7 +235,7 @@
         var input = document.getElementById('phone-verify-code');
         var code = input ? String(input.value || '').replace(/[^0-9]/g, '') : '';
         if (code.length !== 6) { showError('Mã phải có 6 ký tự.'); return; }
-        verifyCode(code);
+        verifyCode(code, verifyBtn);
       });
     }
     if (resendBtn) {

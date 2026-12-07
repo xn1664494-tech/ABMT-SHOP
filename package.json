@@ -34,6 +34,7 @@
     "seed:stock-samples": "node scripts/seed-stock-status-samples.js",
     "seed:stock-samples:dry": "node scripts/seed-stock-status-samples.js --dry-run",
     "fix:notifications": "node scripts/fix-garbled-notifications.js",
+    "fix:address-district": "node scripts/strip-address-district.js",
     "fix:notifications:dry": "node scripts/fix-garbled-notifications.js --dry-run",
     "export:products": "node scripts/export-products-docx.js",
     "seed:staff": "node src/scripts/seed-staff.js",

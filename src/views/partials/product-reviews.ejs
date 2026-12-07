@@ -1,0 +1,104 @@
+<%
+  var summary = reviewSummary || {};
+  var distribution = summary.distribution || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  var reviewCount = Number(summary.count) || 0;
+  var averageRating = Number(summary.average) || 0;
+  var reviewStars = [1, 2, 3, 4, 5];
+  var reviewDistRows = [5, 4, 3, 2, 1];
+  var reviewFilters = ['Tất cả', '5 sao', '4 sao', '3 sao', '2 sao', '1 sao', 'Có bình luận', 'Có hình ảnh/video'];
+  var currentReviewPath = currentPath || ('/products/' + (p.slug || ''));
+  var reviewLoginHref = '/login?next=' + encodeURIComponent(currentReviewPath || '/');
+%>
+<section class="pdp-section pdp-reviews" aria-labelledby="pdp-reviews-title">
+  <h2 id="pdp-reviews-title" class="pdp-section-title">Đánh giá và bình luận</h2>
+
+  <div class="pdp-reviews-overview">
+    <div class="pdp-reviews-score">
+      <strong class="pdp-reviews-average"><%= averageRating.toFixed(1) %><span>/5</span></strong>
+      <div class="pdp-reviews-stars" aria-label="<%= averageRating.toFixed(1) %> trên 5 sao">
+        <% reviewStars.forEach(function () { %>
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+        <% }) %>
+      </div>
+      <span class="pdp-reviews-count"><%= reviewCount %> đánh giá</span>
+    </div>
+
+    <div class="pdp-reviews-distribution" aria-label="Phân bố đánh giá theo số sao">
+      <% reviewDistRows.forEach(function (star) {
+        var starCount = Number(distribution[star]) || 0;
+        var starPct = reviewCount > 0 ? Math.round((starCount / reviewCount) * 100) : 0;
+      %>
+        <div class="pdp-review-dist-row" data-review-dist-star="<%= star %>">
+          <span class="pdp-review-dist-label"><%= star %> sao</span>
+          <span class="pdp-review-dist-track" aria-hidden="true"><span class="pdp-review-dist-fill" style="width:<%= starPct %>%"></span></span>
+          <span class="pdp-review-dist-count"><%= starCount %></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="pdp-review-chips" aria-label="Lọc đánh giá">
+    <% reviewFilters.forEach(function (label, index) { %>
+      <button type="button" class="pdp-review-chip<%= index === 0 ? ' is-active' : '' %>" aria-pressed="<%= index === 0 ? 'true' : 'false' %>"><%= label %></button>
+    <% }) %>
+  </div>
+
+  <div class="pdp-review-composer">
+    <% if (!loggedIn) { %>
+      <div class="pdp-review-login">
+        <p class="pdp-review-login-title">Đăng nhập để viết đánh giá</p>
+        <a class="btn btn-primary" href="<%= reviewLoginHref %>">Đăng nhập</a>
+      </div>
+    <% } else { %>
+      <form class="pdp-review-form" data-draft="off">
+        <div class="pdp-review-rating-field">
+          <span id="pdp-review-rating-label">Chọn số sao</span>
+          <div class="pdp-review-rating" role="group" aria-labelledby="pdp-review-rating-label" data-review-rating="0">
+            <% reviewStars.forEach(function (star) { %>
+              <button type="button" class="pdp-review-rating-star" data-review-star="<%= star %>" aria-label="<%= star %> sao" aria-pressed="false">
+                <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+              </button>
+            <% }) %>
+          </div>
+        </div>
+        <label class="pdp-review-comment" for="pdp-review-comment">Bình luận</label>
+        <textarea id="pdp-review-comment" name="comment" class="input" maxlength="1000" rows="4" data-review-comment placeholder="Chia sẻ trải nghiệm về sản phẩm..."></textarea>
+        <div class="pdp-review-counter-row">
+          <span class="pdp-review-hint">Chỉ khách đã mua và nhận hàng mới đánh giá được.</span>
+          <span class="pdp-review-counter" data-review-counter>0/1000</span>
+        </div>
+        <button type="submit" class="btn btn-primary pdp-review-submit" data-review-submit disabled>Gửi đánh giá</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="pdp-reviews-empty" role="status">
+    <svg class="pdp-reviews-empty-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.8-4.8a8.4 8.4 0 0 1-1.3-4.7A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <p class="pdp-reviews-empty-title">Chưa có đánh giá nào</p>
+    <p class="pdp-reviews-empty-sub">Hãy là người đầu tiên đánh giá sau khi nhận hàng</p>
+  </div>
+
+  <template id="review-item-tpl">
+    <article class="pdp-review-item">
+      <div class="pdp-review-item-head">
+        <span class="pdp-review-avatar" data-review-avatar aria-hidden="true">A</span>
+        <div class="pdp-review-author-block">
+          <strong class="pdp-review-author" data-review-name></strong>
+          <time class="pdp-review-date" data-review-date></time>
+        </div>
+        <span class="pdp-review-item-stars" data-review-stars aria-label="Đánh giá">
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+          <svg class="pdp-review-star-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+        </span>
+      </div>
+      <p class="pdp-review-text" data-review-text></p>
+      <div class="pdp-review-media" data-review-media aria-label="Ảnh hoặc video đánh giá"></div>
+    </article>
+  </template>
+</section>

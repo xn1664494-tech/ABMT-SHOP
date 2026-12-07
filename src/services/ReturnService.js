@@ -288,7 +288,7 @@ async function setReturnMethod(orderIdOrCode, { userId, method, pickup, dropoff 
           date: pickup && pickup.date ? new Date(pickup.date) : null,
           note: String((pickup && pickup.note) || '').slice(0, 500),
           address: String((pickup && pickup.address) || order.shippingAddress
-            ? [order.shippingAddress.detail, order.shippingAddress.ward, order.shippingAddress.district, order.shippingAddress.province].filter(Boolean).join(', ')
+            ? [order.shippingAddress.detail, order.shippingAddress.ward, order.shippingAddress.province].filter(Boolean).join(', ')
             : '').slice(0, 300),
           carrier: '',
           trackingCode: '',

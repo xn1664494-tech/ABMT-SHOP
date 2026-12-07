@@ -117,10 +117,11 @@ const shippingAddressSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, 'Tỉnh/thành phố tối đa 100 ký tự'],
     },
+    // deprecated - không còn dùng; giữ field cho dữ liệu cũ nhưng không ghi giá trị mới.
     district: {
       type: String,
       trim: true,
-      maxlength: [100, 'Quận/huyện tối đa 100 ký tự'],
+      maxlength: [100, 'Truong deprecated toi da 100 ky tu'],
     },
     ward: {
       type: String,

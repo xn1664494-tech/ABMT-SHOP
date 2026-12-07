@@ -44,7 +44,12 @@
     const finderResult = document.querySelector('#size-finder-result');
     const finderText = document.querySelector('#size-finder-text');
     const chooseSizeBtn = document.querySelector('#choose-suggested-size');
+    const reviewComment = document.querySelector('[data-review-comment]');
+    const reviewCounter = document.querySelector('[data-review-counter]');
+    const reviewRating = document.querySelector('[data-review-rating]');
+    const reviewStarButtons = Array.from(document.querySelectorAll('[data-review-star]'));
     const sizeGuideLink = document.querySelector('[data-size-guide-link]');
+    const sizeFinderClearDraft = document.querySelector('#size-finder-clear-draft');
 
     // Gallery: toggle hidden on pre-rendered slides; thumbnails are buttons.
     function showSlide(index) {
@@ -534,8 +539,51 @@
       buyNowBtn.addEventListener('click', () => addToCart('buy-now'));
     }
 
+    if (reviewComment && reviewCounter) {
+      reviewComment.addEventListener('input', () => {
+        const maxLength = Number(reviewComment.maxLength) > 0 ? reviewComment.maxLength : 1000;
+        const length = String(reviewComment.value || '').length;
+        reviewCounter.textContent = length + '/' + maxLength;
+      });
+    }
+    function syncReviewStars(selectedRating) {
+      reviewStarButtons.forEach((button) => {
+        const value = Number(button.getAttribute('data-review-star')) || 0;
+        const selected = value <= selectedRating;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', button.getAttribute('data-review-star') === String(selectedRating) ? 'true' : 'false');
+      });
+      if (reviewRating) reviewRating.setAttribute('data-review-rating', String(selectedRating));
+    }
+    reviewStarButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const rating = Number(button.getAttribute('data-review-star')) || 0;
+        syncReviewStars(rating);
+      });
+    });
+    // Bình luận đánh giá: chưa gọi API (P10 sẽ nối); nút gửi giữ disabled.
+
     if (findBtn) findBtn.addEventListener('click', runSizeFinder);
     if (chooseSizeBtn) chooseSizeBtn.addEventListener('click', chooseSuggestedSize);
+    [findHeight, findWeight].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('formdraft:restored', () => {
+        if (sizeFinderClearDraft) sizeFinderClearDraft.hidden = false;
+      });
+    });
+    if (sizeFinderClearDraft) {
+      sizeFinderClearDraft.addEventListener('click', () => {
+        [findHeight, findWeight].forEach((input) => {
+          if (!input) return;
+          input.value = '';
+          if (window.FormDraft && typeof window.FormDraft.clearStandalone === 'function') {
+            try { window.FormDraft.clearStandalone(input); } catch (e) {}
+          }
+        });
+        sizeFinderClearDraft.hidden = true;
+        if (finderResult) finderResult.hidden = true;
+      });
+    }
     if (sizeGuideLink) {
       sizeGuideLink.addEventListener('click', (event) => {
         const target = document.querySelector('#size-guide');

@@ -204,7 +204,6 @@ test('T7-4-1 E2E: dang ky khach -> loc/mua -> admin xac nhan -> kiem tra ton kho
         fullName: 'Nguyen Van E2E',
         phone: '0912345678',
         province: 'Ha Noi',
-        district: 'Cau Giay',
         ward: 'Dich Vong',
         detail: '1 Nguyen Trai',
       },

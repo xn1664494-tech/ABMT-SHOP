@@ -17,6 +17,8 @@
    * Login page initialization
    * Exits early if no #loginForm element
    */
+  var REGISTERED_EMAIL_KEY = 'abmt:registered-email';
+
   function initLogin() {
     const form = document.getElementById('loginForm');
     if (!form) return;
@@ -111,9 +113,21 @@
       }
     }
 
+    var registeredNotice = document.getElementById('loginRegistered');
+    if (getQueryParam('registered') === '1') {
+      if (registeredNotice) registeredNotice.removeAttribute('hidden');
+      var registeredEmail = '';
+      try {
+        registeredEmail = window.sessionStorage.getItem(REGISTERED_EMAIL_KEY) || '';
+        window.sessionStorage.removeItem(REGISTERED_EMAIL_KEY);
+      } catch (storageError) {}
+      if (registeredEmail) emailInput.value = registeredEmail;
+    }
+
     // Form submit
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (form.dataset.submitting === '1') return;
 
       hideError();
       hideFieldError(emailInput);
@@ -125,16 +139,24 @@
       }
 
       var submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.classList.add('is-loading');
-        submitBtn.setAttribute('aria-busy', 'true');
+      form.dataset.submitting = '1';
+
+      var request = function () {
+        return window.ABMT.api.post('/api/auth/login', {
+          email: emailInput.value.trim(),
+          password: passwordInput.value,
+        });
+      };
+      var task = (window.ABMT.withButtonLock && submitBtn)
+        ? window.ABMT.withButtonLock(submitBtn, request)
+        : request();
+
+      if (!task) {
+        form.dataset.submitting = '0';
+        return;
       }
 
-      window.ABMT.api.post('/api/auth/login', {
-        email: emailInput.value.trim(),
-        password: passwordInput.value,
-      })
+      Promise.resolve(task)
         .then(function (response) {
           // Đăng nhập thành công (200): không có redirectUrl từ API.
           // Lấy next từ query string, kiểm tra an toàn; hợp lệ → đến next,
@@ -153,11 +175,7 @@
           }
         })
         .finally(function () {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('is-loading');
-            submitBtn.removeAttribute('aria-busy');
-          }
+          form.dataset.submitting = '0';
         });
     });
   }

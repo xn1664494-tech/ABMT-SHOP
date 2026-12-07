@@ -57,7 +57,7 @@ router.get(
 
 /**
  * POST /api/profile/addresses - Thêm địa chỉ mới (tối đa 3)
- * Body: { fullName, phone, province, district, ward, detail }
+ * Body: { fullName, phone, province, ward, detail }
  */
 router.post(
   '/addresses',
@@ -65,7 +65,7 @@ router.post(
   csrfProtection,
   asyncHandler(async (req, res) => {
     const userId = req.user._id || req.user.id;
-    const { fullName, phone, province, district, ward, detail, provinceCode, wardCode } =
+    const { fullName, phone, province, ward, detail, provinceCode, wardCode } =
       req.body || {};
 
     if (!fullName || !phone || !detail) {
@@ -99,7 +99,6 @@ router.post(
       recipient: fullName,
       phone,
       city: finalProvince,
-      district: district || undefined,
       ward: finalWard,
       street: detail,
       provinceCode: provinceCode && wardCode ? String(provinceCode) : undefined,
@@ -119,7 +118,7 @@ router.post(
 
 /**
  * PUT /api/profile/addresses/:id - Cập nhật địa chỉ
- * Body: { fullName, phone, province, district, ward, detail }
+ * Body: { fullName, phone, province, ward, detail }
  */
 router.put(
   '/addresses/:id',
@@ -128,7 +127,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const userId = req.user._id || req.user.id;
     const { id } = req.params;
-    const { fullName, phone, province, district, ward, detail, provinceCode, wardCode } =
+    const { fullName, phone, province, ward, detail, provinceCode, wardCode } =
       req.body || {};
 
     const user = await User.findById(userId);
@@ -143,7 +142,6 @@ router.put(
 
     if (fullName !== undefined) user.addresses[addrIdx].recipient = fullName;
     if (phone !== undefined) user.addresses[addrIdx].phone = phone;
-    if (district !== undefined) user.addresses[addrIdx].district = district;
     if (detail !== undefined) user.addresses[addrIdx].street = detail;
 
     if (provinceCode && wardCode) {
@@ -165,6 +163,40 @@ router.put(
     return res.status(200).json({
       success: true,
       message: 'Cập nhật địa chỉ thành công',
+      data: { address: user.addresses[addrIdx] },
+    });
+  })
+);
+
+/**
+ * PATCH /api/profile/addresses/:id/default - Đặt địa chỉ mặc định
+ */
+router.patch(
+  '/addresses/:id/default',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const userId = req.user._id || req.user.id;
+    const { id } = req.params;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new ErrorResponse('Người dùng không tồn tại', 404);
+    }
+
+    const addrIdx = (user.addresses || []).findIndex((a) => String(a._id) === id);
+    if (addrIdx < 0) {
+      throw new ErrorResponse('Địa chỉ không tồn tại', 404);
+    }
+
+    (user.addresses || []).forEach((addr, index) => {
+      addr.isDefault = index === addrIdx;
+    });
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Đặt địa chỉ mặc định thành công',
       data: { address: user.addresses[addrIdx] },
     });
   })

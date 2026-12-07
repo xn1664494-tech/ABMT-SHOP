@@ -174,7 +174,6 @@ test.before(async () => {
           fullName: `${MARKER} User`,
           phone: '0912345678',
           province: 'Ha Noi',
-          district: 'Cau Giay',
           ward: 'Dich Vong',
           detail: '1 Nguyen Trai',
         },

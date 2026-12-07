@@ -69,3 +69,37 @@ test('chi tiết sản phẩm: thay bảng tồn kho bằng hướng dẫn chọ
   assert.match(res.text, /data-size-guide-link/);
   assert.match(res.text, /id="size-guide-data"/);
 });
+
+test('chi tiết sản phẩm: khối đánh giá và bình luận hiển thị đúng trạng thái ban đầu', async () => {
+  const res = await request(app).get('/products/' + product.slug);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /class="pdp-section pdp-reviews"/);
+  assert.match(res.text, /Đánh giá và bình luận/);
+  assert.equal((res.text.match(/class="pdp-review-dist-row"/g) || []).length, 5);
+  assert.match(res.text, /0\.0<span>\/5<\/span>/);
+  assert.match(res.text, /0 đánh giá/);
+  assert.match(res.text, /Đăng nhập để viết đánh giá/);
+  assert.match(res.text, /\/login\?next=%2Fproducts%2Fao-thun-cotton-co-tron-nam/);
+  assert.match(res.text, /id="review-item-tpl"/);
+  assert.match(res.text, /Chưa có đánh giá nào/);
+  assert.match(res.text, /Hãy là người đầu tiên đánh giá sau khi nhận hàng/);
+  assert.match(res.text, /id="size-finder-clear-draft"[^>]*hidden/);
+});
+
+test('khối đánh giá: người đã đăng nhập thấy nút gửi disabled và chọn sao bằng JS', async () => {
+  const ejs = require('ejs');
+  const path = require('path');
+  const html = await ejs.renderFile(path.join(__dirname, '../src/views/partials/product-reviews.ejs'), {
+    p: { slug: product.slug },
+    loggedIn: true,
+    currentPath: '/products/' + product.slug,
+    reviewSummary: { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+  });
+
+  assert.match(html, /<button[^>]*data-review-submit[^>]*disabled[^>]*>\s*Gửi đánh giá\s*<\/button>/);
+  assert.match(html, /maxlength="1000"/);
+  assert.match(html, /data-review-counter>0\/1000<\/span>/);
+  assert.match(html, /Chỉ khách đã mua và nhận hàng mới đánh giá được\./);
+  assert.equal((html.match(/data-review-star="\d"/g) || []).length, 5);
+});

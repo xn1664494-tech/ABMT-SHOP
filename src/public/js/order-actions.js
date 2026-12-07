@@ -36,6 +36,7 @@
   var cancelNoteCounter = null;
   var errorBox = null;
   var pendingCode = '';
+  var pendingRoot = null;
 
   var returnDialog = null;
   var returnForm = null;
@@ -71,6 +72,7 @@
 
   function closeDialog() {
     pendingCode = '';
+    pendingRoot = null;
     if (errorBox) {
       errorBox.hidden = true;
       errorBox.textContent = '';
@@ -110,9 +112,10 @@
     updateCancelNoteCounter();
   }
 
-  function openCancelDialog(code) {
+  function openCancelDialog(code, root) {
     if (!dialog || !code) return;
     pendingCode = code;
+    pendingRoot = root || document;
 
     if (form) {
       Array.prototype.forEach.call(form.querySelectorAll('input[name="reasonCode"]'), function (input) {
@@ -147,10 +150,46 @@
     if (returnReasonInput) returnReasonInput.focus();
   }
 
+  function readOrderStatus(root) {
+    if (!root) return '';
+    var scope = root === document ? document : root;
+    var badge = scope.querySelector('[data-order-badge]') || scope.querySelector('[data-order-status-label]');
+    return (badge && badge.getAttribute('data-status-label')) ||
+      (root.dataset && root.dataset.orderStatus) || '';
+  }
+
+  function findOrderTab(status) {
+    var tabs = document.querySelectorAll('.acc-tab');
+    for (var i = 0; i < tabs.length; i += 1) {
+      var href = tabs[i].getAttribute('href') || '';
+      var match = /[?&]status=([^&]+)/.exec(href);
+      var tabStatus = match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : '';
+      if (tabStatus === status || (!match && status === '')) return tabs[i];
+    }
+    return null;
+  }
+
+  function adjustOrderTabCount(status, delta) {
+    if (!status || !delta) return;
+    var tab = findOrderTab(status);
+    var count = tab ? tab.querySelector('.acc-tab-count') : null;
+    if (!count) return;
+    var current = parseInt(count.textContent || '0', 10);
+    if (!isFinite(current)) current = 0;
+    count.textContent = String(Math.max(0, current + delta));
+  }
+
+  function adjustOrderTabCounts(oldStatus, newStatus) {
+    if (!document.querySelector('.acc-tab') || oldStatus === newStatus) return;
+    adjustOrderTabCount(oldStatus, -1);
+    adjustOrderTabCount(newStatus, 1);
+  }
+
   function updateBadge(root, status) {
     if (!root) return;
     var label = STATUS_LABELS[status] || status;
-    var badge = root.querySelector('[data-order-badge]') || root.querySelector('[data-order-status-label]');
+    var scope = root === document ? document : root;
+    var badge = scope.querySelector('[data-order-badge]') || scope.querySelector('[data-order-status-label]');
     if (!badge) return;
     badge.textContent = label;
     var isCard = badge.hasAttribute('data-order-status-label');
@@ -160,9 +199,11 @@
       badge.className = 'badge ' + (STATUS_BADGE_CLASSES[status] || 'badge-soft');
     }
     badge.setAttribute('data-status-label', status);
+    if (root.dataset) root.dataset.orderStatus = status;
   }
 
   function applySuccess(root, status, completedAtLabel) {
+    var oldStatus = readOrderStatus(root);
     updateBadge(root, status);
 
     var buttons = (root || document).querySelectorAll(
@@ -176,6 +217,8 @@
     if (expiredNote && status !== 'delivered' && status !== 'completed') {
       expiredNote.remove();
     }
+    var returnDays = document.querySelector('[data-return-days]');
+    if (returnDays) returnDays.remove();
 
     var banner = document.querySelector('[data-delivered-banner]');
     if (banner) banner.classList.add('is-hidden');
@@ -190,6 +233,8 @@
         head.appendChild(p);
       }
     }
+
+    adjustOrderTabCounts(oldStatus, status);
   }
 
   function handleConflict(error) {
@@ -199,9 +244,6 @@
       errorBox.hidden = false;
     }
     notify(message, 'error');
-    if (error && error.status === 409) {
-      window.setTimeout(function () { window.location.reload(); }, 1500);
-    }
   }
 
   async function cancelOrder(code, reasonCode, note, root) {
@@ -365,14 +407,25 @@
             return;
           }
 
-          var root = document;
-          if (cancelSubmit) cancelSubmit.disabled = true;
+          if (form.dataset.submitting === '1' || cancelSubmit && cancelSubmit.loadingStatus) return;
+          form.dataset.submitting = '1';
 
+          var root = pendingRoot || document;
           try {
-            await cancelOrder(pendingCode, reasonCode, note, root);
+            var request = function () {
+              return cancelOrder(pendingCode, reasonCode, note, root);
+            };
+            var task = window.ABMT && typeof window.ABMT.withButtonLock === 'function' && cancelSubmit
+              ? window.ABMT.withButtonLock(cancelSubmit, request)
+              : request();
+            if (!task) return;
+            await task;
             if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
           } catch (error) {
             handleConflict(error);
+            updateCancelState();
+          } finally {
+            form.dataset.submitting = '0';
             updateCancelState();
           }
         });
@@ -406,16 +459,23 @@
             return;
           }
 
+          if (returnForm.dataset.submitting === '1') return;
           var root = document;
           var submitButton = returnForm.querySelector('button[type="submit"]');
-          if (submitButton) submitButton.disabled = true;
+          returnForm.dataset.submitting = '1';
 
           try {
-            await requestReturn(pendingReturnCode, reason, reasonCode, root);
+            var request = function () { return requestReturn(pendingReturnCode, reason, reasonCode, root); };
+            var task = window.ABMT && typeof window.ABMT.withButtonLock === 'function' && submitButton
+              ? window.ABMT.withButtonLock(submitButton, request)
+              : request();
+            if (!task) return;
+            await task;
             if (window.FormDraft) window.FormDraft.clearForm(returnForm);
           } catch (error) {
             handleConflict(error);
-            if (submitButton) submitButton.disabled = false;
+          } finally {
+            returnForm.dataset.submitting = '0';
           }
         });
       }
@@ -447,7 +507,8 @@
 
       if (action === 'cancel-order') {
         event.preventDefault();
-        openCancelDialog(code);
+        var cancelRoot = trigger.closest('[data-order-card]') || trigger.closest('.acc-order-card') || document;
+        openCancelDialog(code, cancelRoot);
         return;
       }
 
@@ -619,14 +680,17 @@
 
       if (action === 'confirm-received') {
         event.preventDefault();
-        if (trigger.disabled) return;
-        trigger.disabled = true;
+        if (trigger.disabled || trigger.loadingStatus) return;
         var root = trigger.closest('[data-order-card]') || document;
         try {
-          await confirmReceived(code, root);
+          var request = function () { return confirmReceived(code, root); };
+          var task = window.ABMT && typeof window.ABMT.withButtonLock === 'function'
+            ? window.ABMT.withButtonLock(trigger, request)
+            : request();
+          if (!task) return;
+          await task;
         } catch (error) {
           handleConflict(error);
-          trigger.disabled = false;
         }
       }
     });

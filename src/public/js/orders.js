@@ -61,6 +61,7 @@
 
   function updateRowStatus(row, status, returnStatus) {
     if (!row) return;
+    var previousStatus = row.getAttribute('data-order-status') || '';
     row.setAttribute('data-order-status', status);
 
     var badge = row.querySelector('[data-status-label]');
@@ -91,6 +92,29 @@
       note.textContent = RETURN_REQUEST_LABELS[returnStatus] || returnStatus;
       statusCell.appendChild(note);
     }
+
+    adjustFilterCounts(previousStatus, status);
+  }
+
+  function adjustFilterCounts(oldStatus, newStatus) {
+    if (oldStatus === newStatus || !document.querySelector('.acc-tab')) return;
+    var tabs = document.querySelectorAll('.acc-tab');
+    function tabFor(status) {
+      for (var i = 0; i < tabs.length; i += 1) {
+        var match = /[?&]status=([^&]+)/.exec(tabs[i].getAttribute('href') || '');
+        if (match && decodeURIComponent(match[1]) === status) return tabs[i];
+      }
+      return null;
+    }
+    function change(status, delta) {
+      var count = tabFor(status);
+      var node = count ? count.querySelector('.acc-tab-count') : null;
+      if (!node) return;
+      var value = parseInt(node.textContent || '0', 10) || 0;
+      node.textContent = String(Math.max(0, value + delta));
+    }
+    change(oldStatus, -1);
+    change(newStatus, 1);
   }
 
   function selectedReasonCode(form) {
@@ -205,7 +229,8 @@
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      if (!pendingAction) return;
+      if (!pendingAction || form.dataset.submitting === '1') return;
+      form.dataset.submitting = '1';
 
       var errorBox = form.querySelector(errorSelector);
       var current = pendingAction;
@@ -235,24 +260,38 @@
       }
 
       var submitButton = form.querySelector('button[type="submit"]');
-      if (submitButton) submitButton.disabled = true;
 
       try {
         if (current.type === 'cancel') {
-          await window.ABMT.api.post(
-            '/api/orders/' + encodeURIComponent(current.code) + '/cancel',
-            payload,
-          );
+          var cancelRequest = function () {
+            return window.ABMT.api.post(
+              '/api/orders/' + encodeURIComponent(current.code) + '/cancel',
+              payload,
+            );
+          };
+          var cancelTask = window.ABMT.withButtonLock && submitButton
+            ? window.ABMT.withButtonLock(submitButton, cancelRequest)
+            : cancelRequest();
+          if (!cancelTask) return;
+          await cancelTask;
           updateRowStatus(rowOf(current.id), 'cancelled', null);
           notify('Hủy đơn hàng thành công', 'success');
         } else {
-          await window.ABMT.api.post(
-            '/api/orders/' + encodeURIComponent(current.code) + '/return',
-            payload,
-          );
+          var returnRequest = function () {
+            return window.ABMT.api.post(
+              '/api/orders/' + encodeURIComponent(current.code) + '/return',
+              payload,
+            );
+          };
+          var returnTask = window.ABMT.withButtonLock && submitButton
+            ? window.ABMT.withButtonLock(submitButton, returnRequest)
+            : returnRequest();
+          if (!returnTask) return;
+          await returnTask;
           updateRowStatus(rowOf(current.id), 'return_requested', 'pending');
           notify('Yêu cầu hoàn trả đã được gửi', 'success');
         }
+        if (window.FormDraft) { try { window.FormDraft.clearForm(form); } catch (e) {} }
         pendingAction = null;
         closeDialog(dialog);
       } catch (error) {
@@ -262,7 +301,7 @@
         );
         notify((error && error.message) || 'Có lỗi xảy ra, vui lòng thử lại.', 'error');
       } finally {
-        if (submitButton) submitButton.disabled = false;
+        form.dataset.submitting = '0';
         if (current.type === 'cancel') setCancelNoteState(form);
       }
     });

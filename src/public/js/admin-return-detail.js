@@ -133,6 +133,7 @@
       await window.ABMT.api.patch('/api/admin/orders/' + encodeURIComponent(code) + '/return/process', body);
       var t = toast();
       if (t) t.success(pendingAction.successMessage || 'Cập nhật thành công');
+      if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
       closeDialog();
       window.location.reload();
     } catch (error) {
