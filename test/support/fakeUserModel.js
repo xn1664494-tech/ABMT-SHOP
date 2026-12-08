@@ -25,6 +25,23 @@ const createFakeUserModel = () => {
     },
   });
 
+  const compareValues = (left, right, operator) => {
+    const leftValue = left instanceof Date ? left.getTime() : left;
+    const rightValue = right instanceof Date ? right.getTime() : right;
+    switch (operator) {
+      case '$gt':
+        return leftValue > rightValue;
+      case '$gte':
+        return leftValue >= rightValue;
+      case '$lt':
+        return leftValue < rightValue;
+      case '$lte':
+        return leftValue <= rightValue;
+      default:
+        return false;
+    }
+  };
+
   const matchesCondition = (user, key, condition) => {
     const value = user[key];
 
@@ -41,6 +58,15 @@ const createFakeUserModel = () => {
             ? condition.$regex
             : new RegExp(condition.$regex, condition.$options || '');
         return typeof value === 'string' && regex.test(value);
+      }
+      if (Object.prototype.hasOwnProperty.call(condition, '$exists')) {
+        return condition.$exists ? value !== undefined : value === undefined;
+      }
+      const rangeOperator = ['$gt', '$gte', '$lt', '$lte'].find((operator) =>
+        Object.prototype.hasOwnProperty.call(condition, operator),
+      );
+      if (rangeOperator) {
+        return compareValues(value, condition[rangeOperator], rangeOperator);
       }
       return false;
     }
@@ -116,10 +142,7 @@ const createFakeUserModel = () => {
       return users.filter((user) => matchesFilter(user, filter)).length;
     },
     findOne(filter = {}) {
-      const found =
-        users.find((user) =>
-          Object.entries(filter).every(([key, value]) => user[key] === value),
-        ) || null;
+      const found = users.find((user) => matchesFilter(user, filter)) || null;
       return withSelect(found);
     },
     async create(doc) {
@@ -145,23 +168,29 @@ const createFakeUserModel = () => {
       return withSelect(users.find((user) => String(user._id).toLowerCase() === String(id).toLowerCase()) || null);
     },
     async updateOne(filter = {}, update = {}) {
-      const user = users.find((item) => String(item._id).toLowerCase() === String(filter._id).toLowerCase());
-      if (user && update.$inc && typeof update.$inc.tokenVersion === 'number') {
+      const user = users.find((item) => matchesFilter(item, filter));
+      if (!user) return { modifiedCount: 0 };
+      if (update.$set) Object.assign(user, update.$set);
+      if (update.$unset) {
+        Object.keys(update.$unset).forEach((key) => {
+          delete user[key];
+        });
+      }
+      if (update.$inc && typeof update.$inc.tokenVersion === 'number') {
         user.tokenVersion = (user.tokenVersion || 0) + update.$inc.tokenVersion;
       }
-      return { modifiedCount: user ? 1 : 0 };
+      return { modifiedCount: 1 };
     },
     findOneAndUpdate(filter = {}, update = {}, options = {}) {
       const exec = async () => {
-        const user = users.find(
-          (item) =>
-            String(item._id).toLowerCase() === String(filter._id).toLowerCase() &&
-            (filter.tokenVersion === undefined || item.tokenVersion === filter.tokenVersion) &&
-            (filter.status === undefined || item.status === filter.status) &&
-            (filter.isDeleted === undefined || item.isDeleted === filter.isDeleted),
-        );
+        const user = users.find((item) => matchesFilter(item, filter));
         if (!user) return null;
         if (update.$set) Object.assign(user, update.$set);
+        if (update.$unset) {
+          Object.keys(update.$unset).forEach((key) => {
+            delete user[key];
+          });
+        }
         if (update.$inc && typeof update.$inc.tokenVersion === 'number') {
           user.tokenVersion = (user.tokenVersion || 0) + update.$inc.tokenVersion;
         }

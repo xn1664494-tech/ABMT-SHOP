@@ -20,12 +20,12 @@
         <div id="asw-login-cards" class="asw-cards" data-asw-login data-asw-next="<%= locals && locals.next ? locals.next : '' %>" hidden></div>
         <form id="loginForm" class="auth-form" novalidate data-draft-key="login-form" data-draft-silent="1">
           <div class="field">
-            <label class="label" for="loginEmail">Email</label>
+            <label class="label" for="loginEmail">Email <span class="form-required-star" aria-hidden="true">*</span></label>
             <input type="email" name="email" id="loginEmail" class="input" autocomplete="username" required aria-invalid="false" aria-describedby="loginEmailError" value="<%= locals && locals.email ? locals.email : '' %>">
             <p class="field-error" id="loginEmailError" hidden></p>
           </div>
           <div class="field">
-            <label class="label" for="loginPassword">Mật khẩu</label>
+            <label class="label" for="loginPassword">Mật khẩu <span class="form-required-star" aria-hidden="true">*</span></label>
             <div class="input-group">
               <input type="password" id="loginPassword" name="password" class="input" autocomplete="current-password" required aria-invalid="false" aria-describedby="loginPasswordError">
               <button type="button" class="input-toggle" data-toggle-password aria-label="Hiện mật khẩu" aria-pressed="false">
@@ -35,6 +35,8 @@
             </div>
             <p class="field-error" id="loginPasswordError" hidden></p>
           </div>
+          <p class="auth-forgot"><a href="/forgot-password">Quên mật khẩu?</a></p>
+          <div id="loginReset" class="form-alert form-alert--success" role="status" hidden>Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.</div>
           <div id="loginRegistered" class="form-alert form-alert--success" role="status" hidden>Đăng ký thành công, hãy đăng nhập</div>
           <div id="loginError" class="form-alert" role="alert"<% if (!locals || !locals.error) { %> hidden<% } %>>
             <% if (locals && locals.error) { %><%= locals.error %><% } %>

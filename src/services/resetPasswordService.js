@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../model/User');
 const ErrorResponse = require('../utils/appError');
 const { BCRYPT_ROUNDS } = require('./authService');
+const mailService = require('./mailService');
 
 const DEFAULT_TTL_MS = 15 * 60 * 1000;
 const TOKEN_BYTES = 32;
@@ -45,9 +46,33 @@ const requestPasswordReset = async ({ email }) => {
     },
   );
 
+  const delivery = await mailService.sendPasswordResetEmail({
+    to: user.email,
+    name: user.name,
+    token: resetToken,
+    expiresAt,
+  });
+
   // Không log token/hash/email.
   console.info('[forgot-password] reset token issued');
-  return { resetToken, expiresAt };
+  return { resetToken, expiresAt, delivered: delivery.sent };
+};
+
+/**
+ * Kiểm tra token còn hiệu lực để hiển thị form (không tiêu thụ token).
+ * Trả user rút gọn hoặc null.
+ */
+const findValidResetUser = async ({ token }) => {
+  if (!token || !/^[a-f0-9]{64}$/.test(String(token))) {
+    return null;
+  }
+
+  return User.findOne({
+    resetPasswordTokenHash: hashToken(token),
+    resetPasswordExpires: { $gt: new Date() },
+    isDeleted: false,
+    status: 'active',
+  });
 };
 
 /**
@@ -75,11 +100,17 @@ const resetPassword = async ({ token, newPassword }) => {
   );
 
   if (!user) {
-    throw new ErrorResponse('Token dat lai mat khau khong hop le hoac da het han', 400);
+    throw new ErrorResponse('Token đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
   }
 
   console.info('[reset-password] password changed');
   return true;
 };
 
-module.exports = { requestPasswordReset, resetPassword, hashToken, resetTtlMs };
+module.exports = {
+  requestPasswordReset,
+  findValidResetUser,
+  resetPassword,
+  hashToken,
+  resetTtlMs,
+};

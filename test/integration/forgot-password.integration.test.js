@@ -24,6 +24,7 @@ process.env.AUTH_RATE_LIMIT_MAX = '10000';
 const request = require('supertest');
 const app = require('../../src/app');
 const User = require('../../src/model/User');
+const mailService = require('../../src/services/mailService');
 
 const LEGACY_TEST_URI = process.env.TEST_MONGODB_URI;
 const TEST_URI = process.env.MONGODB_URI_TEST || LEGACY_TEST_URI;
@@ -65,10 +66,15 @@ const seedUser = async (name) => {
 };
 
 const issueToken = async (email) => {
+  mailService.clearOutbox();
   const res = await forgot(email);
   assert.equal(res.status, 202);
-  assert.match(res.body.data.resetToken, /^[a-f0-9]{64}$/);
-  return res.body.data.resetToken;
+  // Token không còn trả trong response (chống enumeration); đọc từ email đã gửi.
+  const messages = mailService.getOutbox();
+  assert.equal(messages.length, 1);
+  const match = String(messages[0].resetUrl).match(/[?&]token=([a-f0-9]{64})/);
+  assert.ok(match, 'email phai chua link dat lai mat khau');
+  return match[1];
 };
 
 const getUser = (email) =>
@@ -132,7 +138,7 @@ test('FP-3: email khong ton tai van tra 202 va message chung', async (t) => {
   const res = await forgot(emailFor('missing'));
   assert.equal(res.status, 202);
   assert.equal(res.body.success, true);
-  assert.match(res.body.message, /Neu email ton tai/);
+  assert.match(res.body.message, /Nếu email tồn tại/);
   assert.equal(res.body.data, undefined);
 });
 
@@ -161,7 +167,7 @@ test('FP-4: production khong tra token', async (t) => {
 
 // --- Phát hành token ---
 
-test('FP-5: email ton tai tra token va luu hash, khong luu token tho', async (t) => {
+test('FP-5: email ton tai gui mail va luu hash, khong luu token tho', async (t) => {
   if (skipIfUnavailable(t)) return;
   const email = await seedUser('issue');
   const token = await issueToken(email);
@@ -218,7 +224,7 @@ test('FP-10: token het han tra 400', async (t) => {
 
   const res = await reset({ token, newPassword: NEW_PASSWORD });
   assert.equal(res.status, 400);
-  assert.match(res.body.error, /Token dat lai mat khau/);
+  assert.match(res.body.error, /Token đặt lại mật khẩu/);
 });
 
 test('FP-11: dat lai thanh cong, hash bcrypt va token dung mot lan', async (t) => {

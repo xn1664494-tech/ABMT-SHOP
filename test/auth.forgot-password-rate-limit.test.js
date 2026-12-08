@@ -1,11 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-// Dat bien truoc khi require app vi authLimiter doc env luc load module.
+// Dat bien truoc khi require app vi limiter doc env luc load module.
 process.env.JWT_SECRET = 'test-jwt-secret-at-least-32-characters-long';
 process.env.NODE_ENV = 'test';
-process.env.AUTH_RATE_LIMIT_MAX = '2';
+process.env.AUTH_RATE_LIMIT_MAX = '100';
 process.env.AUTH_RATE_LIMIT_WINDOW_MS = '60000';
+process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX = '2';
+process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS = '60000';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
 
@@ -33,10 +35,10 @@ test('T4-1-2: forgot-password vuot nguong tra 429', async () => {
   const blocked = await forgot();
   assert.equal(blocked.status, 429);
   assert.equal(blocked.body.success, false);
-  assert.match(blocked.body.error, /nhieu yeu cau/i);
+  assert.match(blocked.body.error, /quá nhiều lần/i);
 });
 
-test('T4-1-2: forgotten limiter la mot the thong voi reset-password', async () => {
+test('T4-1-2: forgot limiter tach rieng, khong chan reset-password', async () => {
   await forgot();
   await forgot();
 
@@ -44,5 +46,5 @@ test('T4-1-2: forgotten limiter la mot the thong voi reset-password', async () =
     .post('/api/auth/reset-password')
     .send({ token: 'not-a-token', newPassword: 'NewSecret123' });
 
-  assert.equal(reset.status, 429);
+  assert.equal(reset.status, 400);
 });

@@ -268,23 +268,15 @@ const logoutAll = asyncHandler(async (req, res) => {
 /**
  * POST /api/auth/forgot-password
  * Luôn trả 202 + message chung cho mọi email hợp lệ (chống enumeration).
- * Ở môi trường không phải production, trả thêm token để dev/test không cần email.
+ * Token chỉ nằm trong email, không bao giờ trả về trong response.
  */
 const forgotPassword = asyncHandler(async (req, res) => {
-  const result = await requestPasswordReset({ email: req.body.email });
-  const payload = {
+  await requestPasswordReset({ email: req.body.email });
+
+  return res.status(202).json({
     success: true,
-    message: 'Neu email ton tai, huong dan dat lai mat khau da duoc gui',
-  };
-
-  if (result && process.env.NODE_ENV !== 'production') {
-    payload.data = {
-      resetToken: result.resetToken,
-      expiresAt: result.expiresAt,
-    };
-  }
-
-  return res.status(202).json(payload);
+    message: 'Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.',
+  });
 });
 
 /**
@@ -303,7 +295,7 @@ const resetPassword = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: 'Dat lai mat khau thanh cong',
+    message: 'Đặt lại mật khẩu thành công',
   });
 });
 
