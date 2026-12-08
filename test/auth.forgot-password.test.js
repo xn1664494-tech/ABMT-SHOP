@@ -52,6 +52,7 @@ installFakeUserModel(fakeUserModel);
 const request = require('supertest');
 const app = require('../src/app');
 const mailService = require('../src/services/mailService');
+const requestResetService = require('../src/services/resetPasswordService');
 
 const OLD_PASSWORD = 'Secret123';
 const NEW_PASSWORD = 'NewSecret456';
@@ -259,3 +260,20 @@ test('P9-14: trang đăng nhập có thông báo đặt lại mật khẩu thàn
   assert.match(res.text, /Đặt lại mật khẩu thành công/);
   assert.match(res.text, /\/js\/login\.js/);
 });
+
+test('P9-15: production thiếu SMTP fail-closed, không phát token và không gửi mail', async () => {
+  const user = await seedUser({ email: 'prod@example.com' });
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  mailService.clearOutbox();
+
+  try {
+    const result = await requestResetService.requestPasswordReset({ email: user.email });
+    assert.equal(result, null);
+    assert.equal(mailService.getOutbox().length, 0);
+    assert.equal(user.resetPasswordTokenHash, undefined);
+  } finally {
+    process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+

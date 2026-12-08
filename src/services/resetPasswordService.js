@@ -58,9 +58,17 @@ const issueResetToken = async (user, ttlMs) => {
  * Trả token thô cho controller (chỉ để dev/test; production bỏ qua).
  */
 const requestPasswordReset = async ({ email }) => {
-  // Chế độ verify không phát token qua email; production thiếu SMTP thì
-  // fail-closed (không phát token) để tránh tự bật luồng yếu hơn.
-  if (resolveResetMode() !== MODE_EMAIL || !canIssueEmailToken()) {
+  // Chế độ verify không phát token qua email.
+  if (resolveResetMode() !== MODE_EMAIL) {
+    return null;
+  }
+
+  // Production thiếu SMTP: fail-closed (không phát token) để tránh tự bật
+  // luồng yếu hơn; chỉ log cảnh báo kỹ thuật, không log email/token.
+  if (!canIssueEmailToken()) {
+    console.warn(
+      '[forgot-password] SMTP chưa cấu hình đầy đủ; không phát token đặt lại mật khẩu',
+    );
     return null;
   }
 
