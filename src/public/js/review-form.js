@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
 
   var form = document.getElementById('review-form');

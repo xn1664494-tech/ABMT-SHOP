@@ -1,4 +1,4 @@
-﻿const path = require('path');
+const path = require('path');
 
 const REVIEW_IMAGE_MAX_BYTES = Number(process.env.REVIEW_IMAGE_MAX_BYTES) || 60 * 1024 * 1024;
 const REVIEW_VIDEO_MAX_BYTES = Number(process.env.REVIEW_VIDEO_MAX_BYTES) || 100 * 1024 * 1024;

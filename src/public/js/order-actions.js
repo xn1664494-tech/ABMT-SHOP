@@ -301,12 +301,12 @@
     var title = document.createElement('h2');
     title.className = 'acc-dialog-title';
     title.id = 'reviewPromptTitle';
-    title.textContent = 'B?n ?? nh?n ???c h?ng?';
+    title.textContent = 'Bạn đã nhận được hàng?';
     wrap.appendChild(title);
 
     var msg = document.createElement('p');
     msg.className = 'acc-dialog-message';
-    msg.textContent = '??n h?ng ?? ho?n t?t. B?n c? mu?n ??nh gi? s?n ph?m kh?ng?';
+    msg.textContent = 'Đơn hàng đã hoàn tất. Bạn có muốn đánh giá sản phẩm không?';
     wrap.appendChild(msg);
 
     var list = document.createElement('div');
@@ -321,7 +321,7 @@
       if (item.image) {
         var img = document.createElement('img');
         img.src = item.image;
-        img.alt = item.name || 'S?n ph?m';
+        img.alt = item.name || 'Sản phẩm';
         img.loading = 'lazy';
         img.decoding = 'async';
         thumb.appendChild(img);
@@ -337,14 +337,14 @@
       info.className = 'rv-prompt-info';
       var name = document.createElement('p');
       name.className = 'rv-prompt-name';
-      name.textContent = item.name || 'S?n ph?m';
+      name.textContent = item.name || 'Sản phẩm';
       info.appendChild(name);
       var meta = document.createElement('p');
       meta.className = 'rv-prompt-meta';
       var parts = [];
-      if (item.color) parts.push('M?u: ' + item.color);
+      if (item.color) parts.push('Màu: ' + item.color);
       if (item.size) parts.push('Size: ' + item.size);
-      meta.textContent = parts.join(' ? ');
+      meta.textContent = parts.join(' • ');
       info.appendChild(meta);
       row.appendChild(info);
 
@@ -354,12 +354,12 @@
         var a = document.createElement('a');
         a.className = 'btn btn-sm btn-primary';
         a.href = item.reviewUrl;
-        a.textContent = '??nh gi?';
+        a.textContent = 'Đánh giá';
         action.appendChild(a);
       } else {
         var done = document.createElement('span');
         done.className = 'acc-item-reviewed';
-        done.textContent = '?? ??nh gi?';
+        done.textContent = 'Đã đánh giá';
         action.appendChild(done);
       }
       row.appendChild(action);
@@ -374,7 +374,7 @@
     later.type = 'button';
     later.className = 'btn btn-ghost';
     later.setAttribute('data-review-prompt-close', '');
-    later.textContent = '?? sau';
+    later.textContent = 'Để sau';
     actions.appendChild(later);
     wrap.appendChild(actions);
 
@@ -408,7 +408,7 @@
       }
     }
     applySuccess(root, 'completed', label);
-    notify('X?c nh?n ?? nh?n h?ng th?nh c?ng', 'success');
+    notify('Xác nhận đã nhận hàng thành công', 'success');
     if (typeof maybeOpenReviewPrompt === 'function') {
       maybeOpenReviewPrompt(root);
     }

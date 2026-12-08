@@ -20,29 +20,29 @@
     <div class="wrap page-shell">
       <div class="page-topbar">
         <nav class="bc" aria-label="Breadcrumb">
-          <a href="/">Trang ch?</a>
+          <a href="/">Trang chủ</a>
           <span class="sep">/</span>
-          <a href="/account?tab=orders">??n h?ng</a>
+          <a href="/account?tab=orders">Đơn hàng</a>
           <span class="sep">/</span>
-          <a href="<%= backUrl %>"><%= order.code || 'Chi ti?t ??n h?ng' %></a>
+          <a href="<%= backUrl %>"><%= order.code || 'Chi tiết đơn hàng' %></a>
           <span class="sep">/</span>
-          <span aria-current="page">??nh gi? s?n ph?m</span>
+          <span aria-current="page">Đánh giá sản phẩm</span>
         </nav>
         <%- include('../partials/back-button') %>
       </div>
 
       <div class="rv-page">
         <div class="rv-page-head">
-          <p class="eyebrow">??nh gi? s?n ph?m</p>
-          <h1 class="section-title">Chia s? tr?i nghi?m c?a b?n</h1>
-          <p class="rv-page-sub">??nh gi? c?a b?n gi?p kh?ch h?ng kh?c ch?n ???c s?n ph?m ph? h?p.</p>
+          <p class="eyebrow">Đánh giá sản phẩm</p>
+          <h1 class="section-title">Chia sẻ trải nghiệm của bạn</h1>
+          <p class="rv-page-sub">Đánh giá của bạn giúp khách hàng khác chọn được sản phẩm phù hợp.</p>
         </div>
 
         <div class="rv-layout">
-          <aside class="rv-product-card" aria-label="S?n ph?m ??nh gi?">
+          <aside class="rv-product-card" aria-label="Sản phẩm đánh giá">
             <div class="rv-product-thumb">
               <% if (item.image) { %>
-                <img src="<%= item.image %>" alt="<%= item.name || 'S?n ph?m' %>" width="96" height="96" loading="lazy" decoding="async">
+                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" width="96" height="96" loading="lazy" decoding="async">
               <% } else { %>
                 <div class="rv-product-thumb-fallback" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
@@ -50,27 +50,27 @@
               <% } %>
             </div>
             <div class="rv-product-info">
-              <p class="rv-product-name"><%= item.name || (product && product.name) || 'S?n ph?m' %></p>
+              <p class="rv-product-name"><%= item.name || (product && product.name) || 'Sản phẩm' %></p>
               <p class="rv-product-meta">
-                <% if (item.color) { %><span>M?u: <%= item.color %></span><% } %>
-                <% if (item.color && item.size) { %><span class="rv-meta-sep">?</span><% } %>
+                <% if (item.color) { %><span>Màu: <%= item.color %></span><% } %>
+                <% if (item.color && item.size) { %><span class="rv-meta-sep">•</span><% } %>
                 <% if (item.size) { %><span>Size: <%= item.size %></span><% } %>
               </p>
               <% if (item.sku) { %><p class="rv-product-meta">SKU: <%= item.sku %></p><% } %>
-              <p class="rv-product-order">M? ??n: <strong><%= order.code || '' %></strong></p>
+              <p class="rv-product-order">Mã đơn: <strong><%= order.code || '' %></strong></p>
             </div>
           </aside>
 
-          <section class="rv-form-card" aria-label="Bi?u m?u ??nh gi?">
+          <section class="rv-form-card" aria-label="Biểu mẫu đánh giá">
             <form id="review-form" class="rv-form" data-draft-key="review:<%= order.code %>:<%= item.sku %>" data-draft-ttl="5" enctype="multipart/form-data" novalidate>
               <input type="hidden" name="orderId" value="<%= order.id || '' %>">
               <input type="hidden" name="productId" value="<%= item.productId || '' %>">
               <input type="hidden" name="sku" value="<%= item.sku || '' %>">
 
               <fieldset class="rv-field rv-rating-fieldset">
-                <legend class="rv-label">S? sao <span class="form-required-star" aria-hidden="true">*</span></legend>
+                <legend class="rv-label">Số sao <span class="form-required-star" aria-hidden="true">*</span></legend>
                 <div class="rv-stars" data-review-stars>
-                  <% var starLabels = {1:'R?t t?',2:'T?',3:'B?nh th??ng',4:'T?t',5:'Tuy?t v?i'}; %>
+                  <% var starLabels = {1:'Rất tệ',2:'Tệ',3:'Bình thường',4:'Tốt',5:'Tuyệt vời'}; %>
                   <% for (var i = 1; i <= 5; i++) { %>
                     <input class="review-star-input" type="radio" name="rating" id="rating-<%= i %>" value="<%= i %>" required>
                     <label class="review-star-label" for="rating-<%= i %>" data-star="<%= i %>" data-star-label="<%= starLabels[i] %>" title="<%= i %> sao - <%= starLabels[i] %>">
@@ -81,30 +81,30 @@
                     </label>
                   <% } %>
                 </div>
-                <p class="rv-hint" data-rating-hint aria-live="polite">Ch?n t? 1 ??n 5 sao.</p>
+                <p class="rv-hint" data-rating-hint aria-live="polite">Chọn từ 1 đến 5 sao.</p>
                 <p class="rv-error-inline" data-rating-error hidden></p>
               </fieldset>
 
               <div class="rv-field">
                 <div class="rv-label-row">
-                  <label class="rv-label" for="review-comment">B?nh lu?n</label>
+                  <label class="rv-label" for="review-comment">Bình luận</label>
                   <span class="rv-counter" data-review-counter>0/1000</span>
                 </div>
-                <textarea id="review-comment" name="comment" class="input rv-textarea" maxlength="1000" rows="5" placeholder="Chia s? c?m nh?n v? ch?t l??ng, k?ch c?, m?u s?c..."></textarea>
-                <p class="rv-hint">T?i ?a 1000 k? t?.</p>
+                <textarea id="review-comment" name="comment" class="input rv-textarea" maxlength="1000" rows="5" placeholder="Chia sẻ cảm nhận về chất lượng, kích cỡ, màu sắc..."></textarea>
+                <p class="rv-hint">Tối đa 1000 ký tự.</p>
               </div>
 
               <div class="rv-field">
-                <label class="rv-label" for="review-media">?nh / video (kh?ng b?t bu?c)</label>
+                <label class="rv-label" for="review-media">Ảnh / video (không bắt buộc)</label>
                 <div class="rv-upload">
                   <input id="review-media" name="media" class="rv-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
                   <label class="rv-upload-trigger" for="review-media">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 20h16"/></svg>
-                    <span class="rv-upload-text">Ch?n ?nh ho?c video</span>
+                    <span class="rv-upload-text">Chọn ảnh hoặc video</span>
                     <span class="rv-upload-sub">JPG, PNG, WEBP, MP4, WEBM</span>
                   </label>
                 </div>
-                <p class="rv-hint rv-hint-compact">T?i ?a <%= L.maxImages %> ?nh (<%= L.maxImageMb %>MB/?nh) v? <%= L.maxVideos %> video (<%= L.maxVideoMb %>MB/video).</p>
+                <p class="rv-hint rv-hint-compact">Tối đa <%= L.maxImages %> ảnh (<%= L.maxImageMb %>MB/ảnh) và <%= L.maxVideos %> video (<%= L.maxVideoMb %>MB/video).</p>
                 <div class="rv-preview" data-review-preview aria-live="polite"></div>
                 <p class="rv-error-inline" data-media-error hidden></p>
               </div>
@@ -112,10 +112,10 @@
               <p class="rv-error" data-review-error hidden></p>
 
               <div class="rv-actions">
-                <a class="btn btn-ghost rv-btn-secondary" href="<%= backUrl %>">?? sau</a>
-                <button type="submit" class="btn btn-primary rv-btn-primary" data-review-submit>G?i ??nh gi?</button>
+                <a class="btn btn-ghost rv-btn-secondary" href="<%= backUrl %>">Để sau</a>
+                <button type="submit" class="btn btn-primary rv-btn-primary" data-review-submit>Gửi đánh giá</button>
               </div>
-              <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Tr??ng b?t bu?c</p>
+              <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Trường bắt buộc</p>
             </form>
           </section>
         </div>

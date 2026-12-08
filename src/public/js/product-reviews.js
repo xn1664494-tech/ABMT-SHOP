@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
 
   var root = document.querySelector('[data-product-id][data-review-list]') || document.getElementById('product-reviews');

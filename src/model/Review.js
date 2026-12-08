@@ -1,4 +1,4 @@
-﻿const mongoose = require('mongoose');
+const mongoose = require('mongoose');
 
 /**
  * Đánh giá sản phẩm theo dòng hàng trong đơn đã nhận.
