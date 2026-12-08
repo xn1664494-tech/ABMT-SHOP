@@ -174,6 +174,26 @@ const validateVariants = (variants, errors, data, { required = true } = {}) => {
   data.variants = normalized;
 };
 
+
+const validateSaleFields = (body, errors, data) => {
+  const raw = body.isOnSale;
+  const isOnSale = raw === true || raw === 'true' || raw === '1' || raw === 1;
+  if (!isOnSale) return;
+  const salePrice = body.salePrice;
+  if (salePrice === undefined || salePrice === null || salePrice === '') {
+    errors.salePrice = 'Vui l\u00f2ng nh\u1eadp gi\u00e1 khuy\u1ebfn m\u00e3i';
+    return;
+  }
+  if (!Number.isInteger(salePrice) || salePrice <= 0) {
+    errors.salePrice = 'Gi\u00e1 khuy\u1ebfn m\u00e3i ph\u1ea3i l\u00e0 s\u1ed1 nguy\u00ean l\u1edbn h\u01a1n 0';
+    return;
+  }
+  if (data.basePrice !== undefined && salePrice >= data.basePrice) {
+    errors.salePrice = 'Gi\u00e1 khuy\u1ebfn m\u00e3i ph\u1ea3i nh\u1ecf h\u01a1n gi\u00e1 g\u1ed1c';
+    return;
+  }
+};
+
 const validateCreateProduct = (body) => {
   const errors = {};
   const data = {};
@@ -224,6 +244,7 @@ const validateCreateProduct = (body) => {
   }
 
   validateVariants(body.variants, errors, data, { required: true });
+  validateSaleFields(body, errors, data);
 
   if (Object.keys(errors).length > 0) throwValidation(errors);
   return data;
@@ -303,6 +324,9 @@ const validateUpdateProduct = (body) => {
 
   if (body.variants !== undefined) {
     validateVariants(body.variants, errors, data, { required: true });
+  }
+  if (body.isOnSale !== undefined || body.salePrice !== undefined) {
+    validateSaleFields(body, errors, data);
   }
 
   if (Object.keys(errors).length > 0) throwValidation(errors);

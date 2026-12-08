@@ -539,6 +539,9 @@
         };
       });
 
+      var onSaleEl = form.querySelector('[name="isOnSale"]');
+      var salePriceEl = form.querySelector('[name="salePrice"]');
+      var isOnSale = !!(onSaleEl && onSaleEl.checked);
       var payload = {
         name: nameEl ? nameEl.value.trim() : '',
         category: categoryEl ? categoryEl.value : '',
@@ -546,7 +549,9 @@
         description: descEl ? descEl.value.trim() : '',
         images: imagesEl ? imagesEl.value.split('\n').map(function(s){return s.trim();}).filter(Boolean) : [],
         variants: variants,
+        isOnSale: isOnSale,
       };
+      if (isOnSale && salePriceEl) payload.salePrice = Number(String(salePriceEl.value).trim());
       if (slugEl) payload.slug = slugEl.value.trim();
       if (isActiveEl) payload.isActive = isActiveEl.value === 'true';
       else if (!form.getAttribute('data-edit-id')) payload.isActive = true;

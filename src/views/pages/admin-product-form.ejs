@@ -45,9 +45,24 @@
                 <input type="text" id="p-material" name="material" class="adm-input" maxlength="120" placeholder="Cotton, linen, kaki...">
               </div>
 
-              <div class="adm-field">
-                <label class="adm-label" for="price">Giá bán *</label>
+                            <div class="adm-field">
+                <label class="adm-label" for="price" id="price-label">Giá bán *</label>
                 <input type="text" id="price" name="basePrice" class="adm-input" inputmode="numeric" data-integer required placeholder="0" value="<%= editProduct ? String(editProduct.basePrice || 0) : '' %>">
+              </div>
+
+              <div class="adm-field">
+                <label class="adm-label" for="p-on-sale">Sản phẩm giảm giá</label>
+                <label class="adm-check-row" style="display:flex;align-items:center;gap:8px;min-height:40px;">
+                  <input type="checkbox" id="p-on-sale" name="isOnSale" value="true">
+                  <span>Bật giảm giá</span>
+                </label>
+              </div>
+
+              <div class="adm-field" id="sale-price-wrap" style="display:none">
+                <label class="adm-label" for="p-sale-price">Giá khuyến mãi (đ) <span style="color:#dc2626">*</span></label>
+                <input type="text" id="p-sale-price" name="salePrice" class="adm-input" inputmode="numeric" data-integer placeholder="0" value="">
+                <p class="adm-help" id="sale-price-help" style="margin-top:4px;font-size:12px;color:#6b7280">Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá gốc.</p>
+                <p class="adm-help" id="sale-price-error" style="margin-top:4px;font-size:12px;color:#b91c1c;display:none"></p>
               </div>
 
               <div class="adm-field adm-span-two">
@@ -187,4 +202,81 @@
           <a href="/admin" class="adm-btn adm-btn--ghost">Hủy</a>
         </div>
       </form>
+
+<script nonce="<%= cspNonce %>">
+(function(){
+  var form = document.getElementById('pForm');
+  if(!form) return;
+  var toggle = document.getElementById('p-on-sale');
+  var wrap = document.getElementById('sale-price-wrap');
+  var saleInput = document.getElementById('p-sale-price');
+  var baseInput = document.getElementById('price');
+  var priceLabel = document.getElementById('price-label');
+  var err = document.getElementById('sale-price-error');
+  function num(v){ var n = Number(String(v||'').replace(/[^0-9]/g,'')); return Number.isFinite(n)?n:0; }
+  function showErr(msg){ if(!err) return; err.textContent=msg||''; err.style.display = msg ? 'block' : 'none'; }
+  function syncUI(){
+    var on = !!(toggle && toggle.checked);
+    if(wrap) wrap.style.display = on ? '' : 'none';
+    if(priceLabel) priceLabel.textContent = on ? 'Gi\u00e1 g\u1ed1c (\u0111) *' : 'Gi\u00e1 b\u00e1n *';
+    if(saleInput){ saleInput.required = on; if(!on){ saleInput.value=''; showErr(''); } }
+  }
+  // Prefill edit mode: on sale when any variant price > 0 and < basePrice
+  (function prefill(){
+    if(!toggle) return;
+    var isEdit = !!form.getAttribute('data-edit-id');
+    if(!isEdit) { syncUI(); return; }
+    try {
+      var base = num(baseInput && baseInput.value);
+      var rows = form.querySelectorAll('.variant-row');
+      var min = Infinity;
+      rows.forEach(function(r){
+        var p = r.querySelector('[data-field="price"]');
+        var v = num(p && p.value);
+        if(v > 0 && v < min) min = v;
+      });
+      if(base > 0 && min < base){
+        toggle.checked = true;
+        if(saleInput) saleInput.value = String(min);
+      }
+    } catch(e){}
+    syncUI();
+  })();
+
+  if(toggle) toggle.addEventListener('change', syncUI);
+
+  // Validate/sync before admin.js submit handler
+  form.addEventListener('submit', function(e){
+    var on = !!(toggle && toggle.checked);
+    showErr('');
+    if(!on) return; // normal
+    var base = num(baseInput && baseInput.value);
+    var sale = num(saleInput && saleInput.value);
+    if(!sale || sale <= 0){
+      e.preventDefault(); e.stopImmediatePropagation();
+      showErr('Vui l\u00f2ng nh\u1eadp gi\u00e1 khuy\u1ebfn m\u00e3i l\u1edbn h\u01a1n 0.');
+      if(saleInput) saleInput.focus();
+      return;
+    }
+    if(base <= 0){
+      e.preventDefault(); e.stopImmediatePropagation();
+      showErr('Vui l\u00f2ng nh\u1eadp gi\u00e1 g\u1ed1c h\u1ee3p l\u1ec7.');
+      if(baseInput) baseInput.focus();
+      return;
+    }
+    if(sale >= base){
+      e.preventDefault(); e.stopImmediatePropagation();
+      showErr('Gi\u00e1 khuy\u1ebfn m\u00e3i ph\u1ea3i nh\u1ecf h\u01a1n gi\u00e1 g\u1ed1c.');
+      if(saleInput) saleInput.focus();
+      return;
+    }
+    // apply sale price to all variant price inputs (existing representation: variant.price < basePrice)
+    var rows = form.querySelectorAll('.variant-row');
+    rows.forEach(function(r){
+      var p = r.querySelector('[data-field="price"]');
+      if(p) p.value = String(sale);
+    });
+  }, true);
+})();
+</script>
 <%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>
