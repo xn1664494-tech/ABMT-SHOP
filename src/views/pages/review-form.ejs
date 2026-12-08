@@ -63,7 +63,23 @@
             <input type="hidden" name="orderId" value="<%= order.id || '' %>">
             <input type="hidden" name="productId" value="<%= item.productId || '' %>">
             <input type="hidden" name="sku" value="<%= item.sku || '' %>">
-            <input type="hidden" name="rating" id="review-rating-value" value="">
+            <fieldset class="review-field review-rating-fieldset">
+              <legend class="review-label">S? sao <span class="form-required-star" aria-hidden="true">*</span></legend>
+              <div class="review-stars" data-review-stars>
+                <% var starLabels = {1:'R?t t?',2:'T?',3:'B?nh th??ng',4:'T?t',5:'Tuy?t v?i'}; %>
+                <% for (var i = 1; i <= 5; i++) { %>
+                  <input class="review-star-input" type="radio" name="rating" id="rating-<%= i %>" value="<%= i %>" required>
+                  <label class="review-star-label" for="rating-<%= i %>" data-star="<%= i %>" data-star-label="<%= starLabels[i] %>" title="<%= i %> sao - <%= starLabels[i] %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="review-star-icon">
+                      <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/>
+                    </svg>
+                    <span class="sr-only"><%= i %> sao - <%= starLabels[i] %></span>
+                  </label>
+                <% } %>
+              </div>
+              <p class="review-field-hint" data-rating-hint aria-live="polite">Ch?n t? 1 ??n 5 sao.</p>
+              <p class="review-error review-error-inline" data-rating-error hidden></p>
+            </fieldset>
 
             <div class="review-field">
               <span class="review-label" id="review-rating-label">Số sao <span class="form-required-star" aria-hidden="true">*</span></span>

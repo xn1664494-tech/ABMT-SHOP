@@ -2680,3 +2680,19 @@ html { scroll-behavior: smooth; }
   .review-actions { justify-content: stretch; }
   .review-actions .btn { width: 100%; }
 }
+
+/* P10 fix - star rating radio (visible, keyboard, hover) */
+.review-rating-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.review-rating-fieldset legend.review-label { padding: 0; margin-bottom: 8px; }
+.review-star-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 1, 1); white-space: nowrap; border: 0; }
+.review-star-label { width: 44px; height: 44px; border: 1px solid #d7dce3; border-radius: 10px; background: #f3f5f7; color: #94a3b8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.review-star-icon { width: 24px; height: 24px; display: block; }
+.review-star-icon path { fill: currentColor; stroke: #64748b; stroke-width: 1; }
+.review-star-label:hover, .review-star-label.is-hover { color: #f59e0b; border-color: #fcd34d; background: #fffbeb; }
+.review-star-label.is-active { color: #f59e0b; border-color: #f59e0b; background: #fff8e6; }
+.review-star-label.is-active .review-star-icon path,
+.review-star-label:hover .review-star-icon path,
+.review-star-label.is-hover .review-star-icon path { stroke: #d97706; }
+.review-star-input:focus-visible + .review-star-label { outline: 2px solid #111827; outline-offset: 2px; }
+.review-star-input:checked + .review-star-label { color: #f59e0b; }
+.review-error-inline { margin-top: 4px; }

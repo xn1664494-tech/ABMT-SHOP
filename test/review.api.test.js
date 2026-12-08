@@ -214,6 +214,17 @@ test('P10: diem trung binh va phan bo sao tinh dung sau nhieu danh gia', async (
   assert.deepEqual(list.body.data.summary.distribution, { 1: 0, 2: 1, 3: 0, 4: 1, 5: 1 });
 });
 
+test('P10: 400 khi chua chon sao', async (t) => {
+  if (skipIfUnavailable(t)) return;
+  const user = await seedUser();
+  const product = await seedProduct();
+  const order = await seedOrder({ user, product, status: 'delivered', sku: product.variants[0].sku });
+  const res = await postReview({ user, fields: { orderId: order._id, productId: product._id, sku: product.variants[0].sku, comment: 'thieu sao' } });
+  assert.equal(res.status, 400);
+  const msg = String((res.body && (res.body.message || res.body.error || JSON.stringify(res.body))) || '');
+  assert.match(msg, /sao/i);
+});
+
 test('P10: 401 khi chua dang nhap', async (t) => {
   if (skipIfUnavailable(t)) return;
   const user = await seedUser();

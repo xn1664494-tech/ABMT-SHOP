@@ -4,15 +4,18 @@
   var form = document.getElementById('review-form');
   if (!form) return;
 
-  var ratingInput = document.getElementById('review-rating-value');
-  var starButtons = Array.prototype.slice.call(form.querySelectorAll('[data-star]'));
+  var starInputs = Array.prototype.slice.call(form.querySelectorAll('.review-star-input'));
+  var starLabels = Array.prototype.slice.call(form.querySelectorAll('.review-star-label'));
   var commentInput = document.getElementById('review-comment');
   var counter = form.querySelector('[data-review-counter]');
   var mediaInput = document.getElementById('review-media');
   var preview = form.querySelector('[data-review-preview]');
   var errorBox = form.querySelector('[data-review-error]');
+  var ratingError = form.querySelector('[data-rating-error]');
   var submitBtn = form.querySelector('[data-review-submit]');
   var hint = form.querySelector('[data-rating-hint]');
+
+  var ratingLabels = { 1: 'Rất tệ', 2: 'Tệ', 3: 'Bình thường', 4: 'Tốt', 5: 'Tuyệt vời' };
 
   function getCsrfToken() {
     var match = document.cookie.match(new RegExp('(?:^|;\\s*)csrfToken=([^;]+)'));
@@ -29,22 +32,65 @@
     errorBox.textContent = message || '';
   }
 
-  function setRating(value) {
-    var n = Number(value) || 0;
-    if (ratingInput) ratingInput.value = n ? String(n) : '';
-    starButtons.forEach(function (btn) {
-      var v = Number(btn.getAttribute('data-star')) || 0;
-      var active = v <= n;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', v === n ? 'true' : 'false');
-    });
-    if (hint) hint.textContent = n ? ('Bạn đã chọn ' + n + ' sao.') : 'Chọn từ 1 đến 5 sao.';
+  function showRatingError(message) {
+    if (!ratingError) return;
+    ratingError.hidden = !message;
+    ratingError.textContent = message || '';
   }
 
-  starButtons.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      setRating(btn.getAttribute('data-star'));
+  function selectedRating() {
+    var checked = form.querySelector('.review-star-input:checked');
+    return checked ? Number(checked.value) : 0;
+  }
+
+  function paintStars(activeValue) {
+    starLabels.forEach(function (label) {
+      var value = Number(label.getAttribute('data-star')) || 0;
+      var active = value <= activeValue;
+      label.classList.toggle('is-active', active);
+      label.classList.toggle('is-hover', false);
+    });
+  }
+
+  function updateHint(value, isHover) {
+    if (!hint) return;
+    if (!value) {
+      hint.textContent = 'Chọn từ 1 đến 5 sao.';
+      return;
+    }
+    var label = ratingLabels[value] || '';
+    hint.textContent = (isHover ? 'Xem trước: ' : 'Bạn đã chọn: ') + value + ' sao - ' + label + '.';
+  }
+
+  function syncFromChecked() {
+    var value = selectedRating();
+    paintStars(value);
+    updateHint(value, false);
+  }
+
+  starInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+      syncFromChecked();
+      showRatingError('');
       showError('');
+    });
+    input.addEventListener('focus', function () {
+      syncFromChecked();
+    });
+  });
+
+  starLabels.forEach(function (label) {
+    var value = Number(label.getAttribute('data-star')) || 0;
+    label.addEventListener('mouseenter', function () {
+      paintStars(value);
+      starLabels.forEach(function (l) {
+        var v = Number(l.getAttribute('data-star')) || 0;
+        l.classList.toggle('is-hover', v <= value && v > selectedRating());
+      });
+      updateHint(value, true);
+    });
+    label.addEventListener('mouseleave', function () {
+      syncFromChecked();
     });
   });
 
@@ -109,10 +155,13 @@
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     showError('');
+    showRatingError('');
 
-    var rating = Number(ratingInput && ratingInput.value);
+    var rating = selectedRating();
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      showError('Vui lòng chọn số sao từ 1 đến 5.');
+      showRatingError('Vui lòng chọn số sao từ 1 đến 5.');
+      var first = form.querySelector('.review-star-input');
+      if (first) first.focus();
       return;
     }
 
@@ -123,7 +172,6 @@
     }
 
     var fd = new FormData(form);
-    // ensure normalized values
     fd.set('rating', String(rating));
     fd.set('comment', comment);
 
@@ -148,14 +196,21 @@
         if (body.details && body.details.length) {
           message = body.details.map(function (d) { return d.message; }).join(' ');
         }
-        showError(message);
+        if (result.status === 400 && /sao/i.test(message)) {
+          showRatingError(message);
+        } else {
+          showError(message);
+        }
         return;
       }
 
-      // Clear draft on success
       if (window.FormDraft && typeof window.FormDraft.clearForm === 'function') {
         window.FormDraft.clearForm(form);
       }
+      try {
+        var payload = { type: 'success', message: 'Gửi đánh giá thành công.' };
+        sessionStorage.setItem('abmt.flash', JSON.stringify(payload));
+      } catch (e) {}
       var back = form.querySelector('a[href]');
       var backUrl = back ? back.getAttribute('href') : '/account?tab=orders';
       window.location.href = backUrl;
@@ -168,4 +223,6 @@
       }
     });
   });
+
+  syncFromChecked();
 })();
