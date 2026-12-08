@@ -406,6 +406,35 @@ test('T7-1: danh sach don hien nut yeu cau hoan tra va nhan trang thai hoan tra'
   assert.match(res.text, /id="returnOrderDialog"/);
 });
 
+test('P10-fix3: chi tiet don hien data attrs cho review prompt', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'completed',
+    code: 'ORD-20261126-000099',
+    items: [
+      {
+        product: new mongoose.Types.ObjectId(),
+        name: '?o thun test',
+        image: 'https://example.com/a.jpg',
+        sku: 'SKU-1',
+        size: 'M',
+        color: '?en',
+        qty: 1,
+        unitPrice: 100000,
+        lineTotal: 100000,
+      },
+    ],
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-product-id="/);
+  assert.match(res.text, /data-name="[^"]*thun test"/);
+  assert.match(res.text, /data-sku="SKU-1"/);
+});
+
 test('T7-5: trang yeu cau hoan tra hien form, ly do va gioi han anh', async () => {
   await seedUser();
   const agent = await login('customer@example.com');

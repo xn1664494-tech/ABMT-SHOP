@@ -127,7 +127,7 @@
             </div>
             <div class="acc-detail-items">
               <% items.forEach(function (item) { %>
-                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku || '' %>" data-size="<%= item.size || '' %>" data-color="<%= item.color || '' %>" data-qty="<%= Number(item.qty) || 1 %>">
+                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku || '' %>" data-size="<%= item.size || '' %>" data-color="<%= item.color || '' %>" data-qty="<%= Number(item.qty) || 1 %>" data-name="<%= (item.name || '').replace(/"/g,'&quot;') %>" data-image="<%= (item.image || '').replace(/"/g,'&quot;') %>">
                   <span class="acc-thumb">
                     <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
                     <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
@@ -149,9 +149,9 @@
                     <p class="acc-detail-item-total"><%= item.lineTotalLabel %></p>
                     <% if (L.isOwner && order.status && (order.status === 'delivered' || order.status === 'completed')) { %>
                       <% if (item.alreadyReviewed) { %>
-                        <span class="acc-item-reviewed">Đã đánh giá</span>
+                        <span class="acc-item-reviewed" data-reviewed="1">Đã đánh giá</span>
                       <% } else if (item.canReview) { %>
-                        <a class="btn btn-sm btn-ghost acc-item-review-btn" href="/account/orders/<%= encodeURIComponent(order.code) %>/review?product=<%= encodeURIComponent(item.productId || '') %>&sku=<%= encodeURIComponent(item.sku || '') %>">Đánh giá</a>
+                        <a class="btn btn-sm btn-ghost acc-item-review-btn" data-review-link="1" href="/account/orders/<%= encodeURIComponent(order.code) %>/review?product=<%= encodeURIComponent(item.productId || '') %>&sku=<%= encodeURIComponent(item.sku || '') %>">Đánh giá</a>
                       <% } %>
                     <% } %>
                   </div></div>
