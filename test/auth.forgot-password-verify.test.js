@@ -170,6 +170,7 @@ test('P9-V6: GET /forgot-password ở chế độ verify hiển thị ô số đ
   assert.match(res.text, /data-mode="verify"/);
   assert.match(res.text, /name="phone"/);
   assert.match(res.text, /form-required-star/);
+  assert.doesNotMatch(res.text, /data-draft-key/);
 });
 
 test('P9-V7: grant hợp lệ render form đặt lại mà không lộ token ra HTML', async () => {

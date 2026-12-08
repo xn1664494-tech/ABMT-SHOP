@@ -208,6 +208,7 @@ test('P9-10: GET /forgot-password render form có dấu * và link quay lại', 
   assert.match(res.text, /id="forgotForm"/);
   assert.match(res.text, /name="email"/);
   assert.match(res.text, /form-required-star/);
+  assert.match(res.text, /data-draft-key="forgot-password"/);
   assert.match(res.text, /Quay lại đăng nhập/);
 });
 
@@ -233,4 +234,28 @@ test('P9-12: GET /reset-password với token hợp lệ render form đặt lại
   assert.match(res.text, /id="resetToken"/);
   assert.match(res.text, new RegExp(`value="${token}"`));
   assert.match(res.text, /Mật khẩu mới/);
+  assert.match(res.text, /data-draft="off"/);
+  assert.match(res.text, /data-no-draft/);
+  assert.doesNotMatch(res.text, /data-draft-key/);
+});
+
+test('P9-13: được đặt lại mật khẩu là chưa đăng nhập, token cũ không tự đăng nhập', async () => {
+  const user = await seedUser();
+  await forgot(user.email);
+  const token = tokenFromLastMail();
+
+  const res = await reset(token, NEW_PASSWORD);
+  assert.equal(res.status, 200);
+  const cookies = res.headers['set-cookie'] || [];
+  const hasSessionCookie = cookies.some((cookie) => /^accessToken=[^;]+/.test(cookie));
+  assert.equal(hasSessionCookie, false, 'reset thành công không được tự đăng nhập');
+  assert.ok(user.tokenVersion >= 1);
+});
+
+test('P9-14: trang đăng nhập có thông báo đặt lại mật khẩu thành công', async () => {
+  const res = await request(app).get('/login?reset=1');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="loginReset"/);
+  assert.match(res.text, /Đặt lại mật khẩu thành công/);
+  assert.match(res.text, /\/js\/login\.js/);
 });
