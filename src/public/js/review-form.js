@@ -225,6 +225,11 @@
     fd.set('rating', String(rating));
     fd.set('comment', comment);
 
+    // Bỏ file rỗng (input file không chọn gì nhưng FormData vẫn gửi part rỗng).
+    if (mediaInput && (!mediaInput.files || mediaInput.files.length === 0)) {
+      fd.delete('media');
+    }
+
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Đang gửi...';

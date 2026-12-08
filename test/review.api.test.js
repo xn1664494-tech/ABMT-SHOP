@@ -134,6 +134,13 @@ const postReview = ({ user, fields, files }) => {
   return req;
 };
 
+const makeTinyPng = () => Buffer.from([
+  137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,
+  0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,
+  0,0,0,11,73,68,65,84,120,156,99,248,15,0,0,1,1,0,5,0,250,175,
+  0,0,0,0,73,69,78,68,174,66,96,130
+]);
+
 test.before(async () => {
   const dbName = (() => {
     try {
@@ -214,13 +221,13 @@ test('P10: diem trung binh va phan bo sao tinh dung sau nhieu danh gia', async (
   assert.deepEqual(list.body.data.summary.distribution, { 1: 0, 2: 1, 3: 0, 4: 1, 5: 1 });
 });
 
-test('P10: 400 khi chua chon sao', async (t) => {
+test('P10: 422 khi chua chon sao', async (t) => {
   if (skipIfUnavailable(t)) return;
   const user = await seedUser();
   const product = await seedProduct();
   const order = await seedOrder({ user, product, status: 'delivered', sku: product.variants[0].sku });
   const res = await postReview({ user, fields: { orderId: order._id, productId: product._id, sku: product.variants[0].sku, comment: 'thieu sao' } });
-  assert.equal(res.status, 400);
+  assert.equal(res.status, 422);
   const msg = String((res.body && (res.body.message || res.body.error || JSON.stringify(res.body))) || '');
   assert.match(msg, /sao/i);
 });
@@ -346,4 +353,76 @@ test('P10: escape HTML, filter va phan trang, ten da che', async (t) => {
   // ensure product detail page renders escaped (no raw <script> tag executed context) by checking HTML escape
   // We check the API returns the content and our client-side rendering uses textContent (covered by implementation).
   // Also server-side EJS would escape by default if rendered; we do not render comments server-side.
+});
+
+test('P10: submit multipart hop le (co anh nho, khong binh luan) -> 201', async (t) => {
+  if (skipIfUnavailable(t)) return;
+  const user = await seedUser();
+  const product = await seedProduct();
+  const order = await seedOrder({ user, product, status: 'delivered', sku: product.variants[0].sku });
+
+  const res = await postReview({
+    user,
+    fields: {
+      orderId: order._id,
+      productId: product._id,
+      sku: product.variants[0].sku,
+      rating: 5,
+      comment: '',
+    },
+    files: [
+      { buffer: makeTinyPng(), filename: 'anh-review.png', contentType: 'image/png' },
+    ],
+  });
+
+  assert.equal(res.status, 201);
+  assert.equal(res.body && res.body.success, true);
+  const review = await Review.findOne({ order: order._id, product: product._id, user: user._id });
+  assert.ok(review);
+  assert.equal(review.rating, 5);
+  assert.equal(review.comment, '');
+  assert.equal(Array.isArray(review.media) ? review.media.length : 0, 1);
+});
+
+test('P10: submit multipart hop le khong co file -> 201 (bo qua file rong)', async (t) => {
+  if (skipIfUnavailable(t)) return;
+  const user = await seedUser();
+  const product = await seedProduct();
+  const order = await seedOrder({ user, product, status: 'delivered', sku: product.variants[0].sku });
+
+  const res = await postReview({
+    user,
+    fields: {
+      orderId: order._id,
+      productId: product._id,
+      sku: product.variants[0].sku,
+      rating: 4,
+      comment: 'San pham tot',
+    },
+    files: [],
+  });
+
+  assert.equal(res.status, 201);
+  assert.equal(res.body && res.body.success, true);
+});
+
+test('P10: thieu CSRF -> 403 (middleware)', async () => {
+  const { csrfProtection } = require('../src/middleware/csrf');
+  const prev = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  try {
+    const req = {
+      method: 'POST',
+      headers: { origin: 'http://localhost:3000' },
+      cookies: { csrfToken: 'cookie-token' },
+      // thiếu header x-csrf-token
+    };
+    const res = {};
+    const next = (err) => err;
+    const err = csrfProtection(req, res, next);
+    assert.ok(err);
+    assert.equal(err.statusCode, 403);
+  } finally {
+    process.env.NODE_ENV = prev;
+  }
 });

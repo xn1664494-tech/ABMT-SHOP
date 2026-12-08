@@ -117,7 +117,11 @@ function readMagic(filePath) {
 
 function validateAndMoveFiles(files, { orderId }) {
   const limits = getReviewMediaLimits();
-  const list = Array.isArray(files) ? files : [];
+  const rawList = Array.isArray(files) ? files : [];
+  // Bỏ qua file rỗng do input file trống trong multipart (trình duyệt gửi part rỗng).
+  const emptyFiles = rawList.filter((file) => !file || !file.originalname || Number(file.size) === 0);
+  cleanupFiles(emptyFiles);
+  const list = rawList.filter((file) => file && file.originalname && Number(file.size) > 0);
 
   let imageCount = 0;
   let videoCount = 0;
@@ -220,7 +224,7 @@ router.post(
 
       const rating = Number(payload.rating);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-        throw new ErrorResponse('Vui lòng chọn số sao từ 1 đến 5', 400);
+        throw new ErrorResponse('Vui lòng chọn số sao từ 1 đến 5', 422);
       }
       const comment = String(payload.comment || '').trim();
       const { maxCommentLength } = getReviewMediaLimits();
