@@ -18,6 +18,7 @@
     if (!form) return;
 
     var tokenInput = document.getElementById('resetToken');
+    var hasGrant = form.getAttribute('data-has-grant') === '1';
     var passwordInput = form.elements.newPassword;
     var confirmInput = form.elements.confirmPassword;
     var formError = document.getElementById('resetError');
@@ -110,17 +111,18 @@
       }
 
       var token = (tokenInput && tokenInput.value) || '';
-      if (!token) {
+      if (!token && !hasGrant) {
         showFormError('Liên kết đặt lại mật khẩu không hợp lệ. Vui lòng yêu cầu liên kết mới.');
         return;
       }
 
       form.dataset.submitting = '1';
       var request = function () {
-        return window.ABMT.api.post('/api/auth/reset-password', {
-          token: token,
-          newPassword: passwordInput.value,
-        });
+        var payload = { newPassword: passwordInput.value };
+        if (token) {
+          payload.token = token;
+        }
+        return window.ABMT.api.post('/api/auth/reset-password', payload);
       };
       var task = window.ABMT.withButtonLock
         ? window.ABMT.withButtonLock(submitBtn, request)

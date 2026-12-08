@@ -4,8 +4,10 @@ const User = require('../model/User');
 const ErrorResponse = require('../utils/appError');
 const { BCRYPT_ROUNDS } = require('./authService');
 const mailService = require('./mailService');
+const { resolveResetMode, canIssueEmailToken, MODE_EMAIL, MODE_VERIFY } = require('./resetPasswordMode');
 
 const DEFAULT_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_VERIFY_TTL_MS = 10 * 60 * 1000;
 const TOKEN_BYTES = 32;
 
 const resetTtlMs = () => {
@@ -13,7 +15,42 @@ const resetTtlMs = () => {
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_TTL_MS;
 };
 
+const verifyResetTtlMs = () => {
+  const value = Number(process.env.PASSWORD_RESET_VERIFY_TTL_MS);
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_VERIFY_TTL_MS;
+};
+
 const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+
+/** Chuẩn hoá số điện thoại Việt Nam: bỏ khoảng trắng/gạch, +84/84 → 0. */
+const normalizePhone = (value) => {
+  let digits = String(value === null || value === undefined ? '' : value).replace(/[\s-]/g, '');
+  if (digits.startsWith('+')) {
+    digits = digits.slice(1);
+  }
+  if (digits.startsWith('84')) {
+    digits = '0' + digits.slice(2);
+  }
+  return digits;
+};
+
+/** Tạo token mới và ghi đè token cũ của user (một token hiệu lực tại một thời điểm). */
+const issueResetToken = async (user, ttlMs) => {
+  const resetToken = crypto.randomBytes(TOKEN_BYTES).toString('hex');
+  const expiresAt = new Date(Date.now() + ttlMs);
+
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        resetPasswordTokenHash: hashToken(resetToken),
+        resetPasswordExpires: expiresAt,
+      },
+    },
+  );
+
+  return { resetToken, expiresAt };
+};
 
 /**
  * Yêu cầu đặt lại mật khẩu.
@@ -21,6 +58,12 @@ const hashToken = (token) => crypto.createHash('sha256').update(String(token)).d
  * Trả token thô cho controller (chỉ để dev/test; production bỏ qua).
  */
 const requestPasswordReset = async ({ email }) => {
+  // Chế độ verify không phát token qua email; production thiếu SMTP thì
+  // fail-closed (không phát token) để tránh tự bật luồng yếu hơn.
+  if (resolveResetMode() !== MODE_EMAIL || !canIssueEmailToken()) {
+    return null;
+  }
+
   const normalizedEmail = String(email).trim().toLowerCase();
 
   const user = await User.findOne({
@@ -33,18 +76,7 @@ const requestPasswordReset = async ({ email }) => {
     return null;
   }
 
-  const resetToken = crypto.randomBytes(TOKEN_BYTES).toString('hex');
-  const expiresAt = new Date(Date.now() + resetTtlMs());
-
-  await User.updateOne(
-    { _id: user._id },
-    {
-      $set: {
-        resetPasswordTokenHash: hashToken(resetToken),
-        resetPasswordExpires: expiresAt,
-      },
-    },
-  );
+  const { resetToken, expiresAt } = await issueResetToken(user, resetTtlMs());
 
   const delivery = await mailService.sendPasswordResetEmail({
     to: user.email,
@@ -56,6 +88,42 @@ const requestPasswordReset = async ({ email }) => {
   // Không log token/hash/email.
   console.info('[forgot-password] reset token issued');
   return { resetToken, expiresAt, delivered: delivery.sent };
+};
+
+/**
+ * P9 verify mode: xác minh email + số điện thoại đã xác thực của cùng tài khoản.
+ * Luôn trả null cho mọi trường hợp không khớp để controller phản hồi trung tính.
+ */
+const requestPasswordResetVerify = async ({ email, phone }) => {
+  if (resolveResetMode() !== MODE_VERIFY) {
+    return null;
+  }
+
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPhone = normalizePhone(phone);
+
+  if (!normalizedEmail || !normalizedPhone) {
+    return null;
+  }
+
+  const user = await User.findOne({
+    email: normalizedEmail,
+    isDeleted: false,
+    status: 'active',
+  });
+
+  if (!user || user.phoneVerified !== true || !user.phone) {
+    return null;
+  }
+
+  if (normalizePhone(user.phone) !== normalizedPhone) {
+    return null;
+  }
+
+  const { resetToken, expiresAt } = await issueResetToken(user, verifyResetTtlMs());
+
+  console.info('[forgot-password] verify token issued');
+  return { resetToken, expiresAt };
 };
 
 /**
@@ -109,8 +177,11 @@ const resetPassword = async ({ token, newPassword }) => {
 
 module.exports = {
   requestPasswordReset,
+  requestPasswordResetVerify,
   findValidResetUser,
   resetPassword,
   hashToken,
   resetTtlMs,
+  verifyResetTtlMs,
+  normalizePhone,
 };

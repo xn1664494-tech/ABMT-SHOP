@@ -8,6 +8,7 @@ process.env.AUTH_RATE_LIMIT_MAX = '100';
 process.env.AUTH_RATE_LIMIT_WINDOW_MS = '60000';
 process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX = '2';
 process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS = '60000';
+process.env.PASSWORD_RESET_MODE = 'email';
 
 const { createFakeUserModel, installFakeUserModel } = require('./support/fakeUserModel');
 

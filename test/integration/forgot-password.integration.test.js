@@ -20,6 +20,7 @@ process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 process.env.APP_ORIGIN = 'http://localhost:3000';
 process.env.AUTH_RATE_LIMIT_MAX = '10000';
+process.env.PASSWORD_RESET_MODE = 'email';
 
 const request = require('supertest');
 const app = require('../../src/app');

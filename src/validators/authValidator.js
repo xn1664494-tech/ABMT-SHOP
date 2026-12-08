@@ -51,12 +51,29 @@ const forgotPasswordSchema = z
 
 const resetPasswordSchema = z
   .object({
+    // Email mode gửi token trong body; verify mode lấy token từ cookie grant.
     token: z
       .string({ error: 'Token dat lai mat khau khong duoc de trong' })
-      .regex(/^[a-f0-9]{64}$/, 'Token dat lai mat khau khong hop le'),
+      .regex(/^[a-f0-9]{64}$/, 'Token dat lai mat khau khong hop le')
+      .optional(),
     newPassword: passwordSchema,
   })
   .strict('Chi duoc gui token va mat khau moi');
+
+const verifyResetSchema = z
+  .object({
+    email: z
+      .string({ error: 'Email không được để trống' })
+      .trim()
+      .toLowerCase()
+      .pipe(z.email({ error: 'Email không hợp lệ' }))
+      .pipe(z.string().max(254, 'Email tối đa 254 ký tự')),
+    phone: z
+      .string({ error: 'Số điện thoại không được để trống' })
+      .trim()
+      .regex(/^(?:\+?84|0)(3|5|7|8|9)[0-9]{8}$/, 'Số điện thoại không hợp lệ'),
+  })
+  .strict('Chỉ được gửi email và số điện thoại');
 
 const updateProfileSchema = z
   .object({
@@ -125,6 +142,7 @@ module.exports = {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  verifyResetSchema,
   updateProfileSchema,
   changePasswordSchema,
   passwordSchema,

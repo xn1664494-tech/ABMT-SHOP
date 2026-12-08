@@ -55,6 +55,34 @@ const forgotPasswordLimiter = rateLimit({
 });
 
 /**
+ * P9 verify mode: chỉ đếm các lần xác minh thất bại (response >= 400).
+ * Mặc định 5 lần sai / 15 phút theo cặp IP + email.
+ */
+const verifyWindowMs =
+  Number(process.env.VERIFY_PASSWORD_RESET_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
+const verifyLimit = Number(process.env.VERIFY_PASSWORD_RESET_RATE_LIMIT_MAX) || 5;
+
+const verifyPasswordResetLimiter = rateLimit({
+  windowMs: verifyWindowMs,
+  limit: verifyLimit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const email =
+      req.body && typeof req.body.email === 'string'
+        ? req.body.email.trim().toLowerCase()
+        : '';
+    return `${ipKeyGenerator(req.ip)}|${email}`;
+  },
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: 'Bạn đã xác minh sai quá nhiều lần, vui lòng thử lại sau ít phút.',
+    }),
+});
+
+/**
  * Giới hạn upload ảnh bằng chứng hoàn trả. Tách ngưỡng riêng để một khách
  * upload nhiều ảnh không đụng giới hạn đăng nhập.
  */
@@ -73,4 +101,9 @@ const returnImageLimiter = rateLimit({
     }),
 });
 
-module.exports = { authLimiter, forgotPasswordLimiter, returnImageLimiter };
+module.exports = {
+  authLimiter,
+  forgotPasswordLimiter,
+  verifyPasswordResetLimiter,
+  returnImageLimiter,
+};

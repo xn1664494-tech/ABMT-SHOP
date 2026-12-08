@@ -10,6 +10,7 @@ process.env.NODE_ENV = 'test';
 process.env.APP_ORIGIN = 'http://localhost:3000';
 process.env.AUTH_RATE_LIMIT_MAX = '1000';
 process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX = '1000';
+process.env.PASSWORD_RESET_MODE = 'email';
 
 const { installFakeModel } = require('./support/fakeCartModels');
 

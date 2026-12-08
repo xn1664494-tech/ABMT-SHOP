@@ -13,10 +13,29 @@ const {
 } = require('../services/accountVault');
 const {
   requestPasswordReset,
+  requestPasswordResetVerify,
   resetPassword: resetPasswordWithToken,
 } = require('../services/resetPasswordService');
 const CartService = require('../services/CartService');
 const ErrorResponse = require('../utils/appError');
+
+const RESET_GRANT_COOKIE = 'resetGrant';
+
+const resetGrantCookieOptions = (expiresAt) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: Math.max(0, new Date(expiresAt).getTime() - Date.now()),
+});
+
+const setResetGrantCookie = (res, token, expiresAt) => {
+  res.cookie(RESET_GRANT_COOKIE, token, resetGrantCookieOptions(expiresAt));
+};
+
+const clearResetGrantCookie = (res) => {
+  res.clearCookie(RESET_GRANT_COOKIE, { path: '/' });
+};
 
 /**
  * POST /api/auth/register
@@ -280,16 +299,53 @@ const forgotPassword = asyncHandler(async (req, res) => {
 });
 
 /**
+ * POST /api/auth/forgot-password/verify
+ * P9 verify mode: xác minh email + số điện thoại đã xác thực.
+ * Mọi thất bại trả cùng một thông điệp trung tính; chỉ thành công mới cấp
+ * grant ngắn hạn trong cookie HttpOnly (gắn với phiên trình duyệt).
+ */
+const verifyPasswordReset = asyncHandler(async (req, res) => {
+  const result = await requestPasswordResetVerify({
+    email: req.body.email,
+    phone: req.body.phone,
+  });
+
+  if (!result) {
+    return res.status(400).json({
+      success: false,
+      error:
+        'Thông tin xác minh không chính xác hoặc tài khoản không đủ điều kiện đặt lại mật khẩu.',
+    });
+  }
+
+  setResetGrantCookie(res, result.resetToken, result.expiresAt);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Xác minh thành công. Vui lòng đặt mật khẩu mới.',
+  });
+});
+
+/**
  * POST /api/auth/reset-password
- * Body: { token, newPassword }. Token dùng một lần; tokenVersion tăng để
+ * Body: { token?, newPassword }. Token lấy từ body (email mode) hoặc cookie
+ * grant HttpOnly (verify mode). Token dùng một lần; tokenVersion tăng để
  * thu hồi access/refresh token cũ. Cookie auth cũng bị xóa.
  */
 const resetPassword = asyncHandler(async (req, res) => {
+  const token =
+    (req.cookies && req.cookies[RESET_GRANT_COOKIE]) || req.body.token;
+
+  if (!token) {
+    throw new ErrorResponse('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
+  }
+
   await resetPasswordWithToken({
-    token: req.body.token,
+    token,
     newPassword: req.body.newPassword,
   });
 
+  clearResetGrantCookie(res);
   clearAuthCookies(res);
   clearVault(res);
 
@@ -310,5 +366,6 @@ module.exports = {
   removeSavedAccount,
   logoutAll,
   forgotPassword,
+  verifyPasswordReset,
   resetPassword,
 };

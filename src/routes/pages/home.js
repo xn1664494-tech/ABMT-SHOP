@@ -2,6 +2,7 @@ const express = require('express');
 const HomeController = require('../../controllers/HomeController');
 const asyncHandler = require('../../utils/asyncHandler');
 const { findValidResetUser } = require('../../services/resetPasswordService');
+const { resolveResetMode } = require('../../services/resetPasswordMode');
 const { isSafeNext } = require('./_helpers');
 
 const router = express.Router();
@@ -43,6 +44,7 @@ router.get('/forgot-password', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.render('pages/forgot-password', {
     title: 'Quên mật khẩu',
+    locals: { mode: resolveResetMode() },
   });
 });
 
@@ -50,13 +52,19 @@ router.get('/forgot-password', (req, res) => {
 router.get('/reset-password', asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
 
-  const rawToken = typeof req.query.token === 'string' ? req.query.token : '';
+  const queryToken = typeof req.query.token === 'string' ? req.query.token : '';
+  const cookieToken =
+    req.cookies && typeof req.cookies.resetGrant === 'string'
+      ? req.cookies.resetGrant
+      : '';
+  const rawToken = queryToken || cookieToken;
   const user = rawToken ? await findValidResetUser({ token: rawToken }) : null;
 
   res.render('pages/reset-password', {
     title: 'Đặt lại mật khẩu',
     locals: {
-      token: user ? rawToken : '',
+      token: queryToken && user ? queryToken : '',
+      hasGrant: Boolean(cookieToken && !queryToken && user),
       invalid: !user,
       missing: !rawToken,
     },
