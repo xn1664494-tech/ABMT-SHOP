@@ -299,10 +299,10 @@ test('T7-1: chi tiet don delivered trong thoi han hien nut yeu cau hoan tra', as
   assert.match(res.text, /data-action="request-return"/);
   assert.match(res.text, /Yêu cầu hoàn trả/);
   assert.match(res.text, /id="returnOrderDialog"/);
-  assert.doesNotMatch(res.text, /Đã quá thời hạn hoàn trả/);
+  assert.doesNotMatch(res.text, /Đã hết hạn hoàn trả/);
 });
 
-test('T7-1: don delivered qua 7 ngay an nut va hien cau da qua han', async () => {
+test('T7-1: don delivered qua 7 ngay an nut va hien da het han hoan tra', async () => {
   await seedUser();
   const agent = await login('customer@example.com');
   const order = seedOrder({
@@ -315,7 +315,7 @@ test('T7-1: don delivered qua 7 ngay an nut va hien cau da qua han', async () =>
 
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /data-action="request-return"/);
-  assert.match(res.text, /Đã quá thời hạn hoàn trả/);
+  assert.match(res.text, /Đã hết hạn hoàn trả/);
 });
 
 test('T7-1: don co yeu cau hoan tra hien khoi thong tin ly do va trang thai', async () => {

@@ -2754,3 +2754,14 @@ html { scroll-behavior: smooth; }
   .rv-product-card { padding: 14px; }
   .rv-product-thumb { width: 88px; height: 88px; flex-basis: 88px; }
 }
+
+/* P10-fix4 return note layout */
+.acc-detail-actions { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+.acc-action-with-note { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.acc-action-with-note .btn { min-height: 40px; }
+.acc-return-days, .acc-return-expired { font-size: 12px; line-height: 1.4; color: #6b7280; }
+.acc-return-expired { color: #b45309; }
+@media (max-width: 640px) {
+  .acc-action-with-note { width: 100%; }
+  .acc-action-with-note .btn { width: 100%; }
+}

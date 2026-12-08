@@ -325,12 +325,17 @@
           <button type="button" class="btn btn-danger" data-action="cancel-order" data-order-code="<%= order.code %>">Hủy đơn hàng</button>
         <% } %>
         <% if (order.canReturn) { %>
-          <a class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
-          <% if (order.returnWindowDaysLeft != null) { %>
-            <span class="acc-return-days" data-return-days>Còn <%= order.returnWindowDaysLeft %> ngày để yêu cầu hoàn trả</span>
-          <% } %>
+          <div class="acc-action-with-note">
+            <a class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
+            <% if (order.returnWindowDaysLeft != null) { %>
+              <span class="acc-return-days" data-return-days>Còn <%= order.returnWindowDaysLeft %> ngày để yêu cầu hoàn trả</span>
+            <% } %>
+          </div>
         <% } else if (order.returnExpired && !order.returnPending) { %>
-          <span class="acc-return-expired" data-return-expired-note>Đã quá thời hạn hoàn trả</span>
+          <div class="acc-action-with-note">
+            <button type="button" class="btn btn-ghost" disabled aria-disabled="true">Yêu cầu hoàn trả</button>
+            <span class="acc-return-expired" data-return-expired-note>Đã hết hạn hoàn trả</span>
+          </div>
         <% } %>
 
         <% if (isReturn && returnStage === 'approved') { %>
