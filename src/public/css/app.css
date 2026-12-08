@@ -332,6 +332,15 @@ body.no-scroll { overflow: hidden; }
   visibility: visible;
   pointer-events: auto;
 }
+/* Lớp gradient mờ nhẹ (không phải hộp) để chữ HTML đọc rõ mà không che chữ trong ảnh. */
+.banner-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(253, 252, 249, .86) 0%, rgba(253, 252, 249, .42) 30%, rgba(253, 252, 249, 0) 62%);
+}
 .banner-image {
   position: absolute;
   inset: 0;
@@ -347,19 +356,13 @@ body.no-scroll { overflow: hidden; }
 .banner-content {
   position: absolute;
   z-index: 1;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
-  padding: 18px 16px;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   justify-content: flex-end;
-  border-radius: var(--r-md);
-  background: rgba(253, 252, 249, .88);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 28px rgba(20, 24, 29, .10);
 }
 .banner-eyebrow {
   align-self: flex-start; font-size: 11px; background: rgba(143, 185, 168, .22); color: var(--accent-deep);
@@ -391,14 +394,16 @@ body.no-scroll { overflow: hidden; }
     min-height: clamp(420px, 38vw, 520px);
   }
   .banner-slide { min-height: clamp(420px, 38vw, 520px); }
+  .banner-slide::after {
+    background: linear-gradient(90deg, rgba(253, 252, 249, 0) 40%, rgba(253, 252, 249, .52) 68%, rgba(253, 252, 249, .84) 100%);
+  }
   .banner-content {
-    left: clamp(24px, 4vw, 48px);
-    right: auto;
+    left: auto;
+    right: clamp(24px, 4vw, 48px);
     top: 50%;
     bottom: auto;
     transform: translateY(-50%);
-    width: min(420px, 48%);
-    padding: 26px 28px;
+    width: min(420px, 44%);
   }
   .banner-title { font-size: clamp(28px, 3vw, 40px); }
   .banner-desc { font-size: 15px; }
