@@ -38,27 +38,16 @@ const loginSchema = z.object({
   next: z.string({ error: 'next phai la chuoi' }).optional(),
 });
 
-const forgotPasswordSchema = z
-  .object({
-    email: z
-      .string({ error: 'Email khong duoc de trong' })
-      .trim()
-      .toLowerCase()
-      .pipe(z.email({ error: 'Email khong hop le' }))
-      .pipe(z.string().max(254, 'Email toi da 254 ky tu')),
-  })
-  .strict('Chi duoc gui email');
-
 const resetPasswordSchema = z
   .object({
-    // Email mode gửi token trong body; verify mode lấy token từ cookie grant.
+    // Tương thích cũ: token có thể gửi trong body; luồng hiện tại dùng cookie grant.
     token: z
-      .string({ error: 'Token dat lai mat khau khong duoc de trong' })
-      .regex(/^[a-f0-9]{64}$/, 'Token dat lai mat khau khong hop le')
+      .string({ error: 'Token đặt lại mật khẩu không được để trống' })
+      .regex(/^[a-f0-9]{64}$/, 'Token đặt lại mật khẩu không hợp lệ')
       .optional(),
     newPassword: passwordSchema,
   })
-  .strict('Chi duoc gui token va mat khau moi');
+  .strict('Chỉ được gửi token và mật khẩu mới');
 
 const verifyResetSchema = z
   .object({
@@ -140,7 +129,6 @@ module.exports = {
   accountIdSchema,
   registerSchema,
   loginSchema,
-  forgotPasswordSchema,
   resetPasswordSchema,
   verifyResetSchema,
   updateProfileSchema,

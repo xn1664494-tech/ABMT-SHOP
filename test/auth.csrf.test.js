@@ -149,8 +149,8 @@ test('T4-1-2: login khong yeu cau CSRF token (khong dung cookie auth cu)', async
 test('T4-1-2: forgot-password thieu CSRF token tra 403 (production path)', async () => {
   const res = await withCsrfEnforced(() =>
     request(app)
-      .post('/api/auth/forgot-password')
-      .send({ email: 'nobody@example.com' }),
+      .post('/api/auth/forgot-password/verify')
+      .send({ email: 'nobody@example.com', phone: '0912345678' }),
   );
 
   assert.equal(res.status, 403);
@@ -163,13 +163,14 @@ test('T4-1-2: forgot-password co CSRF token hop le duoc xu ly', async () => {
 
   const res = await withCsrfEnforced(() =>
     agent
-      .post('/api/auth/forgot-password')
+      .post('/api/auth/forgot-password/verify')
       .set('X-CSRF-Token', token)
-      .send({ email: 'nobody@example.com' }),
+      .send({ email: 'nobody@example.com', phone: '0912345678' }),
   );
 
-  assert.equal(res.status, 202);
-  assert.equal(res.body.success, true);
+  assert.equal(res.status, 400);
+  assert.equal(res.body.success, false);
+  assert.match(res.body.error, /không khớp/i);
 });
 
 test('T4-1-2: reset-password thieu CSRF token tra 403 (production path)', async () => {

@@ -17,13 +17,10 @@
     var form = document.getElementById('forgotForm');
     if (!form) return;
 
-    var mode = form.getAttribute('data-mode') || 'email';
-    var isVerify = mode === 'verify';
     var emailInput = form.elements.email;
     var phoneInput = form.elements.phone;
     var emailError = document.getElementById('forgotEmailError');
     var phoneError = document.getElementById('forgotPhoneError');
-    var notice = document.getElementById('forgotNotice');
     var formError = document.getElementById('forgotError');
     var submitBtn = form.querySelector('button[type="submit"]');
 
@@ -43,13 +40,6 @@
       }
       input.classList.remove('is-invalid');
       input.setAttribute('aria-invalid', 'false');
-    }
-
-    function showNotice(message) {
-      if (notice) {
-        notice.textContent = message;
-        notice.removeAttribute('hidden');
-      }
     }
 
     function showFormError(message) {
@@ -77,29 +67,27 @@
     emailInput.addEventListener('input', function () {
       hideFieldError(emailInput, emailError);
     });
-    if (phoneInput) {
-      phoneInput.addEventListener('input', function () {
-        hideFieldError(phoneInput, phoneError);
-      });
-    }
+    phoneInput.addEventListener('input', function () {
+      hideFieldError(phoneInput, phoneError);
+    });
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       if (form.dataset.submitting === '1') return;
 
       hideFieldError(emailInput, emailError);
-      if (phoneInput) hideFieldError(phoneInput, phoneError);
+      hideFieldError(phoneInput, phoneError);
       hideFormError();
 
       var email = (emailInput.value || '').trim();
-      var phone = phoneInput ? (phoneInput.value || '').trim() : '';
+      var phone = (phoneInput.value || '').trim();
       var valid = true;
 
       if (!isValidEmail(email)) {
         showFieldError(emailInput, emailError, 'Email không hợp lệ');
         valid = false;
       }
-      if (isVerify && !isValidPhone(phone)) {
+      if (!isValidPhone(phone)) {
         showFieldError(phoneInput, phoneError, 'Số điện thoại không hợp lệ');
         valid = false;
       }
@@ -110,10 +98,11 @@
       }
 
       form.dataset.submitting = '1';
-      var endpoint = isVerify ? '/api/auth/forgot-password/verify' : '/api/auth/forgot-password';
-      var payload = isVerify ? { email: email, phone: phone } : { email: email };
       var request = function () {
-        return window.ABMT.api.post(endpoint, payload);
+        return window.ABMT.api.post('/api/auth/forgot-password/verify', {
+          email: email,
+          phone: phone,
+        });
       };
       var task = window.ABMT.withButtonLock
         ? window.ABMT.withButtonLock(submitBtn, request)
@@ -125,36 +114,22 @@
       }
 
       Promise.resolve(task)
-        .then(function (response) {
-          if (isVerify) {
-            if (window.ABMT && window.ABMT.toast) {
-              window.ABMT.toast.success('Xác minh thành công. Vui lòng đặt mật khẩu mới.');
-            }
-            window.location.replace('/reset-password');
-            return;
-          }
-
-          var message =
-            (response && response.message) ||
-            'Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.';
-          showNotice(message);
+        .then(function () {
           if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success(message);
+            window.ABMT.toast.success('Xác minh thành công. Vui lòng đặt mật khẩu mới.');
           }
+          window.location.replace('/reset-password');
         })
         .catch(function (error) {
           if (error && error.status === 429) {
             showFormError(
-              error.message || 'Bạn đã yêu cầu quá nhiều lần, vui lòng thử lại sau ít phút.',
+              error.message || 'Bạn đã xác minh sai quá nhiều lần, vui lòng thử lại sau ít phút.',
             );
-          } else if (isVerify && error && error.status === 400) {
+          } else if (error && error.status === 400) {
             showFormError(
               error.message ||
-                'Thông tin xác minh không chính xác hoặc tài khoản không đủ điều kiện đặt lại mật khẩu.',
+                'Email hoặc số điện thoại không khớp với tài khoản đã xác thực.',
             );
-          } else if (!isVerify && error && error.status === 400) {
-            showFieldError(emailInput, emailError, 'Email không hợp lệ');
-            emailInput.focus();
           } else {
             window.ABMT.toast.fromError(error);
           }

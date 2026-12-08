@@ -3,7 +3,6 @@ const validate = require('../middleware/validate');
 const {
   registerSchema,
   loginSchema,
-  forgotPasswordSchema,
   resetPasswordSchema,
   verifyResetSchema,
   accountIdSchema,
@@ -18,7 +17,6 @@ const {
   addAccount,
   removeSavedAccount,
   logoutAll,
-  forgotPassword,
   verifyPasswordReset,
   resetPassword,
 } = require('../controllers/authController');
@@ -27,7 +25,6 @@ const { authenticate } = require('../middleware/authenticate');
 const {
   authLimiter,
   forgotPasswordLimiter,
-  verifyPasswordResetLimiter,
 } = require('../middleware/rateLimiters');
 const { csrfProtection, issueCsrfToken } = require('../middleware/csrf');
 
@@ -37,8 +34,7 @@ router.get('/csrf', issueCsrfToken);
 
 router.post('/register', authLimiter, csrfProtection, validate(registerSchema), register);
 router.post('/login', authLimiter, csrfProtection, validate(loginSchema), login);
-router.post('/forgot-password', forgotPasswordLimiter, csrfProtection, validate(forgotPasswordSchema), forgotPassword);
-router.post('/forgot-password/verify', verifyPasswordResetLimiter, csrfProtection, validate(verifyResetSchema), verifyPasswordReset);
+router.post('/forgot-password/verify', forgotPasswordLimiter, csrfProtection, validate(verifyResetSchema), verifyPasswordReset);
 router.post('/reset-password', authLimiter, csrfProtection, validate(resetPasswordSchema), resetPassword);
 router.post('/refresh', authLimiter, csrfProtection, refresh);
 router.post('/logout', authLimiter, csrfProtection, logout);

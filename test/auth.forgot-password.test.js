@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 
 process.env.JWT_SECRET = 'test-jwt-secret-at-least-32-characters-long';
@@ -9,8 +11,8 @@ process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 process.env.NODE_ENV = 'test';
 process.env.APP_ORIGIN = 'http://localhost:3000';
 process.env.AUTH_RATE_LIMIT_MAX = '1000';
-process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX = '1000';
-process.env.PASSWORD_RESET_MODE = 'email';
+process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX = '5';
+process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS = '60000';
 
 const { installFakeModel } = require('./support/fakeCartModels');
 
@@ -51,11 +53,12 @@ installFakeUserModel(fakeUserModel);
 
 const request = require('supertest');
 const app = require('../src/app');
-const mailService = require('../src/services/mailService');
-const requestResetService = require('../src/services/resetPasswordService');
 
 const OLD_PASSWORD = 'Secret123';
 const NEW_PASSWORD = 'NewSecret456';
+const PHONE = '0912345678';
+const NEUTRAL_MESSAGE =
+  'Email hoặc số điện thoại không khớp với tài khoản đã xác thực.';
 
 const seedUser = async (overrides = {}) => {
   const password = await bcrypt.hash(OLD_PASSWORD, 10);
@@ -66,214 +69,218 @@ const seedUser = async (overrides = {}) => {
     role: 'customer',
     status: 'active',
     isDeleted: false,
-    phoneVerified: false,
+    phone: PHONE,
+    phoneVerified: true,
     tokenVersion: 0,
     ...overrides,
   });
 };
 
-const forgot = (email) => request(app).post('/api/auth/forgot-password').send({ email });
-const reset = (token, newPassword) =>
-  request(app).post('/api/auth/reset-password').send({ token, newPassword });
+const verify = (email, phone) =>
+  request(app).post('/api/auth/forgot-password/verify').send({ email, phone });
 
-const tokenFromLastMail = () => {
-  const messages = mailService.getOutbox();
-  assert.ok(messages.length > 0, 'phải có email đặt lại mật khẩu');
-  const match = String(messages[messages.length - 1].resetUrl).match(/[?&]token=([a-f0-9]{64})/);
-  assert.ok(match, 'email phải chứa link đặt lại mật khẩu');
-  return match[1];
+const resetWithCookie = (cookie, newPassword) =>
+  request(app)
+    .post('/api/auth/reset-password')
+    .set('Cookie', cookie)
+    .send({ newPassword });
+
+const grantCookieFrom = (res) => {
+  const cookies = res.headers['set-cookie'] || [];
+  const raw = cookies.find((cookie) => cookie.startsWith('resetGrant='));
+  if (!raw) return '';
+  return raw.split(';')[0];
+};
+
+const grantTokenFrom = (res) => {
+  const cookie = grantCookieFrom(res);
+  return cookie ? decodeURIComponent(cookie.slice('resetGrant='.length)) : '';
 };
 
 test.beforeEach(() => {
   fakeUserModel.users.length = 0;
-  mailService.clearOutbox();
 });
 
-test('P9-1: email không tồn tại và tồn tại trả response giống nhau, không gửi mail', async () => {
-  mailService.clearOutbox();
-  const missing = await forgot('missing@example.com');
-  assert.equal(missing.status, 202);
-  assert.equal(missing.body.success, true);
-  assert.match(missing.body.message, /Nếu email tồn tại/);
-  assert.equal(missing.body.data, undefined);
-  assert.equal(mailService.getOutbox().length, 0);
-
-  await seedUser({ email: 'exists@example.com' });
-  mailService.clearOutbox();
-  const exists = await forgot('exists@example.com');
-  assert.equal(exists.status, 202);
-  assert.deepEqual(exists.body, missing.body);
-  assert.equal(mailService.getOutbox().length, 1);
-});
-
-test('P9-2: chỉ tài khoản active nhận email đặt lại mật khẩu', async () => {
-  await seedUser({ email: 'blocked@example.com', status: 'blocked' });
-  await seedUser({ email: 'deleted@example.com', isDeleted: true });
-
-  const blocked = await forgot('blocked@example.com');
-  const deleted = await forgot('deleted@example.com');
-
-  assert.equal(blocked.status, 202);
-  assert.equal(deleted.status, 202);
-  assert.equal(mailService.getOutbox().length, 0);
-});
-
-test('P9-3: token hợp lệ đổi mật khẩu, dùng lại bị từ chối', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-
-  const ok = await reset(token, NEW_PASSWORD);
-  assert.equal(ok.status, 200);
-  assert.equal(ok.body.success, true);
-  assert.equal(await bcrypt.compare(NEW_PASSWORD, user.password), true);
-
-  const replay = await reset(token, NEW_PASSWORD);
-  assert.equal(replay.status, 400);
-  assert.match(replay.body.error, /không hợp lệ hoặc đã hết hạn/i);
-});
-
-test('P9-4: token hết hạn bị từ chối', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-  user.resetPasswordExpires = new Date(Date.now() - 1000);
-
-  const res = await reset(token, NEW_PASSWORD);
-  assert.equal(res.status, 400);
-});
-
-test('P9-5: yêu cầu mới vô hiệu hoá token cũ', async () => {
-  const user = await seedUser();
-
-  await forgot(user.email);
-  const oldToken = tokenFromLastMail();
-  await forgot(user.email);
-  const newToken = tokenFromLastMail();
-  assert.notEqual(oldToken, newToken);
-
-  const oldAttempt = await reset(oldToken, NEW_PASSWORD);
-  assert.equal(oldAttempt.status, 400);
-
-  const newAttempt = await reset(newToken, NEW_PASSWORD);
-  assert.equal(newAttempt.status, 200);
-});
-
-test('P9-6: mật khẩu yếu bị từ chối theo rule đăng ký', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-
-  const res = await reset(token, '123');
-  assert.equal(res.status, 400);
-  assert.equal(await bcrypt.compare(OLD_PASSWORD, user.password), true);
-});
-
-test('P9-7: DB chỉ lưu hash SHA-256, không lưu token thô', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-
-  const expectedHash = crypto.createHash('sha256').update(token).digest('hex');
-  assert.notEqual(user.resetPasswordTokenHash, token);
-  assert.equal(user.resetPasswordTokenHash, expectedHash);
-  assert.equal(String(user.resetPasswordTokenHash).length, 64);
-});
-
-test('P9-8: reset tăng tokenVersion để thu hồi phiên cũ', async () => {
-  const user = await seedUser({ tokenVersion: 0 });
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-
-  await reset(token, NEW_PASSWORD).expect(200);
-  assert.equal(user.tokenVersion, 1);
-});
-
-test('P9-9: email đặt lại mật khẩu dùng tiếng Việt có dấu và đúng link', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const [message] = mailService.getOutbox();
-
-  assert.equal(message.to, user.email);
-  assert.match(message.subject, /Đặt lại mật khẩu/);
-  assert.match(message.text, /Xin chào/);
-  assert.match(message.text, /hết hạn sau 15 phút/);
-  assert.match(message.text, /http:\/\/localhost:3000\/reset-password\?token=[a-f0-9]{64}/);
-  assert.match(message.html, /Đặt lại mật khẩu/);
-  assert.match(message.html, /reset-password\?token=/);
-});
-
-test('P9-10: GET /forgot-password render form có dấu * và link quay lại', async () => {
+test('P9-1: trang quên mật khẩu chỉ có email + SĐT, bắt buộc và không lưu nháp', async () => {
   const res = await request(app).get('/forgot-password');
   assert.equal(res.status, 200);
   assert.match(res.text, /id="forgotForm"/);
   assert.match(res.text, /name="email"/);
+  assert.match(res.text, /name="phone"/);
   assert.match(res.text, /form-required-star/);
-  assert.match(res.text, /data-draft-key="forgot-password"/);
-  assert.match(res.text, /Quay lại đăng nhập/);
-});
-
-test('P9-11: GET /reset-password với token sai hiện trang thân thiện', async () => {
-  const res = await request(app)
-    .get('/reset-password')
-    .query({ token: 'a'.repeat(64) });
-
-  assert.equal(res.status, 200);
-  assert.doesNotMatch(res.text, /id="resetForm"/);
-  assert.match(res.text, /không hợp lệ|hết hạn/i);
-  assert.match(res.text, /Yêu cầu liên kết mới/);
-});
-
-test('P9-12: GET /reset-password với token hợp lệ render form đặt lại', async () => {
-  const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
-
-  const res = await request(app).get('/reset-password').query({ token });
-  assert.equal(res.status, 200);
-  assert.match(res.text, /id="resetForm"/);
-  assert.match(res.text, /id="resetToken"/);
-  assert.match(res.text, new RegExp(`value="${token}"`));
-  assert.match(res.text, /Mật khẩu mới/);
+  assert.match(res.text, /Dùng số điện thoại đã xác thực ở trang cá nhân/);
   assert.match(res.text, /data-draft="off"/);
-  assert.match(res.text, /data-no-draft/);
   assert.doesNotMatch(res.text, /data-draft-key/);
+  assert.doesNotMatch(res.text, /đã gửi hướng dẫn/i);
+  assert.doesNotMatch(res.text, /data-mode=/);
 });
 
-test('P9-13: được đặt lại mật khẩu là chưa đăng nhập, token cũ không tự đăng nhập', async () => {
+test('P9-2: xác minh đúng cấp grant, reset thành công và không tự đăng nhập', async () => {
   const user = await seedUser();
-  await forgot(user.email);
-  const token = tokenFromLastMail();
 
-  const res = await reset(token, NEW_PASSWORD);
-  assert.equal(res.status, 200);
-  const cookies = res.headers['set-cookie'] || [];
-  const hasSessionCookie = cookies.some((cookie) => /^accessToken=[^;]+/.test(cookie));
-  assert.equal(hasSessionCookie, false, 'reset thành công không được tự đăng nhập');
-  assert.ok(user.tokenVersion >= 1);
+  const verified = await verify(user.email, PHONE);
+  assert.equal(verified.status, 200);
+  assert.equal(verified.body.success, true);
+  assert.match(verified.body.message, /Xác minh thành công/);
+
+  const cookie = grantCookieFrom(verified);
+  assert.ok(cookie, 'phải set cookie resetGrant');
+  const rawGrant = (verified.headers['set-cookie'] || []).find((item) =>
+    item.startsWith('resetGrant='),
+  );
+  assert.match(rawGrant, /HttpOnly/i);
+
+  const page = await request(app).get('/reset-password').set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /data-has-grant="1"/);
+  assert.match(page.text, /data-draft="off"/);
+  assert.doesNotMatch(page.text, /data-draft-key/);
+
+  const changed = await resetWithCookie(cookie, NEW_PASSWORD);
+  assert.equal(changed.status, 200);
+  assert.equal(await bcrypt.compare(NEW_PASSWORD, user.password), true);
+  assert.equal(user.resetPasswordTokenHash, undefined);
+  assert.equal(user.resetPasswordExpires, undefined);
+  assert.equal(user.tokenVersion, 1);
+
+  const cookies = changed.headers['set-cookie'] || [];
+  const hasSessionCookie = cookies.some((item) => /^accessToken=[^;]+/.test(item));
+  assert.equal(hasSessionCookie, false, 'reset không tự đăng nhập');
 });
 
-test('P9-14: trang đăng nhập có thông báo đặt lại mật khẩu thành công', async () => {
-  const res = await request(app).get('/login?reset=1');
-  assert.equal(res.status, 200);
-  assert.match(res.text, /id="loginReset"/);
-  assert.match(res.text, /Đặt lại mật khẩu thành công/);
-  assert.match(res.text, /\/js\/login\.js/);
+test('P9-3: grant dùng một lần, dùng lại bị từ chối', async () => {
+  const user = await seedUser();
+  const verified = await verify(user.email, PHONE);
+  const cookie = grantCookieFrom(verified);
+
+  const first = await resetWithCookie(cookie, NEW_PASSWORD);
+  assert.equal(first.status, 200);
+
+  const replay = await resetWithCookie(cookie, NEW_PASSWORD);
+  assert.equal(replay.status, 400);
 });
 
-test('P9-15: production thiếu SMTP fail-closed, không phát token và không gửi mail', async () => {
-  const user = await seedUser({ email: 'prod@example.com' });
-  const previousNodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';
-  mailService.clearOutbox();
+test('P9-4: sai email hoặc sai SĐT đều trả cùng một thông báo trung tính', async () => {
+  const user = await seedUser({ email: 'neutral@example.com' });
 
-  try {
-    const result = await requestResetService.requestPasswordReset({ email: user.email });
-    assert.equal(result, null);
-    assert.equal(mailService.getOutbox().length, 0);
-    assert.equal(user.resetPasswordTokenHash, undefined);
-  } finally {
-    process.env.NODE_ENV = previousNodeEnv;
+  const wrongPhone = await verify(user.email, '0900000000');
+  const wrongEmail = await verify('other@example.com', PHONE);
+  const missing = await verify('missing@example.com', PHONE);
+
+  for (const res of [wrongPhone, wrongEmail, missing]) {
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.error, NEUTRAL_MESSAGE);
+    assert.equal(grantCookieFrom(res), '');
   }
 });
 
+test('P9-5: SĐT chưa xác thực hoặc tài khoản bị khoá không dùng được', async () => {
+  const unverified = await seedUser({
+    email: 'unverified@example.com',
+    phoneVerified: false,
+  });
+  const blocked = await seedUser({
+    email: 'blocked@example.com',
+    status: 'blocked',
+  });
+  const deleted = await seedUser({
+    email: 'deleted@example.com',
+    isDeleted: true,
+  });
+
+  for (const user of [unverified, blocked, deleted]) {
+    const res = await verify(user.email, PHONE);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, NEUTRAL_MESSAGE);
+    assert.equal(grantCookieFrom(res), '');
+  }
+});
+
+test('P9-6: chuẩn hoá +84/84 về 0 vẫn khớp số đã lưu', async () => {
+  const user = await seedUser({ email: 'phone-format@example.com' });
+
+  for (const input of ['+84912345678', '84912345678', '0912 345 678'.replace(/\s/g, '')]) {
+    const res = await verify(user.email, input);
+    assert.equal(res.status, 200, `phải khớp với ${input}`);
+    // Grant mới ghi đè grant cũ; dùng ngay để tránh tồn đọng.
+    const changed = await resetWithCookie(grantCookieFrom(res), NEW_PASSWORD);
+    assert.equal(changed.status, 200);
+    user.resetPasswordTokenHash = undefined;
+  }
+});
+
+test('P9-7: mật khẩu yếu bị từ chối theo quy tắc đăng ký', async () => {
+  const user = await seedUser({ email: 'weak@example.com' });
+  const verified = await verify(user.email, PHONE);
+  const res = await resetWithCookie(grantCookieFrom(verified), '123');
+
+  assert.equal(res.status, 400);
+  assert.equal(await bcrypt.compare(OLD_PASSWORD, user.password), true);
+});
+
+test('P9-8: DB chỉ lưu hash SHA-256 của token, không lưu token thô', async () => {
+  const user = await seedUser({ email: 'hash@example.com' });
+  const verified = await verify(user.email, PHONE);
+  const token = grantTokenFrom(verified);
+
+  assert.match(token, /^[a-f0-9]{64}$/);
+  const expectedHash = crypto.createHash('sha256').update(token).digest('hex');
+  assert.notEqual(user.resetPasswordTokenHash, token);
+  assert.equal(user.resetPasswordTokenHash, expectedHash);
+});
+
+test('P9-9: 5 lần xác minh sai bị giới hạn 429 theo IP + email', async () => {
+  const user = await seedUser({ email: 'ratelimit@example.com' });
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const res = await verify(user.email, '0900000000');
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, NEUTRAL_MESSAGE);
+  }
+
+  const blocked = await verify(user.email, '0900000000');
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.body.error, /quá nhiều lần/i);
+
+  // Kể cả nhập đúng cũng bị chặn cho tới khi hết cửa sổ.
+  const correct = await verify(user.email, PHONE);
+  assert.equal(correct.status, 429);
+});
+
+test('P9-10: đã bỏ hẳn email: không còn mailService, nodemailer hay endpoint email', async () => {
+  assert.equal(
+    fs.existsSync(path.join(__dirname, '../src/services/mailService.js')),
+    false,
+  );
+  assert.equal(
+    fs.existsSync(path.join(__dirname, '../src/services/resetPasswordMode.js')),
+    false,
+  );
+
+  const pkg = require('../package.json');
+  assert.equal(pkg.dependencies.nodemailer, undefined);
+
+  const legacy = await request(app)
+    .post('/api/auth/forgot-password')
+    .send({ email: 'nobody@example.com' });
+  assert.equal(legacy.status, 404);
+});
+
+test('P9-11: PASSWORD_RESET_MODE cũ còn sót lại không còn chặn luồng xác minh', async () => {
+  const previous = process.env.PASSWORD_RESET_MODE;
+  process.env.PASSWORD_RESET_MODE = 'email';
+  const user = await seedUser({ email: 'legacy-mode@example.com' });
+
+  try {
+    const res = await verify(user.email, PHONE);
+    assert.equal(res.status, 200, 'đúng email + SĐT phải xác minh được');
+    assert.ok(grantCookieFrom(res));
+  } finally {
+    if (previous === undefined) {
+      delete process.env.PASSWORD_RESET_MODE;
+    } else {
+      process.env.PASSWORD_RESET_MODE = previous;
+    }
+  }
+});

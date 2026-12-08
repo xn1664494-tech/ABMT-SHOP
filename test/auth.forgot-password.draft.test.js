@@ -94,7 +94,22 @@ test('P9-D2: form reset có data-draft="off" thì không được attach', () =>
   assert.equal(FormDraft.attachForm(form), null);
 });
 
-test('P9-D3: chỉ email được lưu nháp, không lưu mật khẩu/token', () => {
+test('P9-D3: form quên mật khẩu tắt draft nên không lưu email/SĐT/mật khẩu', () => {
+  const form = makeForm(
+    [
+      field('email', 'email', 'user@example.com'),
+      field('phone', 'tel', '0912345678'),
+      field('newPassword', 'password', 'Secret123'),
+      field('confirmPassword', 'password', 'Secret123'),
+    ],
+    { draft: 'off' },
+  );
+
+  assert.equal(FormDraft.attachForm(form), null);
+  assert.equal(storage.length, 0);
+});
+
+test('P9-D4: dù form còn field thường, mật khẩu và token vẫn không vào nháp', () => {
   const form = makeForm(
     [
       field('email', 'email', 'user@example.com'),
@@ -102,19 +117,18 @@ test('P9-D3: chỉ email được lưu nháp, không lưu mật khẩu/token', (
       field('confirmPassword', 'password', 'Secret123'),
       field('token', 'hidden', 'b'.repeat(64), { dataset: { noDraft: '' } }),
     ],
-    { draftKey: 'forgot-password-p9', draftSilent: '1' },
+    { draftKey: 'generic-p9', draftSilent: '1' },
   );
 
   const api = FormDraft.attachForm(form);
-  assert.ok(api, 'form phải được attach vì còn field email');
+  assert.ok(api);
   api.persist();
 
   const raw = storage.getItem(api.key);
-  assert.ok(raw, 'phải có bản nháp email');
+  assert.ok(raw);
   const saved = JSON.parse(raw);
 
   assert.deepEqual(Object.keys(saved.data), ['email']);
-  assert.equal(saved.data.email.value, 'user@example.com');
   assert.equal(raw.includes('Secret123'), false);
   assert.equal(raw.includes('b'.repeat(64)), false);
 });

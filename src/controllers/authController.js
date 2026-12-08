@@ -13,7 +13,6 @@ const {
 } = require('../services/accountVault');
 const {
   requestPasswordReset,
-  requestPasswordResetVerify,
   resetPassword: resetPasswordWithToken,
 } = require('../services/resetPasswordService');
 const CartService = require('../services/CartService');
@@ -285,27 +284,13 @@ const logoutAll = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/auth/forgot-password
- * Luôn trả 202 + message chung cho mọi email hợp lệ (chống enumeration).
- * Token chỉ nằm trong email, không bao giờ trả về trong response.
- */
-const forgotPassword = asyncHandler(async (req, res) => {
-  await requestPasswordReset({ email: req.body.email });
-
-  return res.status(202).json({
-    success: true,
-    message: 'Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu.',
-  });
-});
-
-/**
  * POST /api/auth/forgot-password/verify
- * P9 verify mode: xác minh email + số điện thoại đã xác thực.
+ * P9: xác minh email + số điện thoại đã xác thực.
  * Mọi thất bại trả cùng một thông điệp trung tính; chỉ thành công mới cấp
  * grant ngắn hạn trong cookie HttpOnly (gắn với phiên trình duyệt).
  */
 const verifyPasswordReset = asyncHandler(async (req, res) => {
-  const result = await requestPasswordResetVerify({
+  const result = await requestPasswordReset({
     email: req.body.email,
     phone: req.body.phone,
   });
@@ -313,8 +298,7 @@ const verifyPasswordReset = asyncHandler(async (req, res) => {
   if (!result) {
     return res.status(400).json({
       success: false,
-      error:
-        'Thông tin xác minh không chính xác hoặc tài khoản không đủ điều kiện đặt lại mật khẩu.',
+      error: 'Email hoặc số điện thoại không khớp với tài khoản đã xác thực.',
     });
   }
 
@@ -328,9 +312,9 @@ const verifyPasswordReset = asyncHandler(async (req, res) => {
 
 /**
  * POST /api/auth/reset-password
- * Body: { token?, newPassword }. Token lấy từ body (email mode) hoặc cookie
- * grant HttpOnly (verify mode). Token dùng một lần; tokenVersion tăng để
- * thu hồi access/refresh token cũ. Cookie auth cũng bị xóa.
+ * Body: { token?, newPassword }. Token lấy từ body (tương thích cũ) hoặc cookie
+ * grant HttpOnly. Token dùng một lần; tokenVersion tăng để thu hồi access/refresh
+ * token cũ. Cookie auth cũng bị xóa.
  */
 const resetPassword = asyncHandler(async (req, res) => {
   const token =
@@ -365,7 +349,6 @@ module.exports = {
   addAccount,
   removeSavedAccount,
   logoutAll,
-  forgotPassword,
   verifyPasswordReset,
   resetPassword,
 };

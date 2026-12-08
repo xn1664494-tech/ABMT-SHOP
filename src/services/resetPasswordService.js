@@ -3,21 +3,13 @@ const bcrypt = require('bcryptjs');
 const User = require('../model/User');
 const ErrorResponse = require('../utils/appError');
 const { BCRYPT_ROUNDS } = require('./authService');
-const mailService = require('./mailService');
-const { resolveResetMode, canIssueEmailToken, MODE_EMAIL, MODE_VERIFY } = require('./resetPasswordMode');
 
-const DEFAULT_TTL_MS = 15 * 60 * 1000;
-const DEFAULT_VERIFY_TTL_MS = 10 * 60 * 1000;
+const DEFAULT_GRANT_TTL_MS = 10 * 60 * 1000;
 const TOKEN_BYTES = 32;
-
-const resetTtlMs = () => {
-  const value = Number(process.env.RESET_PASSWORD_TTL_MS);
-  return Number.isFinite(value) && value > 0 ? value : DEFAULT_TTL_MS;
-};
 
 const verifyResetTtlMs = () => {
   const value = Number(process.env.PASSWORD_RESET_VERIFY_TTL_MS);
-  return Number.isFinite(value) && value > 0 ? value : DEFAULT_VERIFY_TTL_MS;
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_GRANT_TTL_MS;
 };
 
 const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
@@ -53,60 +45,10 @@ const issueResetToken = async (user, ttlMs) => {
 };
 
 /**
- * Yêu cầu đặt lại mật khẩu.
- * Luôn trả về cùng một kết quả cho email hợp lệ để tránh dò tài khoản.
- * Trả token thô cho controller (chỉ để dev/test; production bỏ qua).
- */
-const requestPasswordReset = async ({ email }) => {
-  // Chế độ verify không phát token qua email.
-  if (resolveResetMode() !== MODE_EMAIL) {
-    return null;
-  }
-
-  // Production thiếu SMTP: fail-closed (không phát token) để tránh tự bật
-  // luồng yếu hơn; chỉ log cảnh báo kỹ thuật, không log email/token.
-  if (!canIssueEmailToken()) {
-    console.warn(
-      '[forgot-password] SMTP chưa cấu hình đầy đủ; không phát token đặt lại mật khẩu',
-    );
-    return null;
-  }
-
-  const normalizedEmail = String(email).trim().toLowerCase();
-
-  const user = await User.findOne({
-    email: normalizedEmail,
-    isDeleted: false,
-    status: 'active',
-  });
-
-  if (!user) {
-    return null;
-  }
-
-  const { resetToken, expiresAt } = await issueResetToken(user, resetTtlMs());
-
-  const delivery = await mailService.sendPasswordResetEmail({
-    to: user.email,
-    name: user.name,
-    token: resetToken,
-    expiresAt,
-  });
-
-  // Không log token/hash/email.
-  console.info('[forgot-password] reset token issued');
-  return { resetToken, expiresAt, delivered: delivery.sent };
-};
-
-/**
- * P9 verify mode: xác minh email + số điện thoại đã xác thực của cùng tài khoản.
+ * P9: xác minh email + số điện thoại đã xác thực của cùng tài khoản.
  * Luôn trả null cho mọi trường hợp không khớp để controller phản hồi trung tính.
  */
-const requestPasswordResetVerify = async ({ email, phone }) => {
-  if (resolveResetMode() !== MODE_VERIFY) {
-    return null;
-  }
-
+const requestPasswordReset = async ({ email, phone }) => {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const normalizedPhone = normalizePhone(phone);
 
@@ -185,11 +127,9 @@ const resetPassword = async ({ token, newPassword }) => {
 
 module.exports = {
   requestPasswordReset,
-  requestPasswordResetVerify,
   findValidResetUser,
   resetPassword,
   hashToken,
-  resetTtlMs,
   verifyResetTtlMs,
   normalizePhone,
 };

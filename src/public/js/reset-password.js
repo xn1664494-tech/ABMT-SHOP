@@ -112,7 +112,7 @@
 
       var token = (tokenInput && tokenInput.value) || '';
       if (!token && !hasGrant) {
-        showFormError('Liên kết đặt lại mật khẩu không hợp lệ. Vui lòng yêu cầu liên kết mới.');
+        showFormError('Phiên đặt lại mật khẩu không hợp lệ. Vui lòng xác minh lại email và số điện thoại.');
         return;
       }
 
@@ -161,7 +161,7 @@
           } else if (status === 400) {
             showFormError(
               (error && error.message) ||
-                'Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới.',
+                'Phiên đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng xác minh lại.',
             );
           } else if (status === 429) {
             showFormError(

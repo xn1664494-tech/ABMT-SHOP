@@ -2,7 +2,6 @@ const express = require('express');
 const HomeController = require('../../controllers/HomeController');
 const asyncHandler = require('../../utils/asyncHandler');
 const { findValidResetUser } = require('../../services/resetPasswordService');
-const { resolveResetMode } = require('../../services/resetPasswordMode');
 const { isSafeNext } = require('./_helpers');
 
 const router = express.Router();
@@ -39,12 +38,11 @@ router.get('/register', (req, res) => {
   });
 });
 
-// P9: trang quên mật khẩu (gửi email hướng dẫn).
+// P9: trang quên mật khẩu (xác minh email + số điện thoại đã xác thực).
 router.get('/forgot-password', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.render('pages/forgot-password', {
     title: 'Quên mật khẩu',
-    locals: { mode: resolveResetMode() },
   });
 });
 
