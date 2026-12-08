@@ -1,5 +1,7 @@
 const rateLimit = require('express-rate-limit');
 
+const { ipKeyGenerator } = rateLimit;
+
 const windowMs = Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
 const limit = Number(process.env.AUTH_RATE_LIMIT_MAX) || 20;
 
@@ -25,6 +27,35 @@ const authLimiter = rateLimit({
 });
 
 /**
+ * P9: giới hạn xác minh quên mật khẩu theo cặp IP + email.
+ * Chỉ đếm các lần xác minh thất bại (response >= 400), mặc định 5 lần / 15 phút
+ * để chặn dò tài khoản. Dùng MemoryStore như authLimiter (xem LIMITATION trên).
+ */
+const forgotWindowMs =
+  Number(process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
+const forgotLimit = Number(process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX) || 5;
+
+const forgotPasswordLimiter = rateLimit({
+  windowMs: forgotWindowMs,
+  limit: forgotLimit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const email =
+      req.body && typeof req.body.email === 'string'
+        ? req.body.email.trim().toLowerCase()
+        : '';
+    return `${ipKeyGenerator(req.ip)}|${email}`;
+  },
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: 'Bạn đã xác minh sai quá nhiều lần, vui lòng thử lại sau ít phút.',
+    }),
+});
+
+/**
  * Giới hạn upload ảnh bằng chứng hoàn trả. Tách ngưỡng riêng để một khách
  * upload nhiều ảnh không đụng giới hạn đăng nhập.
  */
@@ -43,4 +74,8 @@ const returnImageLimiter = rateLimit({
     }),
 });
 
-module.exports = { authLimiter, returnImageLimiter };
+module.exports = {
+  authLimiter,
+  forgotPasswordLimiter,
+  returnImageLimiter,
+};

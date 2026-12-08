@@ -1280,6 +1280,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .auth-switch a { color: var(--accent-deep); }
 .auth-switch a:hover { text-decoration: underline; }
+.auth-subtitle {
+  text-align: center; font-size: 13px; color: var(--muted);
+  line-height: 1.5; margin: -8px 0 20px;
+}
+.auth-forgot {
+  margin: -4px 0 0; text-align: right; font-size: 13px;
+}
+.auth-forgot a { color: var(--accent-deep); }
+.auth-forgot a:hover { text-decoration: underline; }
 
 @media (max-width: 479.98px) {
   .auth-card { padding: 24px; }

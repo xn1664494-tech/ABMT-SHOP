@@ -1,5 +1,7 @@
 const express = require('express');
 const HomeController = require('../../controllers/HomeController');
+const asyncHandler = require('../../utils/asyncHandler');
+const { findValidResetUser } = require('../../services/resetPasswordService');
 const { isSafeNext } = require('./_helpers');
 
 const router = express.Router();
@@ -35,5 +37,36 @@ router.get('/register', (req, res) => {
     title: 'Đăng ký'
   });
 });
+
+// P9: trang quên mật khẩu (xác minh email + số điện thoại đã xác thực).
+router.get('/forgot-password', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.render('pages/forgot-password', {
+    title: 'Quên mật khẩu',
+  });
+});
+
+// P9: trang đặt lại mật khẩu. Token chỉ được kiểm tra, không tiêu thụ ở GET.
+router.get('/reset-password', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const queryToken = typeof req.query.token === 'string' ? req.query.token : '';
+  const cookieToken =
+    req.cookies && typeof req.cookies.resetGrant === 'string'
+      ? req.cookies.resetGrant
+      : '';
+  const rawToken = queryToken || cookieToken;
+  const user = rawToken ? await findValidResetUser({ token: rawToken }) : null;
+
+  res.render('pages/reset-password', {
+    title: 'Đặt lại mật khẩu',
+    locals: {
+      token: queryToken && user ? queryToken : '',
+      hasGrant: Boolean(cookieToken && !queryToken && user),
+      invalid: !user,
+      missing: !rawToken,
+    },
+  });
+}));
 
 module.exports = router;

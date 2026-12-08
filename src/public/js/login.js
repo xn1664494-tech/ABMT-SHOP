@@ -113,6 +113,11 @@
       }
     }
 
+    var resetNotice = document.getElementById('loginReset');
+    if (getQueryParam('reset') === '1' && resetNotice) {
+      resetNotice.removeAttribute('hidden');
+    }
+
     var registeredNotice = document.getElementById('loginRegistered');
     if (getQueryParam('registered') === '1') {
       if (registeredNotice) registeredNotice.removeAttribute('hidden');

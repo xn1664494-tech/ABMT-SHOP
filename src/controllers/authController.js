@@ -18,6 +18,24 @@ const {
 const CartService = require('../services/CartService');
 const ErrorResponse = require('../utils/appError');
 
+const RESET_GRANT_COOKIE = 'resetGrant';
+
+const resetGrantCookieOptions = (expiresAt) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: Math.max(0, new Date(expiresAt).getTime() - Date.now()),
+});
+
+const setResetGrantCookie = (res, token, expiresAt) => {
+  res.cookie(RESET_GRANT_COOKIE, token, resetGrantCookieOptions(expiresAt));
+};
+
+const clearResetGrantCookie = (res) => {
+  res.clearCookie(RESET_GRANT_COOKIE, { path: '/' });
+};
+
 /**
  * POST /api/auth/register
  * Body: { name, email, password }
@@ -266,44 +284,58 @@ const logoutAll = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/auth/forgot-password
- * Luôn trả 202 + message chung cho mọi email hợp lệ (chống enumeration).
- * Ở môi trường không phải production, trả thêm token để dev/test không cần email.
+ * POST /api/auth/forgot-password/verify
+ * P9: xác minh email + số điện thoại đã xác thực.
+ * Mọi thất bại trả cùng một thông điệp trung tính; chỉ thành công mới cấp
+ * grant ngắn hạn trong cookie HttpOnly (gắn với phiên trình duyệt).
  */
-const forgotPassword = asyncHandler(async (req, res) => {
-  const result = await requestPasswordReset({ email: req.body.email });
-  const payload = {
-    success: true,
-    message: 'Neu email ton tai, huong dan dat lai mat khau da duoc gui',
-  };
+const verifyPasswordReset = asyncHandler(async (req, res) => {
+  const result = await requestPasswordReset({
+    email: req.body.email,
+    phone: req.body.phone,
+  });
 
-  if (result && process.env.NODE_ENV !== 'production') {
-    payload.data = {
-      resetToken: result.resetToken,
-      expiresAt: result.expiresAt,
-    };
+  if (!result) {
+    return res.status(400).json({
+      success: false,
+      error: 'Email hoặc số điện thoại không khớp với tài khoản đã xác thực.',
+    });
   }
 
-  return res.status(202).json(payload);
+  setResetGrantCookie(res, result.resetToken, result.expiresAt);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Xác minh thành công. Vui lòng đặt mật khẩu mới.',
+  });
 });
 
 /**
  * POST /api/auth/reset-password
- * Body: { token, newPassword }. Token dùng một lần; tokenVersion tăng để
- * thu hồi access/refresh token cũ. Cookie auth cũng bị xóa.
+ * Body: { token?, newPassword }. Token lấy từ body (tương thích cũ) hoặc cookie
+ * grant HttpOnly. Token dùng một lần; tokenVersion tăng để thu hồi access/refresh
+ * token cũ. Cookie auth cũng bị xóa.
  */
 const resetPassword = asyncHandler(async (req, res) => {
+  const token =
+    (req.cookies && req.cookies[RESET_GRANT_COOKIE]) || req.body.token;
+
+  if (!token) {
+    throw new ErrorResponse('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
+  }
+
   await resetPasswordWithToken({
-    token: req.body.token,
+    token,
     newPassword: req.body.newPassword,
   });
 
+  clearResetGrantCookie(res);
   clearAuthCookies(res);
   clearVault(res);
 
   return res.status(200).json({
     success: true,
-    message: 'Dat lai mat khau thanh cong',
+    message: 'Đặt lại mật khẩu thành công',
   });
 });
 
@@ -317,6 +349,6 @@ module.exports = {
   addAccount,
   removeSavedAccount,
   logoutAll,
-  forgotPassword,
+  verifyPasswordReset,
   resetPassword,
 };
