@@ -6,7 +6,7 @@ const chatConversationSchema = new mongoose.Schema(
     guestId: { type: String, default: '', trim: true, maxlength: 120, index: true },
     status: {
       type: String,
-      enum: ['bot', 'waiting_human', 'human', 'closed'],
+      enum: ['bot', 'waiting_admin', 'admin_active', 'closed'],
       default: 'bot',
       index: true,
     },

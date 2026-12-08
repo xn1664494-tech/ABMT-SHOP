@@ -137,8 +137,8 @@
 
   function setStatus(status) {
     if (!titleEl || !subEl) return;
-    if (status === 'waiting_human') { titleEl.textContent = 'Đang chờ nhân viên'; subEl.textContent = 'Nhân viên sẽ phản hồi sớm nhất có thể.'; }
-    else if (status === 'human') { titleEl.textContent = 'Nhân viên ABMT'; subEl.textContent = 'Bạn đang trò chuyện với nhân viên.'; }
+    if (status === 'waiting_admin') { titleEl.textContent = 'Đang chờ nhân viên'; subEl.textContent = 'Nhân viên sẽ phản hồi sớm nhất có thể.'; }
+    else if (status === 'admin_active') { titleEl.textContent = 'Nhân viên ABMT'; subEl.textContent = 'Bạn đang trò chuyện với nhân viên.'; }
     else { titleEl.textContent = 'Trợ lý ABMT'; subEl.textContent = 'Thường phản hồi trong vài phút.'; }
   }
 

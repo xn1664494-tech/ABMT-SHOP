@@ -140,12 +140,12 @@ test('handoff trigger: gap nhan vien va tu khoa nhay cam', async () => {
   const chat = reloadChatService();
   const res = await chat.handleCustomerMessage({ identity: { userId: null, guestId: 'g3' }, text: 'Gặp nhân viên' });
   assert.equal(res.handoff, true);
-  assert.equal(res.conversation.status, 'waiting_human');
+  assert.equal(res.conversation.status, 'waiting_admin');
 
   const chat2 = reloadChatService();
   const res2 = await chat2.handleCustomerMessage({ identity: { userId: null, guestId: 'g4' }, text: 'tôi muốn khiếu nại lừa đảo' });
   assert.equal(res2.handoff, true);
-  assert.equal(res2.conversation.status, 'waiting_human');
+  assert.equal(res2.conversation.status, 'waiting_admin');
 });
 
 test('handoff trigger: bot khong hieu 2 lan lien tiep', async () => {
@@ -155,7 +155,7 @@ test('handoff trigger: bot khong hieu 2 lan lien tiep', async () => {
   assert.equal(r1.handoff, false);
   const r2 = await chat.handleCustomerMessage({ identity, text: 'sdkfjhsdkfj ???' });
   assert.equal(r2.handoff, true);
-  assert.equal(r2.conversation.status, 'waiting_human');
+  assert.equal(r2.conversation.status, 'waiting_admin');
 });
 
 test('may trang thai: assign/release/close va reply staff tu tiep nhan', async () => {
@@ -163,14 +163,14 @@ test('may trang thai: assign/release/close va reply staff tu tiep nhan', async (
   const identity = { userId: null, guestId: 'g6' };
   await chat.handleCustomerMessage({ identity, text: 'Gặp nhân viên' });
   const convo = convStore[0];
-  assert.equal(convo.status, 'waiting_human');
+  assert.equal(convo.status, 'waiting_admin');
 
   const staff = { _id: new mongoose.Types.ObjectId().toString(), name: 'NV A' };
   const assigned = await chat.assignConversation(convo._id, staff._id);
-  assert.equal(assigned.status, 'human');
+  assert.equal(assigned.status, 'admin_active');
 
   const replied = await chat.staffReply({ conversationId: convo._id, staffUser: staff, text: 'Shop hỗ trợ bạn đây.' });
-  assert.equal(replied.conversation.status, 'human');
+  assert.equal(replied.conversation.status, 'admin_active');
 
   const released = await chat.releaseConversation(convo._id);
   assert.equal(released.status, 'bot');
