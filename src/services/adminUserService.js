@@ -219,12 +219,16 @@ const ensureNotLastActiveAdmin = async (user, { changingRole, changingStatus, de
 
 const updateUserRole = async ({ targetUserId, role, actor }) => {
   if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  if (!actor || actor.role !== 'admin') {
+    throw new ErrorResponse('Chi quan tri vien moi duoc doi vai tro', 403);
+  }
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
   const isSelf = actorId === String(targetUserId).trim().toLowerCase();
   if (isSelf && role !== actor.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
 
   const existing = await getUserById(targetUserId, { includeDeleted: true });
   if (existing.isDeleted) throw new ErrorResponse('Khong the doi vai tro tai khoan da xoa', 400);
+  if (existing.status !== 'active') throw new ErrorResponse('Chi doi vai tro tai khoan dang hoat dong', 400);
   if (existing.role === role) return { user: toAdminUser(existing), changed: false };
   await ensureNotLastActiveAdmin(existing, { changingRole: role });
 
@@ -355,7 +359,9 @@ const updateUser = async ({ targetUserId, payload, actor }) => {
     }
   }
   if (payload.role !== undefined) {
+    if (!actor || actor.role !== 'admin') throw new ErrorResponse('Chi quan tri vien moi duoc doi vai tro', 403);
     if (isSelf && payload.role !== existing.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
+    if (existing.status !== 'active') throw new ErrorResponse('Chi doi vai tro tai khoan dang hoat dong', 400);
     await ensureNotLastActiveAdmin(existing, { changingRole: payload.role });
     next.role = payload.role;
   }
@@ -411,6 +417,90 @@ const softDeleteUser = async ({ targetUserId, actor }) => {
     }),
   );
   return { user: toAdminUser(updated), changed: true };
+};
+
+/**
+ * Xóa dữ liệu cá nhân gắn riêng với tài khoản. Đơn hàng/đánh giá/lịch sử audit
+ * được giữ lại (đơn hàng đã có snapshot người nhận trong shippingAddress).
+ */
+const purgeRelatedData = async (userId) => {
+  const result = {};
+  const cleanups = [
+    ['notifications', () => require('../model/Notification').deleteMany({ user: userId })],
+    ['carts', () => require('../model/Cart').deleteMany({ user: userId })],
+    ['phoneVerifications', () => require('../model/PhoneVerification').deleteMany({ user: userId })],
+  ];
+  for (const [key, run] of cleanups) {
+    try {
+      const res = await run();
+      result[key] = (res && (res.deletedCount || res.n)) || 0;
+    } catch (error) {
+      result[key] = 0;
+    }
+  }
+
+  try {
+    const ChatConversation = require('../model/ChatConversation');
+    const ChatMessage = require('../model/ChatMessage');
+    const conversations = await ChatConversation.find({ customer: userId }).select('_id').lean();
+    const ids = (conversations || []).map((c) => c._id);
+    result.chatMessages = 0;
+    result.chatConversations = 0;
+    if (ids.length) {
+      const msgRes = await ChatMessage.deleteMany({ conversation: { $in: ids } });
+      result.chatMessages = (msgRes && (msgRes.deletedCount || msgRes.n)) || 0;
+      const convRes = await ChatConversation.deleteMany({ _id: { $in: ids } });
+      result.chatConversations = (convRes && (convRes.deletedCount || convRes.n)) || 0;
+    }
+  } catch (error) {
+    result.chatMessages = 0;
+    result.chatConversations = 0;
+  }
+
+  return result;
+};
+
+const permanentDeleteUser = async ({ targetUserId, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  if (actorId === String(targetUserId).trim().toLowerCase()) {
+    throw new ErrorResponse('Khong the xoa vinh vien chinh minh', 403);
+  }
+
+  const existing = await getUserById(targetUserId, { includeDeleted: true });
+  if (!existing.isDeleted) {
+    throw new ErrorResponse('Chi xoa vinh vien tai khoan da xoa mem', 400);
+  }
+  if (existing.role === 'admin') {
+    const otherAdmins = await User.countDocuments({
+      role: 'admin',
+      isDeleted: false,
+      _id: { $ne: targetUserId },
+    });
+    if (otherAdmins <= 0) {
+      throw new ErrorResponse('Khong the xoa quan tri vien cuoi cung', 409);
+    }
+  }
+
+  const cleanup = await purgeRelatedData(targetUserId);
+  const deleted = await User.deleteOne({ _id: targetUserId, isDeleted: true });
+  if (!deleted || !(deleted.deletedCount || deleted.n)) {
+    throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+  }
+
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_PURGED,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: { isDeleted: true, role: existing.role, name: existing.name },
+      after: { purged: true, cleanup },
+    }),
+  );
+
+  return { userId: String(targetUserId), purged: true, cleanup };
 };
 
 const restoreUser = async ({ targetUserId, actor }) => {
@@ -486,6 +576,7 @@ module.exports = {
   createUser,
   updateUser,
   softDeleteUser,
+  permanentDeleteUser,
   restoreUser,
   resetUserPassword,
 };

@@ -178,3 +178,21 @@ test('T3-4-2 view: GET / render du lieu seed (danh muc, san pham, voucher)', asy
   assert.match(res.text, /Ao sale test/);
   assert.match(res.text, /GIAM30K/);
 });
+
+test('P8-4 banner: anh dau eager + kich thuoc, anh sau lazy, giu mui ten va cham', async () => {
+  const res = await request(app).get('/');
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="banner-slider"/);
+  assert.match(res.text, /class="banner-slide is-active"/);
+
+  const eager = res.text.match(/class="banner-image"[^>]*loading="eager"/g) || [];
+  const lazy = res.text.match(/class="banner-image"[^>]*loading="lazy"/g) || [];
+  assert.equal(eager.length, 1, 'chi anh dau tien eager');
+  assert.ok(lazy.length >= 1, 'cac anh sau van lazy');
+  assert.match(res.text, /class="banner-image"[^>]*width="1600"[^>]*height="700"/);
+
+  assert.match(res.text, /class="banner-arrow banner-arrow--prev"/);
+  assert.match(res.text, /class="banner-arrow banner-arrow--next"/);
+  assert.match(res.text, /class="banner-dot is-active"/);
+});

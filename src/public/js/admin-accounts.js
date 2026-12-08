@@ -112,11 +112,17 @@
       html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="reset-password">Đặt lại mật khẩu</button>';
       if (!isSelf) {
         html += '<button type="button" class="adm-btn adm-btn--sm ' + (user.status === 'active' ? 'adm-btn--danger' : 'adm-btn--outline') + '" data-acc-action="toggle-status">' + (user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa') + '</button>';
+        if (user.role === 'customer' && user.status === 'active') {
+          html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="promote">Cấp quyền admin</button>';
+        }
         html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="delete">Xóa mềm</button>';
       }
     }
     if (PAGE.canManage && isDeleted) {
       html += '<button type="button" class="adm-btn adm-btn--sm" data-acc-action="restore">Khôi phục</button>';
+      if (!isSelf) {
+        html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="purge">Xóa vĩnh viễn</button>';
+      }
     }
     if (!isDeleted && !isSelf && ['admin','hr','pr'].indexOf(user.role) !== -1 && window.ABMTAccountSwitcher) {
       html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="login-as">Đăng nhập tài khoản này</button>';
@@ -239,6 +245,18 @@
       return;
     }
 
+    if (action === 'promote') {
+      if (!window.confirm('Cấp quyền quản trị viên cho ' + (user.name || 'tài khoản này') + '? Người này sẽ truy cập được toàn bộ trang quản trị.')) return;
+      btnDisable(action, true);
+      client.patch('/api/admin/users/' + encodeURIComponent(user.id) + '/role', { role: 'admin' }).then(function () {
+        toast('Đã cấp quyền quản trị viên.', 'success');
+        loadDetail(user.id, currentDetail.revealed);
+        refreshListSilently();
+      }).catch(function (e) { toast((e && e.message) || 'Không thể cấp quyền.', 'error'); })
+        .finally(function () { btnDisable(action, false); });
+      return;
+    }
+
     if (action === 'delete') {
       if (!window.confirm('Xóa mềm tài khoản ' + (user.name || '') + '? Tài khoản sẽ chuyển sang tab Đã xóa.')) return;
       btnDisable(action, true);
@@ -259,6 +277,21 @@
         refreshListSilently();
         loadDetail(user.id, false);
       }).catch(function (e) { toast((e && e.message) || 'Không thể khôi phục.', 'error'); })
+        .finally(function () { btnDisable(action, false); });
+      return;
+    }
+
+    if (action === 'purge') {
+      if (!window.confirm('Xóa vĩnh viễn tài khoản ' + (user.name || '') + '? Hành động này KHÔNG THỂ khôi phục.')) return;
+      btnDisable(action, true);
+      client.del('/api/admin/users/' + encodeURIComponent(user.id) + '/permanent').then(function () {
+        toast('Đã xóa vĩnh viễn tài khoản.', 'success');
+        if (detailBody) detailBody.innerHTML = '<p class="adm-empty-item">Tài khoản đã bị xóa vĩnh viễn.</p>';
+        if (detailTitle) detailTitle.textContent = 'Chi tiết tài khoản';
+        if (detailHint) detailHint.textContent = 'Chọn một tài khoản từ danh sách';
+        currentDetail = null;
+        refreshListSilently();
+      }).catch(function (e) { toast((e && e.message) || 'Không thể xóa vĩnh viễn tài khoản.', 'error'); })
         .finally(function () { btnDisable(action, false); });
       return;
     }
@@ -288,7 +321,6 @@
     form.name.value = user.name || '';
     form.email.value = user.email || '';
     form.phone.value = user.phone || '';
-    form.role.value = user.role || 'customer';
     form.status.value = user.status || 'active';
     setDialogError('acc-edit-dialog', '');
     openDialog('acc-edit-dialog');
@@ -308,7 +340,6 @@
         name: form.name.value.trim(),
         email: form.email.value.trim(),
         phone: form.phone.value.trim(),
-        role: form.role.value,
         status: form.status.value,
       };
       var submit = form.querySelector('button[type="submit"]');

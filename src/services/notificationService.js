@@ -64,7 +64,7 @@ const toPayload = (doc) => ({
   createdAt: doc.createdAt,
 });
 
-const notify = async ({ to, type, title, body = '', link = '', data = {} }) => {
+const notify = async ({ to, type, title, body = '', link = '', data = {}, dedupe = true }) => {
   try {
     const userId = String(to || '').trim();
     if (!userId) return null;
@@ -75,7 +75,7 @@ const notify = async ({ to, type, title, body = '', link = '', data = {} }) => {
       link: safeLink(link),
       data: data && typeof data === 'object' ? data : {},
     };
-    if (await shouldDedupe({ userId, type: normalized.type, link: normalized.link })) return null;
+    if (dedupe && await shouldDedupe({ userId, type: normalized.type, link: normalized.link })) return null;
 
     const doc = await Notification.create({
       user: userId,
@@ -150,6 +150,17 @@ const markAllRead = async (userId) => {
   return { modified: (res && (res.modifiedCount || res.nModified)) || 0 };
 };
 
+// Đánh dấu đã đọc các thông báo tin nhắn (chat) khi người dùng mở khung chat.
+const markChatReadForUser = async (userId) => {
+  const uid = String(userId || '').trim();
+  if (!uid) return { modified: 0 };
+  const res = await Notification.updateMany(
+    { user: uid, readAt: null, type: { $regex: '^chat' } },
+    { $set: { readAt: new Date() } },
+  );
+  return { modified: (res && (res.modifiedCount || res.nModified)) || 0 };
+};
+
 const deleteOneForUser = async ({ userId, id }) => {
   const safeId = safeObjectId(id);
   if (!safeId) return { deleted: 0, unreadCount: await countUnread(userId), invalidId: true };
@@ -177,6 +188,7 @@ module.exports = {
   countUnread,
   markRead,
   markAllRead,
+  markChatReadForUser,
   deleteOneForUser,
   deleteManyForUser,
   toPayload,

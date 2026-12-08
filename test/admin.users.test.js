@@ -446,3 +446,52 @@ test('T5-1-3: field ngoai pham vi bi tu choi, khong ghi ngoai y muon', async () 
   assert.notEqual(target.email, 'hacker@example.com');
   assert.equal(target.status, 'active');
 });
+
+// ---------------------------------------------------------------------------
+// P8-3: nang khach hang len admin
+// ---------------------------------------------------------------------------
+
+test('P8-3: admin nang khach hang len admin va nguoi do vao duoc trang admin', async () => {
+  const admin = await seedUser({ role: 'admin' });
+  const target = await seedUser({ role: 'customer', status: 'active' });
+
+  const res = await patchRole({ actor: admin, targetId: target._id, body: { role: 'admin' } });
+  assert.equal(res.status, 200);
+  assert.equal(target.role, 'admin');
+
+  const access = await request(app)
+    .get('/api/admin/access-check')
+    .set('Cookie', accessCookie(target));
+  assert.equal(access.status, 200);
+  assert.equal(access.body.data.authorized, true);
+});
+
+test('P8-3: khong nang duoc tai khoan dang bi khoa', async () => {
+  const admin = await seedUser({ role: 'admin' });
+  const target = await seedUser({ role: 'customer', status: 'blocked' });
+
+  const res = await patchRole({ actor: admin, targetId: target._id, body: { role: 'admin' } });
+
+  assert.equal(res.status, 400);
+  assert.equal(target.role, 'customer');
+});
+
+test('P8-3: khong nang duoc tai khoan da xoa mem', async () => {
+  const admin = await seedUser({ role: 'admin' });
+  const target = await seedUser({ role: 'customer', isDeleted: true, status: 'blocked' });
+
+  const res = await patchRole({ actor: admin, targetId: target._id, body: { role: 'admin' } });
+
+  assert.equal(res.status, 400);
+  assert.equal(target.role, 'customer');
+});
+
+test('P8-3: khach hang goi thang API doi vai tro nhan 403', async () => {
+  const customer = await seedUser({ role: 'customer' });
+  const target = await seedUser({ role: 'customer' });
+
+  const res = await patchRole({ actor: customer, targetId: target._id, body: { role: 'admin' } });
+
+  assert.equal(res.status, 403);
+  assert.equal(target.role, 'customer');
+});

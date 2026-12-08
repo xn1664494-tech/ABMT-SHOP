@@ -53,6 +53,14 @@ const AdminUserController = {
     return sendResponse(res, 200, true, 'Xoa tai khoan thanh cong', data);
   }),
 
+  permanentDelete: asyncHandler(async (req, res) => {
+    const data = await adminUserService.permanentDeleteUser({
+      targetUserId: req.params.userId,
+      actor: req.user,
+    });
+    return sendResponse(res, 200, true, 'Xoa vinh vien tai khoan thanh cong', data);
+  }),
+
   restore: asyncHandler(async (req, res) => {
     const data = await adminUserService.restoreUser({
       targetUserId: req.params.userId,

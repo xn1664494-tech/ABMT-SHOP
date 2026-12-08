@@ -374,8 +374,13 @@ function toConversationPayload(convo) {
   };
 }
 
-async function markReadByCustomer(conversationId) {
+async function markReadByCustomer(conversationId, customerId) {
   await ChatConversation.updateOne({ _id: conversationId }, { $set: { unreadByCustomer: 0 } });
+  if (customerId) {
+    try {
+      await notificationService.markChatReadForUser(customerId);
+    } catch (e) {}
+  }
 }
 
 async function markReadByStaff(conversationId) {
@@ -386,7 +391,7 @@ async function getConversationForIdentity(identity) {
   const convo = await getCurrentConversation(identity);
   if (!convo) return { conversation: null, messages: [] };
   const messages = await listMessages(convo._id, HISTORY_LIMIT);
-  await markReadByCustomer(convo._id);
+  await markReadByCustomer(convo._id, convo.customer);
   return { conversation: toConversationPayload(convo), messages };
 }
 
@@ -500,10 +505,18 @@ async function staffReply({ conversationId, staffUser, text }) {
   try {
     if (convo.customer) {
       const hub = require('../realtime/hub');
-      const sent = hub.sendToUser(String(convo.customer), 'chat_ping', { conversationId: String(convo._id) });
-      if (!sent) {
-        await notificationService.notify({ to: convo.customer, type: 'chat_reply', title: 'Nhân viên đã trả lời', body: safePreview(clean), link: '/', data: { conversationId: String(convo._id) } });
-      }
+      hub.sendToUser(String(convo.customer), 'chat_ping', { conversationId: String(convo._id) });
+      // Mỗi tin trả lời của nhân viên = 1 thông báo tin nhắn chưa đọc cho đúng người nhận.
+      // dedupe:false để nhiều tin trả lời liên tiếp trong 60s vẫn được đếm đủ.
+      await notificationService.notify({
+        to: convo.customer,
+        type: 'chat_reply',
+        title: 'Nhân viên đã trả lời',
+        body: safePreview(clean),
+        link: '/',
+        data: { conversationId: String(convo._id) },
+        dedupe: false,
+      });
     } else if (convo.guestId) {
       const hub = require('../realtime/hub');
       hub.sendToChannel('chat:guest:' + convo.guestId, 'chat_ping', { conversationId: String(convo._id) });
