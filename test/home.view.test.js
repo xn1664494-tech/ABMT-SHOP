@@ -195,4 +195,9 @@ test('P8-4 banner: anh dau eager + kich thuoc, anh sau lazy, giu mui ten va cham
   assert.match(res.text, /class="banner-arrow banner-arrow--prev"/);
   assert.match(res.text, /class="banner-arrow banner-arrow--next"/);
   assert.match(res.text, /class="banner-dot is-active"/);
+
+  // Khối chữ vẫn đủ nội dung, không còn lớp "box" bao ngoài.
+  assert.match(res.text, /class="banner-content"/);
+  assert.match(res.text, /Mua ngay/);
+  assert.match(res.text, /Xem tất cả/);
 });
