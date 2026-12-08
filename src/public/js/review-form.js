@@ -12,6 +12,7 @@
   var preview = form.querySelector('[data-review-preview]');
   var errorBox = form.querySelector('[data-review-error]');
   var ratingError = form.querySelector('[data-rating-error]');
+  var mediaError = form.querySelector('[data-media-error]');
   var submitBtn = form.querySelector('[data-review-submit]');
   var hint = form.querySelector('[data-rating-hint]');
 
@@ -31,11 +32,15 @@
     errorBox.hidden = !message;
     errorBox.textContent = message || '';
   }
-
   function showRatingError(message) {
     if (!ratingError) return;
     ratingError.hidden = !message;
     ratingError.textContent = message || '';
+  }
+  function showMediaError(message) {
+    if (!mediaError) return;
+    mediaError.hidden = !message;
+    mediaError.textContent = message || '';
   }
 
   function selectedRating() {
@@ -46,18 +51,14 @@
   function paintStars(activeValue) {
     starLabels.forEach(function (label) {
       var value = Number(label.getAttribute('data-star')) || 0;
-      var active = value <= activeValue;
-      label.classList.toggle('is-active', active);
+      label.classList.toggle('is-active', value <= activeValue);
       label.classList.toggle('is-hover', false);
     });
   }
 
   function updateHint(value, isHover) {
     if (!hint) return;
-    if (!value) {
-      hint.textContent = 'Chọn từ 1 đến 5 sao.';
-      return;
-    }
+    if (!value) { hint.textContent = 'Chọn từ 1 đến 5 sao.'; return; }
     var label = ratingLabels[value] || '';
     hint.textContent = (isHover ? 'Xem trước: ' : 'Bạn đã chọn: ') + value + ' sao - ' + label + '.';
   }
@@ -69,14 +70,8 @@
   }
 
   starInputs.forEach(function (input) {
-    input.addEventListener('change', function () {
-      syncFromChecked();
-      showRatingError('');
-      showError('');
-    });
-    input.addEventListener('focus', function () {
-      syncFromChecked();
-    });
+    input.addEventListener('change', function () { syncFromChecked(); showRatingError(''); showError(''); });
+    input.addEventListener('focus', function () { syncFromChecked(); });
   });
 
   starLabels.forEach(function (label) {
@@ -89,9 +84,7 @@
       });
       updateHint(value, true);
     });
-    label.addEventListener('mouseleave', function () {
-      syncFromChecked();
-    });
+    label.addEventListener('mouseleave', function () { syncFromChecked(); });
   });
 
   function updateCounter() {
@@ -109,46 +102,102 @@
     while (preview.firstChild) preview.removeChild(preview.firstChild);
   }
 
-  function renderPreview(files) {
+  function getFiles() {
+    return mediaInput && mediaInput.files ? Array.prototype.slice.call(mediaInput.files) : [];
+  }
+
+  function setFiles(files) {
+    if (!mediaInput) return;
+    try {
+      var dt = new DataTransfer();
+      files.forEach(function (f) { dt.items.add(f); });
+      mediaInput.files = dt.files;
+    } catch (e) {
+      // Fallback: cannot programmatically set; keep original.
+    }
+  }
+
+  function fileKind(file) {
+    var type = String(file.type || '');
+    if (type.indexOf('image/') === 0) return 'image';
+    if (type.indexOf('video/') === 0) return 'video';
+    return 'other';
+  }
+
+  function renderPreview() {
     clearPreview();
-    if (!preview || !files || !files.length) return;
-    Array.prototype.forEach.call(files, function (file) {
+    var files = getFiles();
+    if (!preview || !files.length) return;
+
+    files.forEach(function (file, index) {
       var wrap = document.createElement('div');
-      wrap.className = 'review-preview-item';
-      var type = String(file.type || '');
-      if (type.indexOf('image/') === 0) {
+      wrap.className = 'rv-preview-item';
+
+      var mediaWrap = document.createElement('div');
+      mediaWrap.className = 'rv-preview-media-wrap';
+      var kind = fileKind(file);
+
+      if (kind === 'image') {
         var img = document.createElement('img');
-        img.className = 'review-preview-media';
+        img.className = 'rv-preview-media';
         img.alt = 'Xem trước ảnh';
         img.src = URL.createObjectURL(file);
         img.onload = function () { URL.revokeObjectURL(img.src); };
-        wrap.appendChild(img);
-      } else if (type.indexOf('video/') === 0) {
+        mediaWrap.appendChild(img);
+      } else if (kind === 'video') {
         var video = document.createElement('video');
-        video.className = 'review-preview-media';
-        video.controls = true;
+        video.className = 'rv-preview-media';
         video.preload = 'metadata';
+        video.muted = true;
         video.src = URL.createObjectURL(file);
-        wrap.appendChild(video);
+        mediaWrap.appendChild(video);
+        var badge = document.createElement('span');
+        badge.className = 'rv-preview-badge';
+        badge.textContent = 'Video';
+        mediaWrap.appendChild(badge);
       } else {
-        var name = document.createElement('span');
-        name.className = 'review-preview-name';
-        name.textContent = file.name || 'Tệp';
-        wrap.appendChild(name);
+        var ph = document.createElement('div');
+        ph.className = 'rv-preview-media rv-preview-file';
+        ph.textContent = 'Tệp';
+        mediaWrap.appendChild(ph);
       }
-      var meta = document.createElement('span');
-      meta.className = 'review-preview-meta';
+
+      var removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'rv-preview-remove';
+      removeBtn.setAttribute('aria-label', 'Xóa tệp ' + (file.name || ''));
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', function () {
+        var current = getFiles();
+        current.splice(index, 1);
+        setFiles(current);
+        renderPreview();
+        showMediaError('');
+      });
+      mediaWrap.appendChild(removeBtn);
+      wrap.appendChild(mediaWrap);
+
+      var meta = document.createElement('div');
+      meta.className = 'rv-preview-meta';
+      var name = document.createElement('span');
+      name.className = 'rv-preview-name';
+      name.textContent = file.name || 'Tệp';
+      var size = document.createElement('span');
+      size.className = 'rv-preview-size';
       var sizeMb = (Number(file.size) || 0) / (1024 * 1024);
-      meta.textContent = (file.name || 'Tệp') + ' (' + sizeMb.toFixed(1) + ' MB)';
+      size.textContent = sizeMb >= 1 ? sizeMb.toFixed(1) + ' MB' : Math.max(1, Math.round((Number(file.size) || 0) / 1024)) + ' KB';
+      meta.appendChild(name);
+      meta.appendChild(size);
       wrap.appendChild(meta);
+
       preview.appendChild(wrap);
     });
   }
 
   if (mediaInput) {
     mediaInput.addEventListener('change', function () {
-      renderPreview(mediaInput.files);
-      showError('');
+      showMediaError('');
+      renderPreview();
     });
   }
 
@@ -156,6 +205,7 @@
     event.preventDefault();
     showError('');
     showRatingError('');
+    showMediaError('');
 
     var rating = selectedRating();
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -198,6 +248,8 @@
         }
         if (result.status === 400 && /sao/i.test(message)) {
           showRatingError(message);
+        } else if (result.status === 400 && /(ảnh|video|tệp|dung lượng|định dạng|MB|KB)/i.test(message)) {
+          showMediaError(message);
         } else {
           showError(message);
         }
@@ -208,8 +260,7 @@
         window.FormDraft.clearForm(form);
       }
       try {
-        var payload = { type: 'success', message: 'Gửi đánh giá thành công.' };
-        sessionStorage.setItem('abmt.flash', JSON.stringify(payload));
+        sessionStorage.setItem('abmt.flash', JSON.stringify({ type: 'success', message: 'Gửi đánh giá thành công.' }));
       } catch (e) {}
       var back = form.querySelector('a[href]');
       var backUrl = back ? back.getAttribute('href') : '/account?tab=orders';
