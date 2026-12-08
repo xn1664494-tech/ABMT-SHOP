@@ -106,7 +106,7 @@ router.get('/admin/products', requirePageSection('products'), asyncHandler(async
     filter['variants.stock'] = 0;
   } else if (stockFilter === 'low') {
     filter.$and = filter.$and || [];
-    // approximate: has at least one variant with stock > 0 and <= threshold? tricky; simpler approach below
+    // approximate: has at least one variant with stock > 0 and <= threshold, tricky; simpler approach below
   }
 
   const sortMap = {
