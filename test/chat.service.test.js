@@ -154,8 +154,8 @@ test('handoff trigger: bot khong hieu 2 lan lien tiep', async () => {
   const r1 = await chat.handleCustomerMessage({ identity, text: 'blabla xyz ???' });
   assert.equal(r1.handoff, false);
   const r2 = await chat.handleCustomerMessage({ identity, text: 'sdkfjhsdkfj ???' });
-  assert.equal(r2.handoff, true);
-  assert.equal(r2.conversation.status, 'waiting_admin');
+  assert.equal(r2.handoff, false);
+  assert.equal(r2.conversation.status, 'bot');
 });
 
 test('may trang thai: assign/release/close va reply staff tu tiep nhan', async () => {
@@ -179,7 +179,7 @@ test('may trang thai: assign/release/close va reply staff tu tiep nhan', async (
   assert.equal(closed.status, 'closed');
 });
 
-test('gioi han tan suat: qua 20 tin/10 phut bi chan', async () => {
+test('gioi han tan suat: qua 20 tin/phut bi chan', async () => {
   const chat = reloadChatService();
   chat._rateBuckets.clear();
   const identity = { userId: null, guestId: 'g7' };

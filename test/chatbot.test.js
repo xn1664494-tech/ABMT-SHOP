@@ -25,6 +25,8 @@ test('intentRouter: nhan dien y dinh co ban', () => {
   assert.equal(order.intent, 'order_lookup');
   assert.equal(order.orderCode, 'ORD-20261204-000001');
   assert.equal(detectIntent('tìm áo khoác nam').intent, 'product_search');
+  assert.equal(detectIntent('hủy đơn sau khi nhận hàng').intent, 'cancel_order');
+  assert.equal(detectIntent('mã giảm giá 10000').intent, 'voucher');
 });
 
 test('provider: khong co key/LLM tat thi tra ve disabled', async () => {

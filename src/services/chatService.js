@@ -12,7 +12,7 @@ const { buildHandoffReply } = require('./chatbot/handoff');
 
 const MAX_TEXT = 1000;
 const HISTORY_LIMIT = 50;
-const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 20;
 
 const rateBuckets = new Map();
@@ -193,6 +193,12 @@ async function buildBotReply({ text, identity, conversation }) {
   if (intent === 'handoff' || intent === 'sensitive_handoff') {
     return { handoff: true, reason: intent === 'sensitive_handoff' ? 'sensitive' : 'requested' };
   }
+  if (intent === 'cancel_order') {
+    return { text: 'Mình chưa có thông tin chi tiết về chính sách hủy đơn cho phép. Bạn vui lòng cung cấp mã đơn hàng để mình hỗ trợ kiểm tra.', meta: { intent, quickReplies: quickReplies() } };
+  }
+  if (intent === 'voucher') {
+    return { text: 'Mình chưa có thông tin về mã giảm giá/voucher ưu đãi hiện tại. Bạn có thể xem giá khuyến mãi trên trang sản phẩm hoặc bấm "Gặp nhân viên" để được hỗ trợ.', meta: { intent, quickReplies: quickReplies() } };
+  }
 
   if (llmEnabled()) {
     const recent = await ChatMessage.find({ conversation: conversation._id }).sort({ createdAt: -1 }).limit(8).lean();
@@ -341,10 +347,6 @@ async function handleCustomerMessage({ identity, text, requestHandoff = false })
     const nextFail = (conversation.botFailCount || 0) + 1;
     conversation.botFailCount = nextFail;
     await ChatConversation.updateOne({ _id: conversation._id }, { $set: { botFailCount: nextFail } });
-    if (nextFail >= 2) {
-      await triggerHandoff(conversation, { reason: 'unknown_twice' });
-      return { conversation: toConversationPayload(conversation), messages: [userMsg], handoff: true };
-    }
     const fallback = await addMessage({
       conversation,
       senderType: 'bot',
