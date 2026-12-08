@@ -6,6 +6,7 @@ const Product = require('../../model/Products');
 const Order = require('../../model/Order');
 const Category = require('../../model/Category');
 const CartService = require('../../services/CartService');
+const reviewService = require('../../services/reviewService');
 const { resolveSizeGuide, filterGuideSizes } = require('../../config/sizeGuides');
 const { getFlash } = require('../../utils/flash');
 const presentation = require('../../utils/productPresentation');
@@ -320,6 +321,7 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
     }
   }
 
+  const reviewSummary = await reviewService.getProductReviewSummary(product._id);
   const flash = typeof getFlash === 'function' ? getFlash(req) : [];
   res.render('pages/product-detail', {
     title: product.name,
@@ -343,11 +345,8 @@ router.get('/products/:slug', asyncHandler(async (req, res, next) => {
     })),
     cartCount,
     loggedIn: Boolean(res.locals.currentUser),
-    reviewSummary: {
-      average: 0,
-      count: 0,
-      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-    },
+    reviewSummary,
+    currentPath: req.originalUrl || ('/products/' + product.slug),
   });
 }));
 
@@ -412,11 +411,20 @@ ordersRouter.get('/orders/:id', asyncHandler(async (req, res, next) => {
 
   const flash = getFlash(req);
   res.set('Cache-Control', 'no-store');
+  const detail = buildOrderDetail(order, currentUser.role, isOwner);
+  const reviewedKeys = await reviewService.getReviewedItemKeysForOrder(order._id);
+  const canReviewOrder = isOwner && ['delivered', 'completed'].includes(order.status);
+  detail.items.forEach((item) => {
+    const key = reviewService.makeReviewItemKey(item.productId, item.sku);
+    item.alreadyReviewed = reviewedKeys.has(key);
+    item.canReview = canReviewOrder && !item.alreadyReviewed;
+  });
+
   return res.render('pages/order-detail', {
     title: 'Chi tiết đơn hàng',
     flash,
     locals: {
-      order: buildOrderDetail(order, currentUser.role, isOwner),
+      order: detail,
       isOwner,
       isAdmin,
       autoCompleteDays: getAutoCompleteDays(),

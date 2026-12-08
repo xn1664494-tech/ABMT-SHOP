@@ -145,8 +145,16 @@
                       Đơn giá: <%= item.unitPriceLabel %> (SL: <%= item.qty %>)
                     </p>
                   </div>
-                  <p class="acc-detail-item-total"><%= item.lineTotalLabel %></p>
-                </div>
+                  <div class="acc-detail-item-side">
+                    <p class="acc-detail-item-total"><%= item.lineTotalLabel %></p>
+                    <% if (L.isOwner && order.status && (order.status === 'delivered' || order.status === 'completed')) { %>
+                      <% if (item.alreadyReviewed) { %>
+                        <span class="acc-item-reviewed">Đã đánh giá</span>
+                      <% } else if (item.canReview) { %>
+                        <a class="btn btn-sm btn-ghost acc-item-review-btn" href="/account/orders/<%= encodeURIComponent(order.code) %>/review?product=<%= encodeURIComponent(item.productId || '') %>&sku=<%= encodeURIComponent(item.sku || '') %>">Đánh giá</a>
+                      <% } %>
+                    <% } %>
+                  </div></div>
               <% }) %>
             </div>
           </section>

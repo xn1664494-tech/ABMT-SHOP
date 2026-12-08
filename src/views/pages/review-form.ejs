@@ -1,0 +1,114 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="shop">
+  <%- include('../partials/header') %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var order = L.order || {};
+    var item = L.item || {};
+    var product = L.product || {};
+    var formAction = L.formAction || '/api/reviews';
+    var backUrl = L.backUrl || ('/account/orders/' + encodeURIComponent(order.code || ''));
+  %>
+  <main id="main-content" class="main-content">
+    <div class="wrap page-shell">
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account?tab=orders">Đơn hàng</a>
+          <span class="sep">/</span>
+          <a href="<%= backUrl %>"><%= order.code || 'Chi tiết đơn hàng' %></a>
+          <span class="sep">/</span>
+          <span aria-current="page">Đánh giá sản phẩm</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
+
+      <div class="review-page">
+        <div class="review-page-head">
+          <p class="eyebrow">Đánh giá sản phẩm</p>
+          <h1 class="section-title">Chia sẻ trải nghiệm của bạn</h1>
+          <p class="review-page-sub">Đánh giá của bạn giúp khách hàng khác chọn được sản phẩm phù hợp.</p>
+        </div>
+
+        <div class="review-page-card">
+          <div class="review-product">
+            <div class="review-product-thumb">
+              <% if (item.image) { %>
+                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" loading="lazy" decoding="async">
+              <% } else { %>
+                <div class="review-product-thumb-fallback" aria-hidden="true"></div>
+              <% } %>
+            </div>
+            <div class="review-product-info">
+              <p class="review-product-name"><%= item.name || (product && product.name) || 'Sản phẩm' %></p>
+              <p class="review-product-meta">
+                <% if (item.color) { %><span>Màu: <%= item.color %></span><% } %>
+                <% if (item.size) { %><span><% if (item.color) { %> • <% } %>Size: <%= item.size %></span><% } %>
+                <% if (item.sku) { %><span> • SKU: <%= item.sku %></span><% } %>
+              </p>
+              <p class="review-product-meta">Đơn hàng: <%= order.code || '' %></p>
+            </div>
+          </div>
+
+          <form id="review-form" class="review-form" data-draft-key="review:<%= order.code %>:<%= item.sku %>" data-draft-ttl="5" enctype="multipart/form-data" novalidate>
+            <input type="hidden" name="orderId" value="<%= order.id || '' %>">
+            <input type="hidden" name="productId" value="<%= item.productId || '' %>">
+            <input type="hidden" name="sku" value="<%= item.sku || '' %>">
+            <input type="hidden" name="rating" id="review-rating-value" value="">
+
+            <div class="review-field">
+              <span class="review-label" id="review-rating-label">Số sao <span class="form-required-star" aria-hidden="true">*</span></span>
+              <div class="review-stars" role="radiogroup" aria-labelledby="review-rating-label" data-review-stars>
+                <% for (var i = 1; i <= 5; i++) { %>
+                  <button type="button" class="review-star-btn" data-star="<%= i %>" aria-label="<%= i %> sao" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/></svg>
+                  </button>
+                <% } %>
+              </div>
+              <p class="review-field-hint" data-rating-hint>Chọn từ 1 đến 5 sao.</p>
+            </div>
+
+            <div class="review-field">
+              <label class="review-label" for="review-comment">Bình luận</label>
+              <textarea id="review-comment" name="comment" class="input review-textarea" maxlength="1000" rows="5" placeholder="Chia sẻ cảm nhận về chất lượng, kích cỡ, màu sắc..."></textarea>
+              <div class="review-field-meta">
+                <span class="review-field-hint">Tối đa 1000 ký tự.</span>
+                <span class="review-counter" data-review-counter>0/1000</span>
+              </div>
+            </div>
+
+            <div class="review-field">
+              <label class="review-label" for="review-media">Ảnh / video</label>
+              <p class="review-field-hint">Tối đa <%= L.maxImages %> ảnh (mỗi ảnh tối đa <%= L.maxImageMb %>MB) và <%= L.maxVideos %> video (tối đa <%= L.maxVideoMb %>MB). Định dạng: JPG, PNG, WEBP, MP4, WEBM.</p>
+              <input id="review-media" name="media" class="input review-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
+              <div class="review-preview" data-review-preview aria-live="polite"></div>
+            </div>
+
+            <p class="review-error" data-review-error hidden></p>
+
+            <div class="review-actions">
+              <a class="btn btn-ghost" href="<%= backUrl %>">Quay lại đơn hàng</a>
+              <button type="submit" class="btn btn-primary" data-review-submit>Gửi đánh giá</button>
+            </div>
+            <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Trường bắt buộc</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <%- include('../partials/footer') %>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
+  <script src="/js/review-form.js"></script>
+</body>
+</html>

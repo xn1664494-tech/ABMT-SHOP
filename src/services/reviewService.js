@@ -260,16 +260,20 @@ function buildRatingSummary(aggRows, totalCount) {
 }
 
 async function getProductReviewSummary(productId) {
-  if (!isValidObjectId(productId)) {
-    return { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
+  const empty = { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
+  if (!isValidObjectId(productId)) return empty;
+  if (mongoose.connection.readyState !== 1) return empty;
+  try {
+    const match = { product: new mongoose.Types.ObjectId(String(productId)), status: 'visible' };
+    const rows = await Review.aggregate([
+      { $match: match },
+      { $group: { _id: '$rating', count: { $sum: 1 } } },
+    ]);
+    const total = rows.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
+    return buildRatingSummary(rows, total);
+  } catch (error) {
+    return empty;
   }
-  const match = { product: new mongoose.Types.ObjectId(String(productId)), status: 'visible' };
-  const rows = await Review.aggregate([
-    { $match: match },
-    { $group: { _id: '$rating', count: { $sum: 1 } } },
-  ]);
-  const total = rows.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
-  return buildRatingSummary(rows, total);
 }
 
 function maskName(name) {
@@ -299,11 +303,11 @@ function buildReviewFilter({ rating, hasComment, hasMedia }) {
 }
 
 async function listProductReviews({ productId, rating, hasComment, hasMedia, page = 1, limit = 10 }) {
-  if (!isValidObjectId(productId)) {
-    return { items: [], pagination: { page: 1, limit, total: 0, totalPages: 0 } };
-  }
-
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
+  const empty = { items: [], pagination: { page: 1, limit: safeLimit, total: 0, totalPages: 0 } };
+  if (!isValidObjectId(productId)) return empty;
+  if (mongoose.connection.readyState !== 1) return empty;
+
   const safePage = Math.max(1, Number(page) || 1);
   const skip = (safePage - 1) * safeLimit;
 
@@ -311,61 +315,75 @@ async function listProductReviews({ productId, rating, hasComment, hasMedia, pag
   const extra = buildReviewFilter({ rating, hasComment, hasMedia });
   const filter = { ...base, ...extra };
 
-  const [rows, total] = await Promise.all([
-    Review.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip(skip)
-      .limit(safeLimit)
-      .populate('user', 'name')
-      .lean(),
-    Review.countDocuments(filter),
-  ]);
+  try {
+    const [rows, total] = await Promise.all([
+      Review.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .populate('user', 'name')
+        .lean(),
+      Review.countDocuments(filter),
+    ]);
 
-  const items = rows.map((row) => ({
-    id: String(row._id),
-    authorName: maskName(row.user && row.user.name),
-    rating: row.rating,
-    comment: row.comment || '',
-    variantSize: row.variantSize || '',
-    variantColor: row.variantColor || '',
-    productName: row.productName || '',
-    createdAt: row.createdAt,
-    media: (Array.isArray(row.media) ? row.media : []).map((m) => ({
-      type: m.type,
-      url: m.url,
-      mime: m.mime,
-    })),
-  }));
+    const items = rows.map((row) => ({
+      id: String(row._id),
+      authorName: maskName(row.user && row.user.name),
+      rating: row.rating,
+      comment: row.comment || '',
+      variantSize: row.variantSize || '',
+      variantColor: row.variantColor || '',
+      productName: row.productName || '',
+      createdAt: row.createdAt,
+      media: (Array.isArray(row.media) ? row.media : []).map((m) => ({
+        type: m.type,
+        url: m.url,
+        mime: m.mime,
+      })),
+    }));
 
-  return {
-    items,
-    pagination: {
-      page: safePage,
-      limit: safeLimit,
-      total,
-      totalPages: total > 0 ? Math.ceil(total / safeLimit) : 0,
-    },
-  };
+    return {
+      items,
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages: total > 0 ? Math.ceil(total / safeLimit) : 0,
+      },
+    };
+  } catch (error) {
+    return empty;
+  }
 }
 
 async function findExistingReview({ orderId, productId, sku }) {
   if (!isValidObjectId(orderId) || !isValidObjectId(productId) || !sku) return null;
-  return Review.findOne({
-    order: orderId,
-    product: productId,
-    variantSku: String(sku || '').trim().toUpperCase(),
-  }).select('_id').lean();
+  if (mongoose.connection.readyState !== 1) return null;
+  try {
+    return await Review.findOne({
+      order: orderId,
+      product: productId,
+      variantSku: String(sku || '').trim().toUpperCase(),
+    }).select('_id').lean();
+  } catch (error) {
+    return null;
+  }
 }
 
 async function getReviewedItemKeysForOrder(orderId) {
   if (!isValidObjectId(orderId)) return new Set();
-  const rows = await Review.find({ order: orderId }).select('product variantSku').lean();
-  const set = new Set();
-  rows.forEach((row) => {
-    const key = `${toIdString(row.product)}::${String(row.variantSku || '').toUpperCase()}`;
-    set.add(key);
-  });
-  return set;
+  if (mongoose.connection.readyState !== 1) return new Set();
+  try {
+    const rows = await Review.find({ order: orderId }).select('product variantSku').lean();
+    const set = new Set();
+    rows.forEach((row) => {
+      const key = `${toIdString(row.product)}::${String(row.variantSku || '').toUpperCase()}`;
+      set.add(key);
+    });
+    return set;
+  } catch (error) {
+    return new Set();
+  }
 }
 
 function makeReviewItemKey(productId, sku) {

@@ -7,6 +7,7 @@ const Order = require('../../model/Order');
 const Product = require('../../model/Products');
 const orderStatus = require('../../utils/orderStatus');
 const notificationService = require('../../services/notificationService');
+const reviewService = require('../../services/reviewService');
 const { maskPhone } = require('../../utils/maskPhone');
 const { getFlash } = require('../../utils/flash');
 const { getAutoCompleteDays } = require('../../jobs/autoCompleteOrders');
@@ -203,6 +204,14 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
     }
   }
 
+  const reviewedKeys = await reviewService.getReviewedItemKeysForOrder(order._id);
+  const canReviewOrder = ['delivered', 'completed'].includes(order.status);
+  detail.items.forEach((item) => {
+    const key = reviewService.makeReviewItemKey(item.productId, item.sku);
+    item.alreadyReviewed = reviewedKeys.has(key);
+    item.canReview = canReviewOrder && !item.alreadyReviewed;
+  });
+
   res.set('Cache-Control', 'no-store');
   res.render('pages/order-detail', {
     title: 'Đơn hàng ' + order.code,
@@ -223,6 +232,89 @@ router.get('/account/orders/:code', asyncHandler(async (req, res, next) => {
 }));
 
 // Trang yêu cầu hoàn trả (Shopee-style) — chỉ chủ đơn và còn trong thời hạn.
+// Trang viết đánh giá sản phẩm (chỉ chủ đơn, đơn đã giao/hoàn tất)
+router.get('/account/orders/:code/review', asyncHandler(async (req, res, next) => {
+  if (!res.locals.currentUser) {
+    return res.redirect(302, buildLoginRedirect(req, '/account'));
+  }
+
+  const code = String(req.params.code || '').trim().toUpperCase();
+  const productId = String(req.query.product || '').trim();
+  const sku = String(req.query.sku || '').trim().toUpperCase();
+  const order = code
+    ? await Order.findOne({ code, user: res.locals.currentUser.id }).lean()
+    : null;
+
+  if (!order) {
+    return res.status(404).render('error', {
+      title: 'Không tìm thấy đơn hàng',
+      statusCode: 404,
+      message: 'Đơn hàng không tồn tại hoặc bạn không có quyền xem.',
+    });
+  }
+
+  if (!['delivered', 'completed'].includes(order.status)) {
+    return res.status(403).render('error', {
+      title: 'Không thể đánh giá',
+      statusCode: 403,
+      message: 'Chỉ có thể đánh giá khi đơn hàng đã được giao hoặc hoàn tất.',
+    });
+  }
+
+  const item = (order.items || []).find((entry) => {
+    return String(entry.product) === String(productId)
+      && String(entry.sku || '').toUpperCase() === sku;
+  });
+
+  if (!item) {
+    return res.status(404).render('error', {
+      title: 'Không tìm thấy sản phẩm',
+      statusCode: 404,
+      message: 'Sản phẩm này không thuộc đơn hàng đã mua.',
+    });
+  }
+
+  const existing = await reviewService.findExistingReview({ orderId: order._id, productId, sku });
+  if (existing) {
+    return res.status(409).render('error', {
+      title: 'Đã đánh giá',
+      statusCode: 409,
+      message: 'Bạn đã đánh giá sản phẩm này trong đơn hàng này rồi.',
+    });
+  }
+
+  const { getReviewMediaLimits } = require('../../config/reviewMedia');
+  const limits = getReviewMediaLimits();
+
+  res.set('Cache-Control', 'no-store');
+  return res.render('pages/review-form', {
+    title: 'Đánh giá sản phẩm - ' + (order.code || ''),
+    flash: getFlash(req),
+    locals: {
+      order: {
+        id: String(order._id),
+        code: order.code,
+        status: order.status,
+      },
+      item: {
+        productId: String(item.product),
+        name: item.name || 'Sản phẩm',
+        image: item.image || '',
+        sku: item.sku || '',
+        size: item.size || '',
+        color: item.color || '',
+      },
+      backUrl: '/account/orders/' + encodeURIComponent(order.code),
+      maxImages: limits.maxImages,
+      maxVideos: limits.maxVideos,
+      maxImageMb: Math.round(limits.imageMaxBytes / (1024 * 1024)),
+      maxVideoMb: Math.round(limits.videoMaxBytes / (1024 * 1024)),
+      flash: getFlash(req),
+      currentUser: res.locals.currentUser,
+    },
+  });
+}));
+
 router.get('/account/orders/:code/return', asyncHandler(async (req, res, next) => {
   if (!res.locals.currentUser) {
     return res.redirect(302, buildLoginRedirect(req, '/account'));

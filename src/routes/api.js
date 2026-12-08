@@ -1,8 +1,8 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const { currentUser } = require('../middleware/currentUser');
 
-// API sub-routers (chỉ mount dưới /api)
+// API sub-routers (chá»‰ mount dÆ°á»›i /api)
 router.use('/auth', require('./auth.route'));
 router.use('/profile', require('./profile.route'));
 router.use('/admin', require('./admin.route'));
@@ -15,5 +15,7 @@ router.use('/address', require('./address.route'));
 router.use('/notifications', require('./notification.route'));
 router.use('/chat', require('./chat.route'));
 router.use('/admin/chat', require('./admin-chat.route'));
+router.use('/reviews', require('./review.route'));
 
 module.exports = router;
+
