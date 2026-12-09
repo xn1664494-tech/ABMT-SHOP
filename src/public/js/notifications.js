@@ -6,6 +6,7 @@
   var pollTimer = null;
   var sse = null;
   var lastUnread = 0;
+  var lastCounts = { orders: 0, messages: 0, total: 0 };
   var refreshPromise = null;
   var baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
 
@@ -97,7 +98,7 @@
       });
     });
   }
-  function esc(s) { return String(s == null ? '' : s); }
+
   function fmtTime(iso) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -110,17 +111,54 @@
     return d.toLocaleDateString('vi-VN');
   }
 
-  function setBadge(count) {
-    var n = Number(count) || 0;
-    lastUnread = n;
-    var label = n > 99 ? '99+' : String(n);
+  function normalizeGroup(value) {
+    return value === 'messages' ? 'messages' : (value === 'orders' ? 'orders' : '');
+  }
+
+  function groupForType(type) {
+    var t = String(type || '').toLowerCase();
+    return t.indexOf('chat') === 0 ? 'messages' : 'orders';
+  }
+
+  function labelForGroup(group) {
+    return group === 'messages' ? 'Tin nhắn' : 'Đơn hàng';
+  }
+
+  function iconFor(type) {
+    var t = String(type || '');
+    if (t.indexOf('order') !== -1) return '🧾';
+    if (t.indexOf('return') !== -1) return '↩';
+    if (t.indexOf('chat') !== -1 || t.indexOf('message') !== -1) return '💬';
+    if (t.indexOf('stock') !== -1 || t.indexOf('inventory') !== -1) return '📦';
+    return '🔔';
+  }
+
+  function badgeText(n) {
+    return n > 99 ? '99+' : String(n);
+  }
+
+  function setCounts(counts) {
+    var input = counts || {};
+    var orders = parseInt(input.orders, 10);
+    var messages = parseInt(input.messages, 10);
+    if (isNaN(orders)) orders = lastCounts.orders;
+    if (isNaN(messages)) messages = lastCounts.messages;
+    orders = Math.max(0, orders);
+    messages = Math.max(0, messages);
+    var total = parseInt(input.total, 10);
+    if (isNaN(total)) total = orders + messages;
+    total = Math.max(0, total);
+
+    lastCounts = { orders: orders, messages: messages, total: total };
+    lastUnread = total;
+
     document.querySelectorAll('[data-notif-badge]').forEach(function (el) {
-      el.textContent = label;
-      el.hidden = n <= 0;
+      el.textContent = badgeText(total);
+      el.hidden = total <= 0;
     });
     document.querySelectorAll('[data-account-notif-badge]').forEach(function (el) {
-      el.textContent = label;
-      if (n <= 0) {
+      el.textContent = badgeText(total);
+      if (total <= 0) {
         el.hidden = true;
         el.style.display = 'none';
       } else {
@@ -128,7 +166,13 @@
         el.style.display = '';
       }
     });
-    document.title = (n > 0 ? '(' + label + ') ' : '') + baseTitle;
+    document.querySelectorAll('[data-notif-group-badge]').forEach(function (el) {
+      var group = el.getAttribute('data-notif-group-badge') === 'messages' ? 'messages' : 'orders';
+      var n = lastCounts[group];
+      el.textContent = badgeText(n);
+      el.hidden = n <= 0;
+    });
+    document.title = (total > 0 ? '(' + badgeText(total) + ') ' : '') + baseTitle;
   }
 
   function showToast(text) {
@@ -152,97 +196,110 @@
     return mode === 'admin' ? '/admin/notifications' : '/account?tab=notifications';
   }
 
-  function iconFor(type) {
-    var t = String(type || '');
-    if (t.indexOf('order') !== -1) return '🧾';
-    if (t.indexOf('return') !== -1) return '↩';
-    if (t.indexOf('chat') !== -1 || t.indexOf('message') !== -1) return '💬';
-    if (t.indexOf('stock') !== -1 || t.indexOf('inventory') !== -1) return '📦';
-    return '🔔';
-  }
-
-  function emptyStateNode(message) {
+  function emptyStateNode(title, message, icon) {
     var wrap = document.createElement('div');
     wrap.className = 'notif-empty-state';
-    var icon = document.createElement('p');
-    icon.className = 'notif-empty-icon';
-    icon.textContent = '🔔';
-    var title = document.createElement('p');
-    title.className = 'notif-empty-title';
-    title.textContent = 'Chưa có thông báo';
+    var iconEl = document.createElement('p');
+    iconEl.className = 'notif-empty-icon';
+    iconEl.textContent = icon || '🔔';
+    var titleEl = document.createElement('p');
+    titleEl.className = 'notif-empty-title';
+    titleEl.textContent = title;
     var text = document.createElement('p');
     text.className = 'notif-empty-text';
-    text.textContent = message || 'Khi có cập nhật mới, bạn sẽ thấy tại đây.';
-    wrap.appendChild(icon);
-    wrap.appendChild(title);
+    text.textContent = message || '';
+    wrap.appendChild(iconEl);
+    wrap.appendChild(titleEl);
     wrap.appendChild(text);
     return wrap;
   }
 
-  function renderItems(container, items, emptyText) {
+  function emptyMetaForGroup(group, filter) {
+    if (filter === 'unread') {
+      return {
+        title: 'Không có thông báo chưa đọc',
+        text: group === 'messages' ? 'Bạn đã đọc hết tin nhắn.' : 'Bạn đã đọc hết thông báo đơn hàng.',
+        icon: group === 'messages' ? '💬' : '🔔'
+      };
+    }
+    if (group === 'messages') {
+      return { title: 'Chưa có tin nhắn', text: 'Tin nhắn từ nhân viên hỗ trợ sẽ xuất hiện tại đây.', icon: '💬' };
+    }
+    return {
+      title: 'Chưa có thông báo đơn hàng',
+      text: 'Cập nhật về đơn hàng, hoàn trả và tồn kho sẽ xuất hiện tại đây.',
+      icon: '🔔'
+    };
+  }
+
+  function buildItemNode(item) {
+    var wrap = document.createElement('div');
+    wrap.className = 'notif-item-wrap' + (item.readAt ? '' : ' is-unread');
+    wrap.setAttribute('data-notif-id', item.id || '');
+
+    var a = document.createElement('a');
+    a.className = 'notif-item';
+    a.href = item.link || defaultNotifLink();
+    a.setAttribute('data-notif-link', '');
+
+    var icon = document.createElement('span');
+    icon.className = 'notif-item-icon';
+    icon.textContent = iconFor(item.type);
+
+    var body = document.createElement('span');
+    body.className = 'notif-item-body';
+    var title = document.createElement('span');
+    title.className = 'notif-item-title';
+    title.textContent = item.title || 'Thông báo';
+    body.appendChild(title);
+    if (item.body) {
+      var text = document.createElement('span');
+      text.className = 'notif-item-text';
+      text.textContent = item.body;
+      body.appendChild(text);
+    }
+    var time = document.createElement('span');
+    time.className = 'notif-item-time';
+    time.textContent = fmtTime(item.createdAt);
+    body.appendChild(time);
+
+    var dot = document.createElement('span');
+    dot.className = 'notif-item-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    a.appendChild(icon);
+    a.appendChild(body);
+    a.appendChild(dot);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'notif-delete-btn';
+    del.setAttribute('data-notif-delete', '');
+    del.setAttribute('aria-label', 'Xóa thông báo');
+    del.setAttribute('title', 'Xóa thông báo');
+    del.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+    wrap.appendChild(a);
+    wrap.appendChild(del);
+    return wrap;
+  }
+
+  function renderItems(container, items, empty) {
     container.innerHTML = '';
     if (!items || !items.length) {
-      var isPageList = container.hasAttribute('data-notif-page-list');
-      if (isPageList) {
-        container.appendChild(emptyStateNode(emptyText || 'Khi có cập nhật mới, bạn sẽ thấy tại đây.'));
+      if (container.hasAttribute('data-notif-page-list')) {
+        var meta = empty || { title: 'Chưa có thông báo', text: 'Khi có cập nhật mới, bạn sẽ thấy tại đây.', icon: '🔔' };
+        container.appendChild(emptyStateNode(meta.title, meta.text, meta.icon));
       } else {
         var p = document.createElement('p');
         p.className = 'notif-empty';
-        p.textContent = emptyText || 'Chưa có thông báo.';
+        p.textContent = (empty && empty.text) || 'Chưa có thông báo.';
         container.appendChild(p);
       }
       return;
     }
     items.forEach(function (item) {
-      var wrap = document.createElement('div');
-      wrap.className = 'notif-item-wrap' + (item.readAt ? '' : ' is-unread');
-      wrap.setAttribute('data-notif-id', item.id || '');
-
-      var a = document.createElement('a');
-      a.className = 'notif-item';
-      a.href = item.link || defaultNotifLink();
-      a.setAttribute('data-notif-link', '');
-
-      var icon = document.createElement('span');
-      icon.className = 'notif-item-icon';
-      icon.textContent = iconFor(item.type);
-
-      var body = document.createElement('span');
-      body.className = 'notif-item-body';
-      var title = document.createElement('span');
-      title.className = 'notif-item-title';
-      title.textContent = item.title || 'Thông báo';
-      body.appendChild(title);
-      if (item.body) {
-        var text = document.createElement('span');
-        text.className = 'notif-item-text';
-        text.textContent = item.body;
-        body.appendChild(text);
-      }
-      var time = document.createElement('span');
-      time.className = 'notif-item-time';
-      time.textContent = fmtTime(item.createdAt);
-      body.appendChild(time);
-
-      var dot = document.createElement('span');
-      dot.className = 'notif-item-dot';
-      dot.setAttribute('aria-hidden', 'true');
-
-      a.appendChild(icon);
-      a.appendChild(body);
-      a.appendChild(dot);
-
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'notif-delete-btn';
-      del.setAttribute('data-notif-delete', '');
-      del.setAttribute('aria-label', 'Xóa thông báo');
-      del.setAttribute('title', 'Xóa thông báo');
-      del.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-
-      wrap.appendChild(a);
-      wrap.appendChild(del);
-      container.appendChild(wrap);
+      container.appendChild(buildItemNode(item));
     });
   }
 
@@ -258,16 +315,26 @@
     });
   }
 
-  function markAllRead() {
+  function markAllRead(group) {
     var client = api();
     if (!client) return Promise.resolve();
+    var body = {};
+    if (group) body.group = group;
     return withRefreshRetry(function () {
-      return client.post('/api/notifications/read-all', {});
-    }).then(function () {
-      refreshUnreadCount();
-      document.querySelectorAll('.notif-item-wrap.is-unread').forEach(function (el) {
-        el.classList.remove('is-unread');
-      });
+      return client.post('/api/notifications/read-all', body);
+    }).then(function (res) {
+      var data = (res && res.data) || {};
+      if (typeof data.total !== 'undefined') setCounts(data);
+      else refreshUnreadCount();
+      var root = document.querySelector('[data-notif-bell]');
+      if (root) {
+        var list = root.querySelector('[data-notif-list]');
+        if (list) {
+          list.querySelectorAll('.notif-item-wrap.is-unread').forEach(function (el) {
+            el.classList.remove('is-unread');
+          });
+        }
+      }
     }).catch(function (err) {
       console.warn('[notifications] mark all read failed:', statusOf(err), (err && err.message) || err);
     });
@@ -283,21 +350,21 @@
     });
   }
 
-  function deleteRead(scopeType) {
+  function deleteRead(group) {
     var client = api();
     if (!client) return Promise.resolve(null);
     var body = {};
-    if (scopeType) body.type = scopeType;
+    if (group) body.group = group;
     return withRefreshRetry(function () {
       return client.post('/api/notifications/delete-read', body);
     }).then(function (res) { return (res && res.data) || { deleted: 0 }; });
   }
 
-  function deleteAll(scopeType) {
+  function deleteAll(group) {
     var client = api();
     if (!client) return Promise.resolve(null);
     var body = {};
-    if (scopeType) body.type = scopeType;
+    if (group) body.group = group;
     return withRefreshRetry(function () {
       return client.post('/api/notifications/delete-all', body);
     }).then(function (res) { return (res && res.data) || { deleted: 0 }; });
@@ -313,15 +380,30 @@
     el.parentNode.removeChild(el);
   }
 
-  function showEmptyForContainer(container) {
+  function showEmptyForContainer(container, group, filter) {
     if (!container) return;
-    var isPageList = container.hasAttribute('data-notif-page-list');
-    if (isPageList) {
+    var meta = emptyMetaForGroup(group || 'orders', filter || 'all');
+    if (container.hasAttribute('data-notif-page-list')) {
       container.innerHTML = '';
-      container.appendChild(emptyStateNode('Khi có cập nhật mới, bạn sẽ thấy tại đây.'));
+      container.appendChild(emptyStateNode(meta.title, meta.text, meta.icon));
     } else {
-      renderItems(container, [], 'Chưa có thông báo.');
+      renderItems(container, [], meta);
     }
+  }
+
+  function activeGroupOfBell(root) {
+    if (!root) return '';
+    var tab = root.querySelector('[data-notif-tab].is-active');
+    return tab ? normalizeGroup(tab.getAttribute('data-notif-tab')) : '';
+  }
+
+  function groupOfContainer(container) {
+    var bell = container && container.closest ? container.closest('[data-notif-bell]') : null;
+    if (bell) return activeGroupOfBell(bell) || 'orders';
+    var page = container && container.closest ? container.closest('[data-notif-page]') : null;
+    if (page) return page._notifActiveGroup || normalizeGroup(page.getAttribute('data-notif-group')) || 'orders';
+    var bellAny = document.querySelector('[data-notif-bell]');
+    return activeGroupOfBell(bellAny) || 'orders';
   }
 
   function handleDeleteClick(button) {
@@ -329,15 +411,16 @@
     var container = button.closest('[data-notif-list], [data-notif-page-list]');
     var id = wrap ? wrap.getAttribute('data-notif-id') : '';
     if (!id || !wrap || button.disabled) return;
+    var group = groupOfContainer(container);
     button.disabled = true;
-    deleteNotification(id).then(function (data) {
+    deleteNotification(id).then(function () {
       removeNotifElement(wrap);
       if (container && !container.querySelector('[data-notif-id]')) {
         var pageWrap = container.closest('[data-notif-page]');
         if (pageWrap && typeof pageWrap._notifReload === 'function') {
           pageWrap._notifReload();
         } else {
-          showEmptyForContainer(container);
+          showEmptyForContainer(container, group, 'all');
           if (pageWrap) {
             var loadMoreBtn = pageWrap.querySelector('[data-notif-load-more]');
             if (loadMoreBtn) loadMoreBtn.hidden = true;
@@ -345,8 +428,7 @@
           }
         }
       }
-      if (data && typeof data.unreadCount !== 'undefined') setBadge(data.unreadCount);
-      else refreshUnreadCount();
+      refreshUnreadCount();
       showToast('Đã xóa thông báo.');
     }).catch(function (err) {
       console.warn('[notifications] delete failed:', statusOf(err), (err && err.message) || err);
@@ -355,49 +437,47 @@
     });
   }
 
-  function currentPageType(page) {
-    var active = page ? page.querySelector('.notif-filter.is-active[data-notif-type]') : null;
-    return active ? String(active.getAttribute('data-notif-type') || '').trim() : '';
-  }
-
   function handleBulkDelete(scope, root) {
     var dropdown = root && root.closest ? root.closest('[data-notif-bell]') : null;
     var page = root && root.closest ? root.closest('[data-notif-page]') : null;
     var isRead = scope === 'read';
-    var type = page ? currentPageType(page) : '';
+    var group = page
+      ? (page._notifActiveGroup || 'orders')
+      : (dropdown ? (activeGroupOfBell(dropdown) || 'orders') : 'orders');
+    var tabLabel = labelForGroup(group);
     var message = isRead
-      ? (type ? 'Xóa tất cả thông báo đã đọc trong bộ lọc này?' : 'Xóa tất cả thông báo đã đọc?')
-      : (type ? 'Xóa tất cả thông báo trong bộ lọc này? Hành động này không thể hoàn tác.' : 'Xóa tất cả thông báo? Hành động này không thể hoàn tác.');
+      ? 'Xóa tất cả thông báo đã đọc trong tab "' + tabLabel + '"?'
+      : 'Xóa tất cả thông báo trong tab "' + tabLabel + '"? Hành động này không thể hoàn tác.';
     if (!confirmAction(message)) return Promise.resolve();
 
-    var action = isRead ? deleteRead(type) : deleteAll(type);
-    return action.then(function (data) {
+    var action = isRead ? deleteRead(group) : deleteAll(group);
+    return action.then(function () {
       if (page && typeof page._notifReload === 'function') {
         page._notifReload();
       } else if (page) {
-        var listEl = page.querySelector('[data-notif-page-list]');
+        showEmptyForContainer(page.querySelector('[data-notif-page-list]'), group, page._notifFilter || 'all');
         var loadMoreBtn = page.querySelector('[data-notif-load-more]');
         page.setAttribute('data-next-cursor', '');
         if (loadMoreBtn) loadMoreBtn.hidden = true;
-        if (listEl) showEmptyForContainer(listEl);
       }
 
       if (dropdown) {
         var ddList = dropdown.querySelector('[data-notif-list]');
-        if (ddList) loadDropdown(ddList);
-      } else {
-        document.querySelectorAll('[data-notif-dropdown]:not([hidden]) [data-notif-list]').forEach(function (list) { loadDropdown(list); });
+        if (ddList) loadDropdown(ddList, group);
       }
+      document.querySelectorAll('[data-notif-dropdown]:not([hidden]) [data-notif-list]').forEach(function (list) {
+        var bell = list.closest('[data-notif-bell]');
+        loadDropdown(list, activeGroupOfBell(bell) || group);
+      });
 
-      // Đồng bộ trang thông báo (nếu thao tác từ dropdown).
+      // Đồng bộ trang thông báo nếu thao tác từ dropdown.
       if (!page) {
         document.querySelectorAll('[data-notif-page]').forEach(function (p) {
           if (typeof p._notifReload === 'function') p._notifReload();
         });
       }
 
-      if (data && typeof data.unreadCount !== 'undefined') setBadge(data.unreadCount);
-      else refreshUnreadCount();
+      refreshUnreadCount();
       showToast(isRead ? 'Đã xóa thông báo đã đọc.' : 'Đã xóa tất cả thông báo.');
     }).catch(function (err) {
       console.warn('[notifications] bulk delete failed:', statusOf(err), (err && err.message) || err);
@@ -407,17 +487,23 @@
 
   function refreshUnreadCount() {
     var client = api();
-    if (!client) return Promise.resolve(lastUnread);
+    if (!client) return Promise.resolve(lastCounts);
     return withRefreshRetry(function () {
       return client.get('/api/notifications/unread-count');
     }).then(function (res) {
-      var count = res && res.data ? Number(res.data.count) || 0 : 0;
-      setBadge(count);
-      return count;
+      var data = res && res.data ? res.data : {};
+      var total = Number(data.total);
+      if (!isFinite(total)) total = Number(data.count) || 0;
+      var messages = Number(data.messages);
+      var orders = Number(data.orders);
+      if (!isFinite(messages)) messages = 0;
+      if (!isFinite(orders)) orders = Math.max(0, total - messages);
+      setCounts({ orders: orders, messages: messages, total: total });
+      return lastCounts;
     }).catch(function (err) {
       console.warn('[notifications] unread-count failed:', statusOf(err), (err && err.message) || err);
       showErrorInOpenLists();
-      return lastUnread;
+      return lastCounts;
     });
   }
 
@@ -433,7 +519,8 @@
     retry.textContent = 'Thử lại';
     retry.style.marginLeft = '6px';
     retry.addEventListener('click', function () {
-      loadDropdown(container);
+      var bell = container.closest('[data-notif-bell]');
+      loadDropdown(container, activeGroupOfBell(bell) || 'orders');
       refreshUnreadCount();
     });
     p.appendChild(retry);
@@ -446,16 +533,16 @@
     });
   }
 
-  function loadDropdown(listEl) {
+  function loadDropdown(listEl, group) {
     var client = api();
     if (!client || !listEl) return;
+    var activeGroup = normalizeGroup(group) || 'orders';
     listEl.innerHTML = '<p class="notif-empty">Đang tải...</p>';
     return withRefreshRetry(function () {
-      return client.get('/api/notifications?limit=10');
+      return client.get('/api/notifications?limit=10&group=' + encodeURIComponent(activeGroup));
     }).then(function (res) {
       var items = res && res.data && Array.isArray(res.data.items) ? res.data.items : [];
-      // listForUser doesn't accept limit via query in our API; just slice
-      renderItems(listEl, items.slice(0, 10), 'Chưa có thông báo.');
+      renderItems(listEl, items.slice(0, 10), emptyMetaForGroup(activeGroup, 'all'));
     }).catch(function (err) {
       console.warn('[notifications] dropdown load failed:', statusOf(err), (err && err.message) || err);
       renderError(listEl);
@@ -467,10 +554,30 @@
       var btn = root.querySelector('[data-notif-toggle]');
       var dd = root.querySelector('[data-notif-dropdown]');
       var list = root.querySelector('[data-notif-list]');
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-notif-tab]'));
       var readAll = root.querySelector('[data-notif-read-all]');
       var deleteReadBtn = root.querySelector('[data-notif-delete-read]');
       var deleteAllBtn = root.querySelector('[data-notif-delete-all]');
       if (!btn || !dd) return;
+
+      var activeGroup = '';
+
+      function setActiveTab(group, load) {
+        activeGroup = normalizeGroup(group) || 'orders';
+        tabs.forEach(function (tab) {
+          var isActive = tab.getAttribute('data-notif-tab') === activeGroup;
+          tab.classList.toggle('is-active', isActive);
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        if (load && list) loadDropdown(list, activeGroup);
+      }
+
+      function pickDefaultTab() {
+        if (activeGroup) return activeGroup;
+        var group = lastCounts.messages > 0 ? 'messages' : 'orders';
+        setActiveTab(group, false);
+        return group;
+      }
 
       function open() {
         document.querySelectorAll('[data-notif-bell]').forEach(function (other) {
@@ -482,7 +589,15 @@
         });
         dd.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
-        loadDropdown(list);
+        if (!activeGroup) {
+          // Chọn tab mặc định theo số chưa đọc: ưu tiên Tin nhắn khi cả hai đều có.
+          refreshUnreadCount().then(function () {
+            var group = pickDefaultTab();
+            loadDropdown(list, group);
+          });
+        } else {
+          loadDropdown(list, activeGroup);
+        }
       }
       function close() {
         dd.hidden = true;
@@ -500,7 +615,18 @@
         if ((e.key === 'Escape' || e.key === 'Esc') && !dd.hidden) { close(); btn.focus(); }
       });
 
-      if (readAll) readAll.addEventListener('click', function () { markAllRead().then(function () { loadDropdown(list); }); });
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          setActiveTab(tab.getAttribute('data-notif-tab'), true);
+        });
+      });
+
+      if (readAll) {
+        readAll.addEventListener('click', function () {
+          var group = activeGroup || pickDefaultTab();
+          markAllRead(group).then(function () { loadDropdown(list, group); });
+        });
+      }
       if (deleteReadBtn) deleteReadBtn.addEventListener('click', function () { handleBulkDelete('read', deleteReadBtn); });
       if (deleteAllBtn) deleteAllBtn.addEventListener('click', function () { handleBulkDelete('all', deleteAllBtn); });
 
@@ -529,20 +655,29 @@
     var item = null;
     try { item = JSON.parse(event.data); } catch (e) { return; }
     if (!item) return;
-    setBadge(lastUnread + 1);
-    showToast((item.title || 'Thông báo mới') + (item.body ? ': ' + item.body : ''));
-    // refresh open dropdown
-    document.querySelectorAll('[data-notif-dropdown]:not([hidden]) [data-notif-list]').forEach(function (list) { loadDropdown(list); });
-    // prepend on page list
-    var pageList = document.querySelector('[data-notif-page-list]');
-    if (pageList) {
-      renderItems(pageList, [item].concat(collectPageItems(pageList)), 'Chưa có thông báo.');
-    }
-  }
 
-  function collectPageItems(container) {
-    // not easy to reconstruct; just leave and let reload happen
-    return [];
+    var group = groupForType(item.type);
+    lastCounts = {
+      orders: lastCounts.orders + (group === 'orders' ? 1 : 0),
+      messages: lastCounts.messages + (group === 'messages' ? 1 : 0),
+      total: lastCounts.total + 1
+    };
+    setCounts(lastCounts);
+    showToast((item.title || 'Thông báo mới') + (item.body ? ': ' + item.body : ''));
+
+    // Dropdown đang mở đúng tab thì nạp lại danh sách ngắn (không reload trang).
+    document.querySelectorAll('[data-notif-dropdown]:not([hidden]) [data-notif-list]').forEach(function (list) {
+      var bell = list.closest('[data-notif-bell]');
+      var current = activeGroupOfBell(bell) || 'orders';
+      if (current === group) loadDropdown(list, current);
+    });
+
+    // Trang thông báo đang mở đúng tab thì chèn ngay lên đầu danh sách.
+    document.querySelectorAll('[data-notif-page]').forEach(function (page) {
+      if (page._notifActiveGroup === group && typeof page._notifPrepend === 'function') {
+        page._notifPrepend(item);
+      }
+    });
   }
 
   function connectSSE() {
@@ -572,66 +707,66 @@
     if (!page) return;
     var listEl = page.querySelector('[data-notif-page-list]');
     var loadMoreBtn = page.querySelector('[data-notif-load-more]');
+    var groupTabs = Array.prototype.slice.call(page.querySelectorAll('[data-notif-group-tab]'));
     var filters = Array.prototype.slice.call(page.querySelectorAll('[data-notif-filter]'));
     var deleteReadBtn = page.querySelector('[data-notif-delete-read]');
     var deleteAllBtn = page.querySelector('[data-notif-delete-all]');
     var cursor = page.getAttribute('data-next-cursor') || '';
+    var activeGroup = normalizeGroup(page.getAttribute('data-notif-group')) || 'orders';
     var activeFilter = 'all';
-    var activeType = '';
+
+    page._notifActiveGroup = activeGroup;
+    page._notifFilter = activeFilter;
 
     function syncCursor(value) {
       cursor = value || '';
       page.setAttribute('data-next-cursor', cursor);
     }
 
-    function setActive(btn) {
-      filters.forEach(function (b) { b.classList.remove('is-active'); b.setAttribute('aria-selected', 'false'); });
-      btn.classList.add('is-active');
-      btn.setAttribute('aria-selected', 'true');
+    function updateGroupTabs() {
+      groupTabs.forEach(function (tab) {
+        var isActive = tab.getAttribute('data-notif-group-tab') === activeGroup;
+        tab.classList.toggle('is-active', isActive);
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
     }
 
-    function renderPageItems(items, reset) {
-      if (reset) listEl.innerHTML = '';
-      if ((!items || !items.length) && reset) {
-        listEl.appendChild(emptyStateNode('Khi có cập nhật mới, bạn sẽ thấy tại đây.'));
-        return;
-      }
-      (items || []).forEach(function (item) {
-        renderItems(listEl, [item], '');
-        // renderItems cleared container when called with single item; avoid that by appending manually below
+    function updateFilters() {
+      filters.forEach(function (btn) {
+        var isActive = btn.getAttribute('data-notif-filter') === activeFilter;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
+    }
+
+    function setUrlGroup() {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set('group', activeGroup);
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      } catch (e) { /* URL API không khả dụng: bỏ qua */ }
     }
 
     function appendPageItems(items) {
       (items || []).forEach(function (item) {
-        // Build a single item node using the same markup as renderItems.
-        var temp = document.createElement('div');
-        renderItems(temp, [item], '');
-        var node = temp.firstElementChild;
-        if (node) listEl.appendChild(node);
+        if (listEl) listEl.appendChild(buildItemNode(item));
       });
     }
 
     function loadPage(reset) {
-      if (reset) { syncCursor(''); }
+      if (reset) syncCursor('');
       var client = api();
-      if (!client) return Promise.resolve();
-      var url = '/api/notifications?limit=20&';
-      if (activeFilter === 'unread') url += 'unread=1&';
-      if (activeType) url += 'type=' + encodeURIComponent(activeType) + '&';
-      if (!reset && cursor) url += 'cursor=' + encodeURIComponent(cursor) + '&';
+      if (!client || !listEl) return Promise.resolve();
+      var url = '/api/notifications?limit=20&group=' + encodeURIComponent(activeGroup);
+      if (activeFilter === 'unread') url += '&unread=1';
+      if (!reset && cursor) url += '&cursor=' + encodeURIComponent(cursor);
       return withRefreshRetry(function () {
         return client.get(url);
       }).then(function (res) {
         var data = res && res.data ? res.data : {};
         var items = Array.isArray(data.items) ? data.items : [];
         if (reset) {
-          listEl.innerHTML = '';
-          if (!items.length) {
-            listEl.appendChild(emptyStateNode('Khi có cập nhật mới, bạn sẽ thấy tại đây.'));
-          } else {
-            appendPageItems(items);
-          }
+          renderItems(listEl, items, emptyMetaForGroup(activeGroup, activeFilter));
         } else {
           appendPageItems(items);
         }
@@ -640,21 +775,39 @@
       }).catch(function (err) {
         console.warn('[notifications] page load failed:', statusOf(err), (err && err.message) || err);
         if (reset) {
-          listEl.innerHTML = '<p class="notif-empty">Không thể tải thông báo.</p>';
+          renderItems(listEl, [], emptyMetaForGroup(activeGroup, activeFilter));
         }
       });
     }
 
-    page._notifReload = function () { loadPage(true); };
+    page._notifReload = function () { return loadPage(true); };
+    page._notifPrepend = function (item) {
+      if (!item || !listEl) return;
+      if (item.id && listEl.querySelector('[data-notif-id="' + String(item.id).replace(/"/g, '\\"') + '"]')) return;
+      var empty = listEl.querySelector('.notif-empty-state');
+      if (empty) listEl.innerHTML = '';
+      listEl.insertBefore(buildItemNode(item), listEl.firstChild);
+    };
 
-    filters.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        activeFilter = btn.getAttribute('data-notif-filter') || 'all';
-        activeType = btn.getAttribute('data-notif-type') || '';
-        setActive(btn);
+    groupTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        activeGroup = normalizeGroup(tab.getAttribute('data-notif-group-tab')) || 'orders';
+        page._notifActiveGroup = activeGroup;
+        updateGroupTabs();
+        setUrlGroup();
         loadPage(true);
       });
     });
+
+    filters.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeFilter = btn.getAttribute('data-notif-filter') === 'unread' ? 'unread' : 'all';
+        page._notifFilter = activeFilter;
+        updateFilters();
+        loadPage(true);
+      });
+    });
+
     if (loadMoreBtn) loadMoreBtn.addEventListener('click', function () { loadPage(false); });
 
     if (deleteReadBtn) deleteReadBtn.addEventListener('click', function () { handleBulkDelete('read', deleteReadBtn); });
@@ -678,9 +831,6 @@
         markRead(id).finally(function () { window.location.href = link.href; });
       });
     }
-
-    // Load page on arrival with selected filter state (initial server-rendered items already shown)
-    // but keep SSR content; only attach behavior.
   }
 
   function readInitialUnread() {
@@ -693,14 +843,33 @@
     return isNaN(count) ? 0 : count;
   }
 
+  function readInitialGroupCounts() {
+    var counts = { orders: 0, messages: 0 };
+    document.querySelectorAll('[data-notif-group-badge]').forEach(function (el) {
+      var group = el.getAttribute('data-notif-group-badge') === 'messages' ? 'messages' : 'orders';
+      if (el.hidden) return;
+      var text = String(el.textContent || '').trim();
+      var n = text === '99+' ? 99 : parseInt(text, 10);
+      if (!isNaN(n) && n > counts[group]) counts[group] = n;
+    });
+    return counts;
+  }
+
   // Init
   document.addEventListener('DOMContentLoaded', function () {
     // Trang công khai (login/register/error...) không có chuông: không gọi API
     // thông báo để tránh 401/refresh không cần thiết.
     if (!document.querySelector('[data-notif-bell]') && !document.querySelector('[data-notif-page]')) return;
 
-    // Số ban đầu do server render trong badge; API/SSE chỉ cập nhật tiếp.
-    lastUnread = readInitialUnread();
+    // Số ban đầu do server render; API/SSE chỉ cập nhật tiếp.
+    var initialTotal = readInitialUnread();
+    var initialGroups = readInitialGroupCounts();
+    setCounts({
+      orders: initialGroups.orders,
+      messages: initialGroups.messages,
+      total: Math.max(initialTotal, initialGroups.orders + initialGroups.messages)
+    });
+
     initBell();
     initPage();
     refreshUnreadCount();

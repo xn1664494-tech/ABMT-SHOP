@@ -457,8 +457,13 @@ router.get(
   asyncHandler(async (req, res) => {
     const notificationService = require('../../services/notificationService');
     const user = res.locals.currentUser;
+    const requestedGroup = notificationService.normalizeGroup(req.query.group);
+    const unreadGroups = await notificationService.countUnreadGroups(user.id || user._id);
+    const group = requestedGroup || (unreadGroups.messages > 0 ? 'messages' : 'orders');
     const data = await notificationService.listForUser({
       userId: user.id || user._id,
+      group,
+      unreadOnly: String(req.query.unread || '') === '1',
       limit: 20,
     });
     const flash = getFlash(req);
@@ -466,7 +471,7 @@ router.get(
     return res.render('pages/admin-notifications', {
       title: 'Thông báo',
       flash,
-      locals: { items: data.items, nextCursor: data.nextCursor, flash },
+      locals: { items: data.items, nextCursor: data.nextCursor, group, unreadGroups, flash },
     });
   }),
 );

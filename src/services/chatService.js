@@ -307,7 +307,7 @@ async function triggerHandoff(conversation, { reason, botText }) {
       type: 'chat_waiting_human',
       title: 'Có hội thoại cần hỗ trợ',
       body: safePreview(conversation.lastMessagePreview) || 'Khách hàng đang chờ nhân viên hỗ trợ.',
-      link: '/admin/inbox?conversation=' + encodeURIComponent(String(conversation._id)),
+      link: '/admin/inbox?c=' + encodeURIComponent(String(conversation._id)),
       data: { conversationId: String(conversation._id) },
     });
   } catch (e) {}
@@ -530,7 +530,7 @@ async function staffReply({ conversationId, staffUser, text }) {
         type: 'chat_reply',
         title: 'Nhân viên đã trả lời',
         body: safePreview(clean),
-        link: '/',
+        link: '/?chat=open',
         data: { conversationId: String(convo._id) },
         dedupe: false,
       });

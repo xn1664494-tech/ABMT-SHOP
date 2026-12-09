@@ -2,26 +2,35 @@
   var _items = Array.isArray(items) ? items : [];
   var _nextCursor = nextCursor || '';
   var _nextCursorIso = _nextCursor ? new Date(_nextCursor).toISOString() : '';
-  var _showStock = typeof showStock !== 'undefined' ? !!showStock : false;
-  var _emptyTitle = (typeof emptyTitle !== 'undefined' && emptyTitle) ? String(emptyTitle) : 'Chưa có thông báo';
-  var _emptyText = (typeof emptyText !== 'undefined' && emptyText)
-    ? String(emptyText)
-    : 'Khi có cập nhật về đơn hàng, hoàn trả hoặc tin nhắn, bạn sẽ thấy tại đây.';
+  var _activeGroup = (typeof group !== 'undefined' && group === 'messages') ? 'messages' : 'orders';
+  var _groups = (typeof unreadGroups !== 'undefined' && unreadGroups) ? unreadGroups : {};
+  var _ordersUnread = Math.max(0, parseInt(_groups.orders, 10) || 0);
+  var _messagesUnread = Math.max(0, parseInt(_groups.messages, 10) || 0);
   var _listId = (typeof listId !== 'undefined' && listId) ? String(listId) : 'notif-page-list';
   var _defaultLink = (typeof defaultLink !== 'undefined' && defaultLink) ? String(defaultLink) : '/account?tab=notifications';
   var _loadMoreClass = (typeof loadMoreClass !== 'undefined' && loadMoreClass) ? String(loadMoreClass) : 'btn btn-outline';
+  var _emptyTitle = _activeGroup === 'messages' ? 'Chưa có tin nhắn' : 'Chưa có thông báo đơn hàng';
+  var _emptyText = _activeGroup === 'messages'
+    ? 'Tin nhắn từ nhân viên hỗ trợ sẽ xuất hiện tại đây.'
+    : 'Cập nhật về đơn hàng, hoàn trả và tồn kho sẽ xuất hiện tại đây.';
 %>
-<div class="notif-page" data-notif-page data-next-cursor="<%= _nextCursorIso %>">
+<div class="notif-page" data-notif-page data-notif-group="<%= _activeGroup %>" data-next-cursor="<%= _nextCursorIso %>">
   <div class="notif-page-toolbar">
-    <div class="notif-filters" role="tablist" aria-label="Bộ lọc thông báo">
-      <button type="button" class="notif-filter is-active" role="tab" aria-selected="true" data-notif-filter="all">Tất cả</button>
-      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="unread">Chưa đọc</button>
-      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="order">Đơn hàng</button>
-      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="return">Hoàn trả</button>
-      <% if (_showStock) { %>
-      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="stock">Tồn kho</button>
-      <% } %>
-      <button type="button" class="notif-filter" role="tab" aria-selected="false" data-notif-filter="all" data-notif-type="chat">Tin nhắn</button>
+    <div class="notif-page-filters">
+      <div class="notif-tabs notif-tabs--page" role="tablist" aria-label="Nhóm thông báo">
+        <button type="button" class="notif-tab<%= _activeGroup === 'orders' ? ' is-active' : '' %>" role="tab" aria-selected="<%= _activeGroup === 'orders' ? 'true' : 'false' %>" data-notif-group-tab="orders">
+          <span>Đơn hàng</span>
+          <span class="notif-tab-badge" data-notif-group-badge="orders"<%= _ordersUnread > 0 ? '' : ' hidden' %>><%= _ordersUnread > 99 ? '99+' : _ordersUnread %></span>
+        </button>
+        <button type="button" class="notif-tab<%= _activeGroup === 'messages' ? ' is-active' : '' %>" role="tab" aria-selected="<%= _activeGroup === 'messages' ? 'true' : 'false' %>" data-notif-group-tab="messages">
+          <span>Tin nhắn</span>
+          <span class="notif-tab-badge" data-notif-group-badge="messages"<%= _messagesUnread > 0 ? '' : ' hidden' %>><%= _messagesUnread > 99 ? '99+' : _messagesUnread %></span>
+        </button>
+      </div>
+      <div class="notif-subfilters" role="group" aria-label="Lọc thông báo">
+        <button type="button" class="notif-subfilter is-active" data-notif-filter="all" aria-pressed="true">Tất cả</button>
+        <button type="button" class="notif-subfilter" data-notif-filter="unread" aria-pressed="false">Chưa đọc</button>
+      </div>
     </div>
     <div class="notif-bulk-actions">
       <button type="button" class="notif-link-btn" data-notif-delete-read>Xóa đã đọc</button>
@@ -32,7 +41,7 @@
   <div class="notif-page-list" data-notif-page-list id="<%= _listId %>">
     <% if (!_items.length) { %>
       <div class="notif-empty-state">
-        <p class="notif-empty-icon">🔔</p>
+        <p class="notif-empty-icon"><%= _activeGroup === 'messages' ? '💬' : '🔔' %></p>
         <p class="notif-empty-title"><%= _emptyTitle %></p>
         <p class="notif-empty-text"><%= _emptyText %></p>
       </div>

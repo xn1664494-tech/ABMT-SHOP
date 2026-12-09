@@ -72,6 +72,7 @@ const fakeNotification = {
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function match(row, filter) {
+  if (Array.isArray(filter.$and)) return filter.$and.every((sub) => match(row, sub));
   return Object.keys(filter).every((key) => {
     const cond = filter[key];
     const val = row[key];
@@ -80,6 +81,17 @@ function match(row, filter) {
       if (cond.$lt instanceof Date) return new Date(val) < cond.$lt;
       if (cond.$ne !== undefined) return String(val) !== String(cond.$ne);
       if (cond.$nin) return !cond.$nin.includes(val);
+      if (cond.$regex !== undefined) {
+        const rx = cond.$regex instanceof RegExp ? cond.$regex : new RegExp(cond.$regex, cond.$options || '');
+        return rx.test(String(val == null ? '' : val));
+      }
+      if (cond.$not !== undefined) {
+        const inner = cond.$not;
+        if (inner && inner.$regex !== undefined) {
+          const rx = inner.$regex instanceof RegExp ? inner.$regex : new RegExp(inner.$regex, inner.$options || '');
+          return !rx.test(String(val == null ? '' : val));
+        }
+      }
     }
     if (cond === null) return val == null;
     if (val == null) return false;
@@ -161,6 +173,70 @@ test('read-all danh dau da doc tat ca', async () => {
   assert.equal(res.status, 200);
   const count = await request(app).get('/api/notifications/unread-count').set('Cookie', accessCookie(a));
   assert.equal(count.body.data.count, 0);
+});
+
+test('map type sang 2 nhom: don hang va tin nhan', () => {
+  assert.equal(notificationService.notificationGroupOf('order_confirmed'), 'orders');
+  assert.equal(notificationService.notificationGroupOf('order_shipping'), 'orders');
+  assert.equal(notificationService.notificationGroupOf('return_approved'), 'orders');
+  assert.equal(notificationService.notificationGroupOf('stock_low'), 'orders');
+  assert.equal(notificationService.notificationGroupOf('system'), 'orders');
+  assert.equal(notificationService.notificationGroupOf('chat_reply'), 'messages');
+  assert.equal(notificationService.notificationGroupOf('chat_waiting_human'), 'messages');
+  assert.equal(notificationService.normalizeGroup('orders'), 'orders');
+  assert.equal(notificationService.normalizeGroup('messages'), 'messages');
+  assert.equal(notificationService.normalizeGroup('khac'), '');
+});
+
+test('unread-count tra dung orders/messages/total va giu count', async () => {
+  const a = await seedUser({ role: 'customer' });
+  await notificationService.notify({ to: a._id, type: 'order_confirmed', title: 'O1', body: '', link: '/orders/1' });
+  await notificationService.notify({ to: a._id, type: 'return_rejected', title: 'R1', body: '', link: '/orders/2' });
+  await notificationService.notify({ to: a._id, type: 'stock_low', title: 'S1', body: '', link: '/admin/products' });
+  await notificationService.notify({ to: a._id, type: 'chat_reply', title: 'C1', body: '', link: '/', data: { conversationId: 'conv1' } });
+  await notificationService.notify({ to: a._id, type: 'chat_waiting_human', title: 'C2', body: '', link: '/admin/inbox', data: { conversationId: 'conv2' } });
+
+  const res = await request(app).get('/api/notifications/unread-count').set('Cookie', accessCookie(a));
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.orders, 3);
+  assert.equal(res.body.data.messages, 2);
+  assert.equal(res.body.data.total, 5);
+  assert.equal(res.body.data.count, 5, 'field count cu = total');
+});
+
+test('GET list loc theo group va van giu type/cursor', async () => {
+  const a = await seedUser({ role: 'customer' });
+  await notificationService.notify({ to: a._id, type: 'order_confirmed', title: 'O1', body: '', link: '/orders/1' });
+  await notificationService.notify({ to: a._id, type: 'chat_reply', title: 'C1', body: '', link: '/', data: { conversationId: 'conv1' } });
+
+  const orders = await request(app).get('/api/notifications?group=orders').set('Cookie', accessCookie(a));
+  assert.equal(orders.status, 200);
+  assert.deepEqual(orders.body.data.items.map((i) => i.title), ['O1']);
+
+  const messages = await request(app).get('/api/notifications?group=messages').set('Cookie', accessCookie(a));
+  assert.equal(messages.status, 200);
+  assert.deepEqual(messages.body.data.items.map((i) => i.title), ['C1']);
+  assert.equal(messages.body.data.items[0].link, '/?chat=open', 'chat_reply mo khung chat');
+
+  const byType = await request(app).get('/api/notifications?type=order').set('Cookie', accessCookie(a));
+  assert.deepEqual(byType.body.data.items.map((i) => i.title), ['O1']);
+});
+
+test('read-all theo group chi danh dau tab duoc chon', async () => {
+  const a = await seedUser({ role: 'customer' });
+  await notificationService.notify({ to: a._id, type: 'order_confirmed', title: 'O1', body: '', link: '/orders/1' });
+  await notificationService.notify({ to: a._id, type: 'chat_reply', title: 'C1', body: '', link: '/', data: { conversationId: 'conv1' } });
+  const csrf = await getCsrf();
+  const res = await request(app)
+    .post('/api/notifications/read-all')
+    .set('Cookie', [accessCookie(a), csrf.cookie].join('; '))
+    .set('X-CSRF-Token', csrf.token)
+    .send({ group: 'messages' });
+  assert.equal(res.status, 200);
+  const count = await request(app).get('/api/notifications/unread-count').set('Cookie', accessCookie(a));
+  assert.equal(count.body.data.orders, 1);
+  assert.equal(count.body.data.messages, 0);
+  assert.equal(count.body.data.total, 1);
 });
 
 test('loi thong bao khong lam hong notify (tra null)', async () => {

@@ -348,5 +348,17 @@
     } catch (e) {}
   }
 
+  // Tự mở khung chat khi được điều hướng từ thông báo tin nhắn (/?chat=open).
+  function openFromQuery() {
+    try {
+      var url = new URL(window.location.href);
+      if (url.searchParams.get('chat') !== 'open') return;
+      url.searchParams.delete('chat');
+      window.history.replaceState({}, '', url.pathname + (url.search || '') + (url.hash || ''));
+      openPanel();
+    } catch (e) {}
+  }
+
   connect();
+  openFromQuery();
 })();
