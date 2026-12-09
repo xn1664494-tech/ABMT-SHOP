@@ -8,8 +8,10 @@
   var starLabels = Array.prototype.slice.call(form.querySelectorAll('.review-star-label'));
   var commentInput = document.getElementById('review-comment');
   var counter = form.querySelector('[data-review-counter]');
-  var mediaInput = document.getElementById('review-media');
-  var preview = form.querySelector('[data-review-preview]');
+  var imagesInput = document.getElementById('review-images');
+  var videoInput = document.getElementById('review-video');
+  var previewImages = form.querySelector('[data-review-preview-images]');
+  var previewVideo = form.querySelector('[data-review-preview-video]');
   var errorBox = form.querySelector('[data-review-error]');
   var ratingError = form.querySelector('[data-rating-error]');
   var mediaError = form.querySelector('[data-media-error]');
@@ -45,9 +47,15 @@
   }
 
   function showCommentError(message) {
-    if (!commentError) return;
-    commentError.hidden = !message;
-    commentError.textContent = message || '';
+    if (commentError) {
+      commentError.hidden = !message;
+      commentError.textContent = message || '';
+    }
+    if (commentInput) {
+      commentInput.classList.toggle('is-invalid', !!message);
+      if (message) commentInput.setAttribute('aria-invalid', 'true');
+      else commentInput.removeAttribute('aria-invalid');
+    }
   }
 
   function selectedRating() {
@@ -107,23 +115,26 @@
     updateCounter();
   }
 
-  function clearPreview() {
-    if (!preview) return;
-    while (preview.firstChild) preview.removeChild(preview.firstChild);
+  var selectedImages = [];
+  var selectedVideo = [];
+  var MAX_REVIEW_IMAGES = 5;
+  var MAX_REVIEW_VIDEO = 1;
+  var IMAGE_MAX_BYTES = 60 * 1024 * 1024;
+  var VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+
+  function clearPreview(container) {
+    if (!container) return;
+    while (container.firstChild) container.removeChild(container.firstChild);
   }
 
-  function getFiles() {
-    return mediaInput && mediaInput.files ? Array.prototype.slice.call(mediaInput.files) : [];
-  }
-
-  function setFiles(files) {
-    if (!mediaInput) return;
+  function syncInputFiles(input, files) {
+    if (!input) return;
     try {
       var dt = new DataTransfer();
       files.forEach(function (f) { dt.items.add(f); });
-      mediaInput.files = dt.files;
+      input.files = dt.files;
     } catch (e) {
-      // Fallback: cannot programmatically set; keep original.
+      // Nếu trình duyệt không cho gán files, submit sẽ dùng danh sách đã chọn qua FormData thủ công.
     }
   }
 
@@ -134,10 +145,14 @@
     return 'other';
   }
 
-  function renderPreview() {
-    clearPreview();
-    var files = getFiles();
-    if (!preview || !files.length) return;
+  function formatFileSize(bytes) {
+    var sizeMb = (Number(bytes) || 0) / (1024 * 1024);
+    return sizeMb >= 1 ? sizeMb.toFixed(1) + ' MB' : Math.max(1, Math.round((Number(bytes) || 0) / 1024)) + ' KB';
+  }
+
+  function renderMediaList(files, container, kind, onRemove) {
+    clearPreview(container);
+    if (!container || !files.length) return;
 
     files.forEach(function (file, index) {
       var wrap = document.createElement('div');
@@ -145,7 +160,6 @@
 
       var mediaWrap = document.createElement('div');
       mediaWrap.className = 'rv-preview-media-wrap';
-      var kind = fileKind(file);
 
       if (kind === 'image') {
         var img = document.createElement('img');
@@ -165,25 +179,14 @@
         badge.className = 'rv-preview-badge';
         badge.textContent = 'Video';
         mediaWrap.appendChild(badge);
-      } else {
-        var ph = document.createElement('div');
-        ph.className = 'rv-preview-media rv-preview-file';
-        ph.textContent = 'Tệp';
-        mediaWrap.appendChild(ph);
       }
 
       var removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'rv-preview-remove';
-      removeBtn.setAttribute('aria-label', 'Xóa tệp ' + (file.name || ''));
+      removeBtn.setAttribute('aria-label', 'Xóa ' + (kind === 'image' ? 'ảnh ' : 'video ') + (file.name || ''));
       removeBtn.textContent = '×';
-      removeBtn.addEventListener('click', function () {
-        var current = getFiles();
-        current.splice(index, 1);
-        setFiles(current);
-        renderPreview();
-        showMediaError('');
-      });
+      removeBtn.addEventListener('click', function () { onRemove(index); });
       mediaWrap.appendChild(removeBtn);
       wrap.appendChild(mediaWrap);
 
@@ -194,23 +197,71 @@
       name.textContent = file.name || 'Tệp';
       var size = document.createElement('span');
       size.className = 'rv-preview-size';
-      var sizeMb = (Number(file.size) || 0) / (1024 * 1024);
-      size.textContent = sizeMb >= 1 ? sizeMb.toFixed(1) + ' MB' : Math.max(1, Math.round((Number(file.size) || 0) / 1024)) + ' KB';
+      size.textContent = formatFileSize(file.size);
       meta.appendChild(name);
       meta.appendChild(size);
       wrap.appendChild(meta);
 
-      preview.appendChild(wrap);
+      container.appendChild(wrap);
     });
   }
 
-  if (mediaInput) {
-    mediaInput.addEventListener('change', function () {
+  function renderPreview() {
+    renderMediaList(selectedImages, previewImages, 'image', function (index) {
+      selectedImages.splice(index, 1);
+      syncInputFiles(imagesInput, selectedImages);
+      renderPreview();
       showMediaError('');
+    });
+    renderMediaList(selectedVideo, previewVideo, 'video', function (index) {
+      selectedVideo.splice(index, 1);
+      syncInputFiles(videoInput, selectedVideo);
+      renderPreview();
+      showMediaError('');
+    });
+  }
+
+  if (imagesInput) {
+    imagesInput.addEventListener('change', function () {
+      showMediaError('');
+      var incoming = Array.prototype.slice.call(imagesInput.files || []);
+      var rejected = [];
+      var valid = [];
+      incoming.forEach(function (file) {
+        if (fileKind(file) === 'image') valid.push(file);
+        else rejected.push(file);
+      });
+      var remaining = Math.max(0, MAX_REVIEW_IMAGES - selectedImages.length);
+      if (valid.length > remaining) {
+        showMediaError('Chỉ được tải lên tối đa 5 ảnh');
+        valid = valid.slice(0, remaining);
+      } else if (rejected.length) {
+        showMediaError('Chỉ chấp nhận ảnh JPG, PNG, WEBP');
+      }
+      selectedImages = selectedImages.concat(valid);
+      syncInputFiles(imagesInput, selectedImages);
       renderPreview();
     });
   }
 
+  if (videoInput) {
+    videoInput.addEventListener('change', function () {
+      showMediaError('');
+      var incoming = Array.prototype.slice.call(videoInput.files || []);
+      var valid = [];
+      incoming.forEach(function (file) {
+        if (fileKind(file) === 'video') valid.push(file);
+        else if (file) showMediaError('Chỉ chấp nhận video MP4, WEBM');
+      });
+      if (valid.length > MAX_REVIEW_VIDEO) {
+        showMediaError('Chỉ được tải lên tối đa 1 video');
+        valid = valid.slice(0, MAX_REVIEW_VIDEO);
+      }
+      if (valid.length) selectedVideo = valid.slice(0, MAX_REVIEW_VIDEO);
+      syncInputFiles(videoInput, selectedVideo);
+      renderPreview();
+    });
+  }
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     showError('');
@@ -228,18 +279,26 @@
 
     var comment = commentInput ? String(commentInput.value || '').trim() : '';
     if (comment.length > 1000) {
-      showError('Nội dung đánh giá tối đa 1000 ký tự.');
+      showCommentError('Nội dung đánh giá tối đa 1000 ký tự.');
       return;
     }
+
+    if (selectedImages.length > MAX_REVIEW_IMAGES) { showMediaError('Chỉ được tải lên tối đa 5 ảnh'); return; }
+    if (selectedVideo.length > MAX_REVIEW_VIDEO) { showMediaError('Chỉ được tải lên tối đa 1 video'); return; }
+    var oversizedImage = selectedImages.some(function (file) { return Number(file.size) > IMAGE_MAX_BYTES; });
+    if (oversizedImage) { showMediaError('Mỗi ảnh tối đa 60MB'); return; }
+    var oversizedVideo = selectedVideo.some(function (file) { return Number(file.size) > VIDEO_MAX_BYTES; });
+    if (oversizedVideo) { showMediaError('Mỗi video tối đa 100MB'); return; }
 
     var fd = new FormData(form);
     fd.set('rating', String(rating));
     fd.set('comment', comment);
+    fd.delete('images');
+    fd.delete('video');
+    fd.delete('media');
 
-    // Bỏ file rỗng (input file không chọn gì nhưng FormData vẫn gửi part rỗng).
-    if (mediaInput && (!mediaInput.files || mediaInput.files.length === 0)) {
-      fd.delete('media');
-    }
+    selectedImages.forEach(function (file) { fd.append('images', file); });
+    selectedVideo.forEach(function (file) { fd.append('video', file); });
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -258,12 +317,22 @@
     }).then(function (result) {
       var body = result.body || {};
       if (!result.ok) {
-        var message = body.message || 'Không thể gửi đánh giá. Vui lòng thử lại.';
-        if (body.details && body.details.length) {
-          message = body.details.map(function (d) { return d.message; }).join(' ');
-        }
-        if (result.status === 400 && /sao/i.test(message)) {
+        var message = body.message || body.error || 'Không thể gửi đánh giá. Vui lòng thử lại.';
+        if (body.code === 'PROFANITY' && (!body.field || body.field === 'comment')) {
+          var violationDetail = (body.details || []).filter(function (d) { return d && d.field === 'comment'; })[0] || {};
+          var violations = Array.isArray(body.violations) ? body.violations : (violationDetail.violations || []);
+          var quotedWords = violations.map(function (word) { return '«' + word + '»'; }).join(', ');
+          var profanityText = 'Bình luận chứa từ ngữ không phù hợp' + (quotedWords ? ': ' + quotedWords : '') + '. Vui lòng chỉnh sửa rồi gửi lại.';
+          if (!quotedWords && body.message) profanityText = body.message;
+          showCommentError(profanityText);
+          if (commentInput) {
+            commentInput.focus();
+            if (commentInput.scrollIntoView) commentInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        } else if (result.status === 400 && /sao/i.test(message)) {
           showRatingError(message);
+        } else if (body.field === 'comment') {
+          showCommentError(message);
         } else if (result.status === 400 && /(ảnh|video|tệp|dung lượng|định dạng|MB|KB)/i.test(message)) {
           showMediaError(message);
         } else if (result.status === 400 && /(không phù hợp|từ ngữ|bình luận)/i.test(message)) {

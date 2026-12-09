@@ -817,6 +817,10 @@
   cursor: pointer;
 }
 .shop .adm-sb .adm-sb-toggle:hover { color: var(--canvas); background: rgba(253,252,249,.08); }
+.shop .adm-sb .adm-sb-toggle svg { transition: transform .25s ease; transform-origin: center; transform-box: fill-box; display: block; }
+.shop .adm-sb .adm-sb-toggle svg path { transform-box: fill-box; transform-origin: center; transition: transform .25s ease; }
+html[data-adm-collapsed="icon"] .shop .adm-sb .adm-sb-toggle svg path { transform: rotate(180deg); }
+.shop .adm-sb .adm-sb-toggle:focus-visible { outline: 1px solid rgba(253,252,249,.55); outline-offset: 2px; }
 .shop .adm-sb .adm-sb-close { display: none; margin-left: 4px; }
 .shop .adm-sb-resize {
   position: absolute;
@@ -847,7 +851,43 @@ html[data-adm-collapsed="icon"] .shop .adm-sb .adm-logout { justify-content: cen
 .shop .adm-sb .adm-who-avatar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .shop .adm-sb { transition: none !important; }
+  .shop .adm-sb .adm-sb-toggle svg,
+  .shop .adm-sb .adm-sb-toggle svg path { transition: none !important; }
 }
+
+/* ===== Product image upload (admin product form) ===== */
+.shop .adm-upload-drop {
+  border: 1.5px dashed var(--line-strong, #d9d4c9);
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--canvas, #fdfcf9);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.shop .adm-upload-drop:hover,
+.shop .adm-upload-drop:focus-visible,
+.shop .adm-upload-drop.is-dragover { border-color: var(--accent-deep, #4e7f6d); background: var(--mint, #eef6f1); outline: none; }
+.shop .adm-upload-drop p { margin: 0; color: var(--ink-strong, #14181d); font-weight: 600; }
+.shop .adm-upload-drop .adm-hint { margin-top: 6px; font-weight: 400; }
+.shop .adm-upload-drop input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.shop .adm-upload-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.shop .adm-upload-item { position: relative; width: 104px; }
+.shop .adm-upload-item img { width: 104px; height: 104px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line, #efebe3); display: block; }
+.shop .adm-upload-item .adm-upload-cover {
+  position: absolute; left: 6px; bottom: 6px;
+  background: var(--accent-deep, #4e7f6d); color: #fff;
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+}
+.shop .adm-upload-remove {
+  position: absolute; top: 6px; right: 6px;
+  width: 24px; height: 24px; border-radius: 999px; border: 0;
+  background: rgba(20,24,29,.75); color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.shop .adm-upload-remove:hover { background: var(--danger, #c0564b); }
+.shop .adm-upload-error { margin: 8px 0 0; color: #b91c1c; font-size: 13px; }
+.shop .adm-upload-count { margin: 8px 0 0; color: var(--muted, #6b7280); font-size: 12px; }
 
 /* Dashboard scroll panels */
 .shop .adm-scroll-panel { max-height: 420px; overflow-y: auto; }

@@ -14,71 +14,93 @@
             <a class="adm-btn adm-btn--outline" href="/admin/products/new">Thêm sản phẩm</a>
           </div>
 
-          <div class="admin-form-grid">
-            <section class="card admin-form-card" aria-labelledby="categoryFormTitle">
-              <h2 id="categoryFormTitle" class="section-title">Thêm danh mục</h2>
-              <form id="categoryForm" class="admin-form-card" data-api="json" autocomplete="off" data-draft-key="admin-category">
-                <label class="field">
-                  <span>Tên danh mục</span>
-                  <input id="categoryName" name="name" type="text" maxlength="120" required placeholder="Ví dụ: Áo thun">
-                </label>
-                <label class="field">
-                  <span>Danh mục cha</span>
-                  <select id="categoryParent" name="parentId">
-                    <option value="">-- Danh mục gốc --</option>
-                    <% categories.forEach(function (category) { %>
-                      <option value="<%= category.id %>"><%= category.name %></option>
-                    <% }) %>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Thứ tự</span>
-                  <input id="categoryOrder" name="order" type="number" min="0" step="1" value="0">
-                </label>
-                <div class="form-actions">
-                  <button id="categorySubmit" type="submit" class="btn btn-primary">Thêm mới</button>
-                  <button id="categoryCancel" type="button" class="btn btn-ghost" hidden>Hủy chỉnh sửa</button>
-                </div>
-              </form>
+          <div class="adm-cat-layout">
+            <section class="adm-pn" aria-labelledby="categoryFormTitle">
+              <header><h3 id="categoryFormTitle">Thêm danh mục</h3></header>
+              <div class="adm-bd">
+                <form id="categoryForm" data-api="json" autocomplete="off" data-draft-key="admin-category">
+                  <div class="adm-field">
+                    <label class="adm-label" for="categoryName">Tên danh mục *</label>
+                    <input class="adm-input" id="categoryName" name="name" type="text" maxlength="120" required placeholder="Ví dụ: Áo thun">
+                  </div>
+                  <div class="adm-field">
+                    <label class="adm-label" for="categoryParent">Danh mục cha</label>
+                    <select class="adm-select" id="categoryParent" name="parentId">
+                      <option value="">-- Danh mục gốc --</option>
+                      <% categories.forEach(function (category) { %>
+                        <option value="<%= category.id %>"><%= category.name %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="adm-field">
+                    <label class="adm-label" for="categoryOrder">Thứ tự</label>
+                    <input class="adm-input" id="categoryOrder" name="order" type="number" min="0" step="1" value="0">
+                  </div>
+                  <div class="adm-cat-actions">
+                    <button id="categorySubmit" type="submit" class="adm-btn">Thêm mới</button>
+                    <button id="categoryCancel" type="button" class="adm-btn adm-btn--ghost" hidden>Hủy chỉnh sửa</button>
+                  </div>
+                </form>
+              </div>
             </section>
 
-            <section class="card" style="padding: 0; overflow: hidden;" aria-labelledby="categoryListTitle">
-              <h2 id="categoryListTitle" class="section-title" style="padding: 16px 18px 0; margin: 0;">Danh sách danh mục</h2>
-              <div style="overflow-x: auto;">
-                <table id="categoryList" class="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Tên</th>
-                      <th>Slug</th>
-                      <th>Danh mục cha</th>
-                      <th>Thứ tự</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <% categories.forEach(function (category) { %>
-                      <% var parent = category.parentId && categoryById[category.parentId]; %>
-                      <tr
-                        data-id="<%= category.id %>"
-                        data-name="<%= category.name %>"
-                        data-parent-id="<%= category.parentId || '' %>"
-                        data-order="<%= category.order || 0 %>"
-                      >
-                        <td><%= category.name %></td>
-                        <td><code><%= category.slug %></code></td>
-                        <td><%= parent ? parent.name : '—' %></td>
-                        <td><%= category.order || 0 %></td>
-                        <td>
-                          <div class="admin-actions">
-                            <button type="button" class="btn btn-ghost btn-sm" data-action="edit-category" data-id="<%= category.id %>">Sửa</button>
-                            <button type="button" class="btn btn-danger btn-sm" data-action="delete-category" data-id="<%= category.id %>">Xóa</button>
-                          </div>
-                        </td>
+            <section class="adm-pn" aria-labelledby="categoryListTitle">
+              <header><h3 id="categoryListTitle">Danh sách danh mục</h3></header>
+              <div class="adm-bd">
+                <div class="adm-tw" role="region" tabindex="0">
+                  <table id="categoryList" class="adm-table">
+                    <thead>
+                      <tr>
+                        <th>Tên</th>
+                        <th>Slug</th>
+                        <th>Danh mục cha</th>
+                        <th>Thứ tự</th>
+                        <th>Thao tác</th>
                       </tr>
-                    <% }) %>
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      <% categories.forEach(function (category) { %>
+                        <% var parent = category.parentId && categoryById[category.parentId]; %>
+                        <tr
+                          data-id="<%= category.id %>"
+                          data-name="<%= category.name %>"
+                          data-parent-id="<%= category.parentId || '' %>"
+                          data-order="<%= category.order || 0 %>"
+                        >
+                          <td><span class="adm-cell-main"><%= category.name %></span></td>
+                          <td><span class="adm-code"><%= category.slug %></span></td>
+                          <td><%= parent ? parent.name : '—' %></td>
+                          <td><%= category.order || 0 %></td>
+                          <td>
+                            <div class="adm-cat-row-actions">
+                              <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-action="edit-category" data-id="<%= category.id %>">Sửa</button>
+                              <button type="button" class="adm-btn adm-btn--danger adm-btn--sm" data-action="delete-category" data-id="<%= category.id %>">Xóa</button>
+                            </div>
+                          </td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           </div>
+
+<script nonce="<%= cspNonce %>">
+(function () {
+  var titleEl = document.getElementById('categoryFormTitle');
+  if (!titleEl) return;
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-action="edit-category"]')) {
+      titleEl.textContent = 'Sửa danh mục';
+    }
+  });
+  var cancelEl = document.getElementById('categoryCancel');
+  if (cancelEl) {
+    cancelEl.addEventListener('click', function () {
+      titleEl.textContent = 'Thêm danh mục';
+    });
+  }
+})();
+</script>
 <%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>

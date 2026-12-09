@@ -6,7 +6,7 @@ const LOCAL_IMAGE_REGEX = /^\/[A-Za-z0-9._~\-\/]+$/;
 const COLOR_CODE_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 const MIN_IMAGES = 3;
-const MAX_IMAGES = 8;
+const MAX_IMAGES = 6;
 const MAX_NAME_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 2000;
 

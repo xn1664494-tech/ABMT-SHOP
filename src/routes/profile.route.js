@@ -65,8 +65,9 @@ router.post(
   csrfProtection,
   asyncHandler(async (req, res) => {
     const userId = req.user._id || req.user.id;
-    const { fullName, phone, province, ward, detail, provinceCode, wardCode } =
-      req.body || {};
+    const body = req.body || {};
+    const { fullName, phone, province, ward, detail, provinceCode, wardCode } = body;
+    const makeDefault = body.isDefault === true;
 
     if (!fullName || !phone || !detail) {
       throw new ErrorResponse('Thiếu thông tin địa chỉ', 400);
@@ -91,19 +92,55 @@ router.post(
       throw new ErrorResponse('Người dùng không tồn tại', 404);
     }
 
-    if ((user.addresses || []).length >= 3) {
+    if (!user.addresses) user.addresses = [];
+    const addresses = user.addresses;
+    const incomingPhone = String(phone).trim();
+    const incomingDetail = String(detail).trim();
+    const incomingWardCode = provinceCode && wardCode ? String(wardCode).trim() : '';
+    const phoneKey = incomingPhone.replace(/\s+/g, '');
+
+    const duplicateIdx = addresses.findIndex((addr) => {
+      const addrPhone = String(addr.phone || '').trim().replace(/\s+/g, '');
+      const addrWardCode = String(addr.wardCode || '').trim();
+      const addrDetail = String(addr.street || '').trim();
+      return addrPhone === phoneKey
+        && addrWardCode === incomingWardCode
+        && addrDetail === incomingDetail;
+    });
+
+    if (duplicateIdx >= 0) {
+      if (makeDefault) {
+        addresses.forEach((addr, index) => {
+          addr.isDefault = index === duplicateIdx;
+        });
+        await user.save();
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Địa chỉ đã có trong sổ địa chỉ',
+        data: { address: addresses[duplicateIdx], duplicate: true },
+      });
+    }
+
+    if (addresses.length >= 3) {
       throw new ErrorResponse('Đã đạt tối đa 3 địa chỉ', 400);
     }
 
-    user.addresses.push({
-      recipient: fullName,
-      phone,
+    const willBeDefault = addresses.length === 0 || makeDefault;
+    if (willBeDefault) {
+      addresses.forEach((addr) => { addr.isDefault = false; });
+    }
+
+    addresses.push({
+      recipient: String(fullName).trim(),
+      phone: incomingPhone,
       city: finalProvince,
       ward: finalWard,
-      street: detail,
-      provinceCode: provinceCode && wardCode ? String(provinceCode) : undefined,
-      wardCode: provinceCode && wardCode ? String(wardCode) : undefined,
-      isDefault: (user.addresses || []).length === 0,
+      street: incomingDetail,
+      provinceCode: incomingWardCode ? String(provinceCode).trim() : undefined,
+      wardCode: incomingWardCode || undefined,
+      isDefault: willBeDefault,
     });
 
     await user.save();

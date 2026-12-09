@@ -169,6 +169,18 @@ test('ma tran quyen anh huong dung route', async () => {
   assert.equal(res.status, 403);
 });
 
+test('accounts/add tu choi email bi che bang thong bao tieng Viet theo truong', async () => {
+  const csrf = await getCsrf();
+  const res = await request(app)
+    .post('/api/auth/accounts/add')
+    .set('Cookie', csrf.cookie)
+    .set('X-CSRF-Token', csrf.token)
+    .send({ email: 'te***@gmail.com', password: 'Password123!' });
+  assert.equal(res.status, 400);
+  const details = res.body.details || (res.body.data && res.body.data.details) || [];
+  assert.ok(details.some((d) => d.field === 'email' && d.message === 'Email không hợp lệ'));
+});
+
 test('switcher add/switch: add tai khoan bang mat khau va chuyen', async () => {
   const bcrypt = require('bcryptjs');
   const password = 'Password123!';

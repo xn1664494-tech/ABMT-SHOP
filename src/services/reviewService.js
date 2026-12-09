@@ -6,7 +6,7 @@ const Review = require('../model/Review');
 const Order = require('../model/Order');
 const Product = require('../model/Products');
 const ErrorResponse = require('../utils/appError');
-const { containsBannedWords } = require('../config/bannedWords');
+const { findBannedWords } = require('../config/bannedWords');
 const {
   REVIEW_UPLOAD_DIR,
   REVIEW_UPLOAD_PUBLIC_PREFIX,
@@ -40,8 +40,14 @@ function assertComment(comment) {
   if (comment.length > maxCommentLength) {
     throw new ErrorResponse(`Nội dung đánh giá tối đa ${maxCommentLength} ký tự`, 400);
   }
-  if (containsBannedWords(comment)) {
-    throw new ErrorResponse('Bình luận chứa từ ngữ không phù hợp, vui lòng chỉnh sửa.', 400);
+  const violations = findBannedWords(comment);
+  if (violations.length > 0) {
+    const error = new ErrorResponse('Bình luận chứa từ ngữ không phù hợp.', 400);
+    error.code = 'PROFANITY';
+    error.field = 'comment';
+    error.violations = violations;
+    error.details = [{ field: 'comment', message: error.message, violations }];
+    throw error;
   }
   return comment;
 }
@@ -306,7 +312,16 @@ function buildReviewFilter({ rating, hasComment, hasMedia }) {
   return filter;
 }
 
-async function listProductReviews({ productId, rating, hasComment, hasMedia, page = 1, limit = 10 }) {
+async function listProductReviews({
+  productId,
+  rating,
+  hasComment,
+  hasMedia,
+  page = 1,
+  limit = 10,
+  currentUserId = null,
+  isAdmin = false,
+}) {
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 10));
   const empty = { items: [], pagination: { page: 1, limit: safeLimit, total: 0, totalPages: 0 } };
   if (!isValidObjectId(productId)) return empty;
@@ -326,25 +341,69 @@ async function listProductReviews({ productId, rating, hasComment, hasMedia, pag
         .skip(skip)
         .limit(safeLimit)
         .populate('user', 'name')
+        .populate('replies.user', 'name')
         .lean(),
       Review.countDocuments(filter),
     ]);
 
-    const items = rows.map((row) => ({
-      id: String(row._id),
-      authorName: maskName(row.user && row.user.name),
-      rating: row.rating,
-      comment: row.comment || '',
-      variantSize: row.variantSize || '',
-      variantColor: row.variantColor || '',
-      productName: row.productName || '',
-      createdAt: row.createdAt,
-      media: (Array.isArray(row.media) ? row.media : []).map((m) => ({
-        type: m.type,
-        url: m.url,
-        mime: m.mime,
-      })),
-    }));
+    const viewerId = currentUserId ? String(currentUserId) : '';
+    const reactionTypes = Review.REACTION_TYPES || ['👍', '❤️', '😂', '😮', '😢'];
+
+    const items = rows.map((row) => {
+      const reviewId = String(row._id);
+      const reviewUserId = toIdString(row.user);
+      const reactions = Array.isArray(row.reactions) ? row.reactions : [];
+      const reactionCounts = reactionTypes.reduce((acc, type) => {
+        acc[type] = 0;
+        return acc;
+      }, {});
+      reactions.forEach((reaction) => {
+        if (reaction && Object.prototype.hasOwnProperty.call(reactionCounts, reaction.type)) {
+          reactionCounts[reaction.type] += 1;
+        }
+      });
+      const ownReaction = viewerId
+        ? (reactions.find((reaction) => reaction && toIdString(reaction.user) === viewerId && reactionTypes.includes(reaction.type)) || {}).type || ''
+        : '';
+
+      const replies = (Array.isArray(row.replies) ? row.replies : []).map((reply) => {
+        const replyId = String(reply._id || '');
+        const replyUserId = toIdString(reply.user);
+        const replyAuthorName = reply.user && reply.user.name ? maskName(reply.user.name) : 'Người dùng';
+        return {
+          id: replyId,
+          content: reply.content || '',
+          authorName: replyAuthorName,
+          isAdmin: Boolean(reply.isAdmin),
+          createdAt: reply.createdAt,
+          canDelete: Boolean(viewerId && (replyUserId === viewerId || isAdmin)),
+        };
+      });
+
+      return {
+        id: reviewId,
+        authorName: maskName(row.user && row.user.name),
+        rating: row.rating,
+        comment: row.comment || '',
+        variantSize: row.variantSize || '',
+        variantColor: row.variantColor || '',
+        productName: row.productName || '',
+        createdAt: row.createdAt,
+        media: (Array.isArray(row.media) ? row.media : []).map((m) => ({
+          type: m.type,
+          url: m.url,
+          mime: m.mime,
+        })),
+        reactions: reactionCounts,
+        reactionCounts,
+        userReaction: ownReaction,
+        replies,
+        canDelete: Boolean(viewerId && (reviewUserId === viewerId || isAdmin)),
+        isAuthor: Boolean(viewerId && reviewUserId === viewerId),
+        isAdmin,
+        isLoggedIn: Boolean(viewerId),
+      };
+    });
 
     return {
       items,

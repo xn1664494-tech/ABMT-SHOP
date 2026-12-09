@@ -120,6 +120,10 @@
       ward: wardField ? wardField.value.trim() : '',
       wardCode: wardCodeField ? wardCodeField.value.trim() : '',
       detail: streetField ? streetField.value.trim() : '',
+      isDefault: (function () {
+        var isDefaultField = getField(form, 'isDefault');
+        return isDefaultField ? Boolean(isDefaultField.checked) : false;
+      })(),
     };
   }
 

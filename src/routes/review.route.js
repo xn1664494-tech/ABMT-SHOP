@@ -8,7 +8,7 @@ const { csrfProtection } = require('../middleware/csrf');
 const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
 const reviewService = require('../services/reviewService');
-const { containsBannedWords } = require('../config/bannedWords');
+const { findBannedWords } = require('../config/bannedWords');
 const {
   getReviewMediaLimits,
   ALLOWED_REVIEW_MIMES,
@@ -42,6 +42,24 @@ function cleanupFiles(files) {
   });
 }
 
+function collectUploadedFiles(req) {
+  if (!req || !req.files) return [];
+  if (Array.isArray(req.files)) return req.files;
+  return Object.keys(req.files).reduce((all, key) => {
+    const value = req.files[key];
+    if (Array.isArray(value)) return all.concat(value);
+    if (value) all.push(value);
+    return all;
+  }, []);
+}
+
+function reviewError(message, code, field, statusCode = 400) {
+  const error = new ErrorResponse(message, statusCode);
+  error.code = code;
+  if (field) error.field = field;
+  return error;
+}
+
 const storage = multer.diskStorage({
   destination(req, file, cb) {
     try {
@@ -60,7 +78,11 @@ const storage = multer.diskStorage({
 function fileFilter(req, file, cb) {
   const mime = String(file.mimetype || '').toLowerCase();
   if (!ALLOWED_REVIEW_MIMES.includes(mime)) {
-    return cb(new ErrorResponse('Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc video MP4, WEBM', 400));
+    return cb(reviewError(
+      'Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc video MP4, WEBM',
+      'REVIEW_FILE_TYPE',
+      file.fieldname,
+    ));
   }
   cb(null, true);
 }
@@ -81,8 +103,16 @@ function makeUpload() {
 
 function uploadReviewMedia(req, res, next) {
   const upload = makeUpload();
-  upload.array('media', getReviewMediaLimits().maxImages + getReviewMediaLimits().maxVideos)(req, res, (error) => {
-    const files = Array.isArray(req.files) ? req.files : [];
+  const limits = getReviewMediaLimits();
+  const fields = [
+    { name: 'images', maxCount: limits.maxImages },
+    { name: 'video', maxCount: limits.maxVideos },
+    // Giữ tương thích client cũ dùng một danh sách "media".
+    { name: 'media', maxCount: maxFilesForLegacy(limits) },
+  ];
+
+  upload.fields(fields)(req, res, (error) => {
+    const files = collectUploadedFiles(req);
     if (!error) return next();
 
     // Dọn file tạm nếu multer đã ghi dở.
@@ -90,19 +120,30 @@ function uploadReviewMedia(req, res, next) {
 
     // Multer errors
     if (error.code === 'LIMIT_FILE_SIZE') {
-      const limits = getReviewMediaLimits();
-      return next(new ErrorResponse(
-        `Tệp vượt quá dung lượng cho phép (tối đa ${Math.round(limits.imageMaxBytes / (1024 * 1024))}MB/ảnh, ${Math.round(limits.videoMaxBytes / (1024 * 1024))}MB/video)`,
-        400,
+      const mime = String((error.file && error.file.mimetype) || '').toLowerCase();
+      const fieldName = String(error.field || (error.file && error.file.fieldname) || '');
+      const isVideo = fieldName === 'video' || mime.startsWith('video/');
+      const maxMb = Math.round((isVideo ? limits.videoMaxBytes : limits.imageMaxBytes) / (1024 * 1024));
+      return next(reviewError(
+        `${isVideo ? 'Mỗi video' : 'Mỗi ảnh'} tối đa ${maxMb}MB`,
+        'REVIEW_FILE_TOO_LARGE',
+        fieldName,
       ));
     }
     if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
-      const limits = getReviewMediaLimits();
-      return next(new ErrorResponse(`Chỉ được tải lên tối đa ${limits.maxImages} ảnh và ${limits.maxVideos} video`, 400));
+      return next(reviewError(
+        `Chỉ được tải lên tối đa ${limits.maxImages} ảnh và ${limits.maxVideos} video`,
+        'REVIEW_FILE_COUNT',
+        error.field,
+      ));
     }
     if (error instanceof ErrorResponse) return next(error);
-    return next(new ErrorResponse('Không thể tải tệp lên. Vui lòng thử lại.', 400));
+    return next(reviewError('Không thể tải tệp lên. Vui lòng thử lại.', 'REVIEW_UPLOAD_FAILED'));
   });
+}
+
+function maxFilesForLegacy(limits) {
+  return limits.maxImages + limits.maxVideos;
 }
 
 function readMagic(filePath) {
@@ -135,33 +176,42 @@ function validateAndMoveFiles(files, { orderId }) {
     const size = Number(file.size) || 0;
 
     if (!detectedMime) {
-      throw new ErrorResponse('Tệp tải lên không đúng định dạng ảnh hoặc video hợp lệ', 400);
+      throw reviewError('Tệp tải lên không đúng định dạng ảnh hoặc video hợp lệ', 'REVIEW_FILE_TYPE', file.fieldname);
     }
     if (!isAllowedImageMime(detectedMime) && !isAllowedVideoMime(detectedMime)) {
       // e.g. GIF detected -> not allowed
-      throw new ErrorResponse('Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc video MP4, WEBM', 400);
+      throw reviewError('Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc video MP4, WEBM', 'REVIEW_FILE_TYPE', file.fieldname);
     }
     const jpegAlias = declaredMime === 'image/pjpeg' && detectedMime === 'image/jpeg';
     if (declaredMime !== detectedMime && !jpegAlias) {
-      throw new ErrorResponse('Loại tệp khai báo không khớp với nội dung tệp thực tế', 400);
+      throw reviewError('Loại tệp khai báo không khớp với nội dung tệp thực tế', 'REVIEW_FILE_TYPE', file.fieldname);
     }
 
+    const fieldName = String(file.fieldname || '');
     const kind = isAllowedImageMime(detectedMime) ? 'image' : 'video';
+
+    if (fieldName === 'images' && kind !== 'image') {
+      throw reviewError('Ô images chỉ chấp nhận ảnh JPG, PNG, WEBP', 'REVIEW_FILE_TYPE', fieldName);
+    }
+    if (fieldName === 'video' && kind !== 'video') {
+      throw reviewError('Ô video chỉ chấp nhận video MP4, WEBM', 'REVIEW_FILE_TYPE', fieldName);
+    }
+
     if (kind === 'image') {
       imageCount += 1;
       if (imageCount > limits.maxImages) {
-        throw new ErrorResponse(`Chỉ được tải lên tối đa ${limits.maxImages} ảnh`, 400);
+        throw reviewError(`Chỉ được tải lên tối đa ${limits.maxImages} ảnh`, 'REVIEW_FILE_COUNT', fieldName);
       }
       if (size > limits.imageMaxBytes) {
-        throw new ErrorResponse(`Mỗi ảnh tối đa ${Math.round(limits.imageMaxBytes / (1024 * 1024))}MB`, 400);
+        throw reviewError(`Mỗi ảnh tối đa ${Math.round(limits.imageMaxBytes / (1024 * 1024))}MB`, 'REVIEW_FILE_TOO_LARGE', fieldName);
       }
     } else {
       videoCount += 1;
       if (videoCount > limits.maxVideos) {
-        throw new ErrorResponse(`Chỉ được tải lên tối đa ${limits.maxVideos} video`, 400);
+        throw reviewError(`Chỉ được tải lên tối đa ${limits.maxVideos} video`, 'REVIEW_FILE_COUNT', fieldName);
       }
       if (size > limits.videoMaxBytes) {
-        throw new ErrorResponse(`Mỗi video tối đa ${Math.round(limits.videoMaxBytes / (1024 * 1024))}MB`, 400);
+        throw reviewError(`Mỗi video tối đa ${Math.round(limits.videoMaxBytes / (1024 * 1024))}MB`, 'REVIEW_FILE_TOO_LARGE', fieldName);
       }
     }
 
@@ -204,7 +254,7 @@ router.post(
   csrfProtection,
   uploadReviewMedia,
   asyncHandler(async (req, res) => {
-    const files = Array.isArray(req.files) ? req.files : [];
+    const files = collectUploadedFiles(req);
     try {
       const userId = req.user._id || req.user.id;
       const payload = {
@@ -232,8 +282,14 @@ router.post(
       if (comment.length > maxCommentLength) {
         throw new ErrorResponse(`Nội dung đánh giá tối đa ${maxCommentLength} ký tự`, 400);
       }
-      if (containsBannedWords(comment)) {
-        throw new ErrorResponse('Bình luận chứa từ ngữ không phù hợp, vui lòng chỉnh sửa.', 400);
+      const violations = findBannedWords(comment);
+      if (violations.length > 0) {
+        const error = new ErrorResponse('Bình luận chứa từ ngữ không phù hợp.', 400);
+        error.code = 'PROFANITY';
+        error.field = 'comment';
+        error.violations = violations;
+        error.details = [{ field: 'comment', message: error.message, violations }];
+        throw error;
       }
 
       const { media, savedPaths } = validateAndMoveFiles(files, { orderId: order._id });
@@ -276,13 +332,25 @@ router.post(
 // GET /api/reviews/product/:productId - danh sách + tổng hợp (public)
 router.get(
   '/product/:productId',
+  optionalAuthenticate,
   asyncHandler(async (req, res) => {
     const { productId } = req.params;
     const { rating, hasComment, hasMedia, page, limit } = req.query;
+    const currentUserId = req.user ? String(req.user._id || req.user.id || '') : '';
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
 
     const [summary, list] = await Promise.all([
       reviewService.getProductReviewSummary(productId),
-      reviewService.listProductReviews({ productId, rating, hasComment, hasMedia, page, limit }),
+      reviewService.listProductReviews({
+        productId,
+        rating,
+        hasComment,
+        hasMedia,
+        page,
+        limit,
+        currentUserId,
+        isAdmin,
+      }),
     ]);
 
     return res.status(200).json({
@@ -293,6 +361,232 @@ router.get(
         pagination: list.pagination,
       },
     });
+  })
+);
+
+const REACTION_TYPES = require('../model/Review').REACTION_TYPES || ['👍', '❤️', '😂', '😮', '😢'];
+const { buildAuditEvent, publishAuditEvent } = require('../services/auditEvent');
+
+function reviewMediaFilePath(url) {
+  const value = String(url || '');
+  const prefix = REVIEW_UPLOAD_PUBLIC_PREFIX + '/';
+  if (value.indexOf(prefix) !== 0) return null;
+
+  const relative = value.slice(prefix.length);
+  const root = path.resolve(REVIEW_UPLOAD_DIR);
+  const fullPath = path.resolve(root, relative);
+  const rootKey = root.toLowerCase();
+  const fullKey = fullPath.toLowerCase();
+  if (fullKey === rootKey || fullKey.indexOf(rootKey + path.sep.toLowerCase()) !== 0) return null;
+  return fullPath;
+}
+
+function reactionCountsFor(review, viewerId) {
+  const reactionCounts = REACTION_TYPES.reduce((acc, type) => {
+    acc[type] = 0;
+    return acc;
+  }, {});
+  const reactions = Array.isArray(review.reactions) ? review.reactions : [];
+  reactions.forEach((reaction) => {
+    if (reaction && Object.prototype.hasOwnProperty.call(reactionCounts, reaction.type)) {
+      reactionCounts[reaction.type] += 1;
+    }
+  });
+  const own = viewerId
+    ? reactions.find((reaction) => reaction && String(reaction.user) === String(viewerId)) || null
+    : null;
+  return { reactionCounts, userReaction: own ? own.type : '' };
+}
+
+function currentReviewUserId(req) {
+  return String((req.user && (req.user._id || req.user.id)) || '');
+}
+
+function isAdminReq(req) {
+  return Boolean(req.user && req.user.role === 'admin');
+}
+
+function throwReplyProfanity(violations) {
+  const error = new ErrorResponse('Phản hồi chứa từ ngữ không phù hợp.', 400);
+  error.code = 'PROFANITY';
+  error.field = 'content';
+  error.violations = violations;
+  error.details = [{ field: 'content', message: error.message, violations }];
+  throw error;
+}
+
+// Xóa bình luận: tác giả hoặc admin. Các reaction/phản hồi embedded bị xóa kèm review.
+router.delete(
+  '/:reviewId',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const Review = require('../model/Review');
+    const reviewId = String(req.params.reviewId || '').trim();
+    if (!reviewId) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+
+    const review = await Review.findById(reviewId);
+    if (!review) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+
+    const userId = currentReviewUserId(req);
+    const authorId = toReviewId(review.user);
+    const isAdmin = isAdminReq(req);
+    const isAuthor = userId && authorId === userId;
+    if (!isAuthor && !isAdmin) throw new ErrorResponse('Bạn không có quyền xóa bình luận này', 403);
+
+    const productId = String(review.product || '');
+    const mediaPaths = (Array.isArray(review.media) ? review.media : [])
+      .map((item) => reviewMediaFilePath(item && item.url))
+      .filter(Boolean);
+    const snapshot = typeof review.toObject === 'function' ? review.toObject() : { ...review };
+
+    await review.deleteOne();
+    mediaPaths.forEach((filePath) => safeUnlink(filePath));
+
+    if (isAdmin) {
+      await publishAuditEvent(buildAuditEvent({
+        actorId: userId,
+        actorRole: req.user.role || 'admin',
+        action: 'review.deleted',
+        targetType: 'Review',
+        targetId: reviewId,
+        before: {
+          reviewId,
+          productId,
+          authorId,
+          orderId: toReviewId(review.order),
+          rating: review.rating,
+          createdAt: review.createdAt,
+          deletedByAdmin: true,
+          reactionsCount: Array.isArray(review.reactions) ? review.reactions.length : 0,
+          repliesCount: Array.isArray(review.replies) ? review.replies.length : 0,
+        },
+        after: {},
+      }));
+    }
+
+    const summary = await reviewService.getProductReviewSummary(productId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Đã xóa bình luận',
+      data: { id: reviewId, reviewId, summary, snapshotDeleted: Boolean(snapshot._id || snapshot.id) },
+    });
+  })
+);
+
+function toReviewId(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  if (value._id) return String(value._id);
+  return String(value);
+}
+
+// Reaction: mỗi user tối đa 1 reaction / review; POST đặt/đổi, DELETE bỏ reaction.
+router.post(
+  '/:reviewId/reactions',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const Review = require('../model/Review');
+    const reviewId = String(req.params.reviewId || '').trim();
+    const type = String((req.body && req.body.type) || '').trim();
+    if (!REACTION_TYPES.includes(type)) throw new ErrorResponse('Loại reaction không hợp lệ', 400);
+
+    const review = await Review.findById(reviewId);
+    if (!review) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+
+    const userId = currentReviewUserId(req);
+    if (!review.reactions) review.reactions = [];
+    const existing = review.reactions.find((reaction) => reaction && String(reaction.user) === userId);
+    if (existing) existing.type = type;
+    else review.reactions.push({ user: userId, type });
+
+    await review.save();
+    return res.status(200).json({ success: true, data: reactionCountsFor(review, userId) });
+  })
+);
+
+router.delete(
+  '/:reviewId/reactions',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const Review = require('../model/Review');
+    const reviewId = String(req.params.reviewId || '').trim();
+    const review = await Review.findById(reviewId);
+    if (!review) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+
+    const userId = currentReviewUserId(req);
+    review.reactions = (review.reactions || []).filter((reaction) => reaction && String(reaction.user) !== userId);
+    await review.save();
+    return res.status(200).json({ success: true, data: reactionCountsFor(review, userId) });
+  })
+);
+
+// Phản hồi 1 cấp, tối đa 500 ký tự và 50 phản hồi / bình luận.
+router.post(
+  '/:reviewId/replies',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const Review = require('../model/Review');
+    const reviewId = String(req.params.reviewId || '').trim();
+    const content = String((req.body && (req.body.content || req.body.text)) || '').trim();
+    if (!content) throw new ErrorResponse('Vui lòng nhập nội dung phản hồi.', 400);
+    if (content.length > 500) throw new ErrorResponse('Phản hồi tối đa 500 ký tự', 400);
+
+    const violations = findBannedWords(content);
+    if (violations.length > 0) throwReplyProfanity(violations);
+
+    const review = await Review.findById(reviewId);
+    if (!review) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+    if (!review.replies) review.replies = [];
+    if (review.replies.length >= 50) throw new ErrorResponse('Mỗi bình luận tối đa 50 phản hồi', 400);
+
+    const userId = currentReviewUserId(req);
+    review.replies.push({
+      user: userId,
+      content,
+      isAdmin: isAdminReq(req),
+    });
+    await review.save();
+
+    const reply = review.replies[review.replies.length - 1];
+    return res.status(201).json({
+      success: true,
+      message: 'Đã gửi phản hồi',
+      data: { id: String(reply._id || ''), replyId: String(reply._id || '') },
+    });
+  })
+);
+
+router.delete(
+  '/:reviewId/replies/:replyId',
+  authenticate,
+  csrfProtection,
+  asyncHandler(async (req, res) => {
+    const Review = require('../model/Review');
+    const reviewId = String(req.params.reviewId || '').trim();
+    const replyId = String(req.params.replyId || '').trim();
+    const review = await Review.findById(reviewId);
+    if (!review) throw new ErrorResponse('Không tìm thấy bình luận', 404);
+
+    let reply = null;
+    if (review.replies && typeof review.replies.id === 'function') reply = review.replies.id(replyId);
+    if (!reply) reply = (review.replies || []).find((item) => item && String(item._id) === replyId) || null;
+    if (!reply) throw new ErrorResponse('Không tìm thấy phản hồi', 404);
+
+    const userId = currentReviewUserId(req);
+    const replyUserId = toReviewId(reply.user);
+    const canDelete = userId && (replyUserId === userId || isAdminReq(req));
+    if (!canDelete) throw new ErrorResponse('Bạn không có quyền xóa phản hồi này', 403);
+
+    if (review.replies && typeof review.replies.pull === 'function') review.replies.pull(replyId);
+    else review.replies = (review.replies || []).filter((item) => item && String(item._id) !== replyId);
+    await review.save();
+
+    return res.status(200).json({ success: true, message: 'Đã xóa phản hồi', data: { id: replyId } });
   })
 );
 

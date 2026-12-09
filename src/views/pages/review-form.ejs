@@ -96,17 +96,28 @@
               </div>
 
               <div class="rv-field">
-                <label class="rv-label" for="review-media">Ảnh / video (không bắt buộc)</label>
-                <div class="rv-upload">
-                  <input id="review-media" name="media" class="rv-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
-                  <label class="rv-upload-trigger" for="review-media">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 20h16"/></svg>
-                    <span class="rv-upload-text">Chọn ảnh hoặc video</span>
-                    <span class="rv-upload-sub">JPG, PNG, WEBP, MP4, WEBM</span>
-                  </label>
+                <span class="rv-label">Ảnh / video (không bắt buộc)</span>
+                <div class="rv-upload-grid">
+                  <div class="rv-upload">
+                    <input id="review-images" name="images" class="rv-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                    <label class="rv-upload-trigger" for="review-images">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 20h16"/></svg>
+                      <span class="rv-upload-text">Chọn ảnh</span>
+                      <span class="rv-upload-sub">JPG, PNG, WEBP</span>
+                    </label>
+                  </div>
+                  <div class="rv-upload">
+                    <input id="review-video" name="video" class="rv-file-input" type="file" accept="video/mp4,video/webm">
+                    <label class="rv-upload-trigger" for="review-video">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 20h16"/></svg>
+                      <span class="rv-upload-text">Chọn video</span>
+                      <span class="rv-upload-sub">MP4, WEBM</span>
+                    </label>
+                  </div>
                 </div>
-                <p class="rv-hint rv-hint-compact">Tối đa <%= L.maxImages %> ảnh (<%= L.maxImageMb %>MB/ảnh) và <%= L.maxVideos %> video (<%= L.maxVideoMb %>MB/video).</p>
-                <div class="rv-preview" data-review-preview aria-live="polite"></div>
+                <p class="rv-hint rv-hint-compact">Tối đa <%= L.maxImages || 5 %> ảnh (<%= L.maxImageMb || 60 %>MB/ảnh) + <%= L.maxVideos || 1 %> video (<%= L.maxVideoMb || 100 %>MB/video).</p>
+                <div class="rv-preview" data-review-preview-images aria-live="polite"></div>
+                <div class="rv-preview" data-review-preview-video aria-live="polite"></div>
                 <p class="rv-error-inline" data-media-error hidden></p>
               </div>
 
