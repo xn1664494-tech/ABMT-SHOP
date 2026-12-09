@@ -256,16 +256,17 @@
 
       if (entry.kind === 'checkbox') {
         var boxes = form.querySelectorAll('input[type="checkbox"][name="' + escapeSelectorValue(name) + '"]');
-        var changed = null;
+        Array.prototype.forEach.call(boxes, function (box) {
+          if (!isSensitiveElement(box)) box.checked = false;
+        });
         (entry.values || []).forEach(function (value) {
           for (var j = 0; j < boxes.length; j++) {
             if (boxes[j].value === value && !isSensitiveElement(boxes[j])) {
               boxes[j].checked = true;
-              changed = boxes[j];
             }
           }
         });
-        if (changed) fire(changed, 'change');
+        if (boxes.length && !isSensitiveElement(boxes[0])) fire(boxes[0], 'change');
         return;
       }
 
@@ -299,6 +300,13 @@
       if (!savedAt || savedAt + DEFAULT_TTL_MINUTES * 60 * 1000 < now()) {
         store.removeItem(key);
         return null;
+      }
+      // Tuyệt đối không khôi phục ô mật khẩu kể cả từ bản nháp cũ: loại mọi
+      // khóa nhạy cảm (theo tên trường) khỏi dữ liệu đã lưu trước khi dùng.
+      if (parsed.data && typeof parsed.data === 'object') {
+        Object.keys(parsed.data).forEach(function (name) {
+          if (isSensitiveName(name)) delete parsed.data[name];
+        });
       }
       return parsed;
     } catch (error) {

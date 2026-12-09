@@ -8,6 +8,11 @@
 
   var checkoutForm = document.getElementById('checkoutForm');
   var addressForm = document.getElementById('aForm');
+  var saveAddressCheckbox = document.getElementById('checkout-save-address');
+  var setDefaultCheckbox = document.getElementById('checkout-set-default');
+  var addressSaveOptions = document.getElementById('checkoutAddressSaveOptions');
+  var addressSaveNote = document.getElementById('checkoutSaveAddressNote');
+  var isLoggedIn = !!(document.body && document.body.getAttribute('data-user-id'));
   var noteEl = document.getElementById('note');
   var noteCnt = document.getElementById('noteCnt');
   var payInfo = document.getElementById('payInfo');
@@ -89,7 +94,50 @@
     var useNew = isNewAddress(selected);
     if (addressForm) addressForm.hidden = !useNew;
     if (useNew) ensureAutocomplete();
+    syncAddressSaveOptions();
     updateRecipientPreview();
+  }
+
+  function getSavedAddressCount() {
+    var saved = getAddressRadios();
+    var count = 0;
+    for (var i = 0; i < saved.length; i += 1) {
+      if (saved[i].value && saved[i].value !== 'new') count += 1;
+    }
+    return count;
+  }
+
+  function syncAddressSaveOptions() {
+    if (!saveAddressCheckbox || !setDefaultCheckbox) return;
+
+    var selected = getSelectedAddress();
+    var visible = isLoggedIn && isNewAddress(selected);
+    var full = getSavedAddressCount() >= 3;
+
+    if (addressSaveOptions) addressSaveOptions.hidden = !visible;
+    if (addressSaveNote) addressSaveNote.hidden = !(visible && full);
+
+    if (visible && full && saveAddressCheckbox.checked) {
+      saveAddressCheckbox.checked = false;
+    }
+
+    saveAddressCheckbox.disabled = !visible || full;
+    setDefaultCheckbox.disabled = !visible || !saveAddressCheckbox.checked;
+  }
+
+  function saveAddressChecked() {
+    var selected = getSelectedAddress();
+    return !!(
+      isLoggedIn &&
+      isNewAddress(selected) &&
+      saveAddressCheckbox &&
+      saveAddressCheckbox.checked &&
+      !saveAddressCheckbox.disabled
+    );
+  }
+
+  function setDefaultChecked() {
+    return !!(saveAddressChecked() && setDefaultCheckbox && setDefaultCheckbox.checked && !setDefaultCheckbox.disabled);
   }
 
   function updateNoteCount() {
@@ -176,7 +224,7 @@
         throw new Error('__validation__');
       }
       payload.address = addressApi.buildAddressPayload(addressForm);
-      delete payload.address.isDefault;
+      payload.address.isDefault = setDefaultChecked();
     } else {
       payload.addressId = selected.value;
     }
@@ -208,6 +256,28 @@
     }, 450);
   }
 
+  function warnAddressSaveFailed(error) {
+    var message = 'Không thể lưu địa chỉ vào sổ địa chỉ, nhưng đơn hàng vẫn được tiếp tục.';
+    if (window.ABMT && window.ABMT.toast) {
+      if (typeof window.ABMT.toast.error === 'function') window.ABMT.toast.error(message);
+      else if (typeof window.ABMT.toast.show === 'function') window.ABMT.toast.show(message, { type: 'error' });
+    }
+  }
+
+  function saveAddressIfRequested(orderPayload) {
+    if (!orderPayload || !orderPayload.address || !saveAddressChecked()) return Promise.resolve();
+
+    var addressPayload = {};
+    Object.keys(orderPayload.address).forEach(function (key) {
+      addressPayload[key] = orderPayload.address[key];
+    });
+    addressPayload.isDefault = setDefaultChecked();
+
+    return window.ABMT.api.post('/api/profile/addresses', addressPayload).catch(function (error) {
+      warnAddressSaveFailed(error);
+    });
+  }
+
   function sendOrder(payload, button) {
     if (submitting) return;
     submitting = true;
@@ -215,15 +285,16 @@
     var request = function () {
       return window.ABMT.api.post('/api/orders', payload);
     };
-    var action = button && window.ABMT.loading
-      ? window.ABMT.loading.wrap(button, request)
-      : request();
 
-    Promise.resolve(action)
-      .then(function (response) {
-        redirectAfterSuccess(response);
-      })
-      .catch(function (error) {
+    saveAddressIfRequested(payload).then(function () {
+      var action = button && window.ABMT.loading
+        ? window.ABMT.loading.wrap(button, request)
+        : request();
+
+      return Promise.resolve(action);
+    }).then(function (response) {
+      redirectAfterSuccess(response);
+    }).catch(function (error) {
         submitting = false;
         if (isPhoneNotVerifiedError(error)) {
           phoneVerified = false;
@@ -333,6 +404,13 @@
     }
   });
 
+  if (saveAddressCheckbox) {
+    saveAddressCheckbox.addEventListener('change', syncAddressSaveOptions);
+  }
+  if (setDefaultCheckbox) {
+    setDefaultCheckbox.addEventListener('change', syncAddressSaveOptions);
+  }
+
   if (noteEl) {
     noteEl.addEventListener('input', updateNoteCount);
     updateNoteCount();
@@ -364,6 +442,7 @@
 
   if (checkoutForm) {
     checkoutForm.addEventListener('submit', handleSubmit);
+    checkoutForm.addEventListener('formdraft:restored', syncAddressSaveOptions);
   }
 
   window.addEventListener('abmt:phone-verified', onPhoneVerified);

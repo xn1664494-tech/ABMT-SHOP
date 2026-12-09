@@ -19,7 +19,7 @@ const validate = (schema, source = 'body') => (req, res, next) => {
       message: issue.message,
     }));
 
-    const error = new ErrorResponse('Du lieu dau vao khong hop le', 400);
+    const error = new ErrorResponse('Dữ liệu đầu vào không hợp lệ', 400);
     error.details = details;
     return next(error);
   }

@@ -1,11 +1,11 @@
 const { z } = require('zod');
 
 const passwordSchema = z
-  .string({ error: 'Mat khau khong duoc de trong' })
-  .min(8, 'Mat khau phai co it nhat 8 ky tu')
-  .max(72, 'Mat khau toi da 72 ky tu')
-  .regex(/[A-Za-z]/, 'Mat khau phai co it nhat 1 chu cai')
-  .regex(/[0-9]/, 'Mat khau phai co it nhat 1 chu so');
+  .string({ error: 'Mật khẩu không được để trống' })
+  .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
+  .max(72, 'Mật khẩu tối đa 72 ký tự')
+  .regex(/[A-Za-z]/, 'Mật khẩu phải có ít nhất 1 chữ cái')
+  .regex(/[0-9]/, 'Mật khẩu phải có ít nhất 1 chữ số');
 
 const registerSchema = z.object({
   name: z
@@ -28,14 +28,16 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   email: z
-    .string({ error: 'Email khong duoc de trong' })
+    .string({ error: 'Email không được để trống' })
     .trim()
     .toLowerCase()
-    .pipe(z.email({ error: 'Email khong hop le' })),
+    // Chặn email đã bị che ("te***@gmail.com"): dấu '*' không bao giờ xuất hiện trong email thật.
+    .refine((value) => !value.includes('*'), 'Email không hợp lệ')
+    .pipe(z.email({ error: 'Email không hợp lệ' })),
   password: z
-    .string({ error: 'Mat khau khong duoc de trong' })
-    .min(1, 'Mat khau khong duoc de trong'),
-  next: z.string({ error: 'next phai la chuoi' }).optional(),
+    .string({ error: 'Mật khẩu không được để trống' })
+    .min(1, 'Mật khẩu không được để trống'),
+  next: z.string({ error: 'next phải là chuỗi' }).optional(),
 });
 
 const resetPasswordSchema = z

@@ -160,6 +160,22 @@
                   <small class="field-error-msg"></small>
                 </div>
               </div>
+
+              <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+              <div class="checkout-address-save-options" id="checkoutAddressSaveOptions">
+                <label class="check">
+                  <input type="checkbox" id="checkout-save-address" name="saveAddress" <%= savedAddresses.length < 3 ? 'checked' : '' %> <%= savedAddresses.length >= 3 ? 'disabled' : '' %>>
+                  <span>Lưu vào sổ địa chỉ</span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" id="checkout-set-default" name="isDefault" <%= savedAddresses.length === 0 ? 'checked' : '' %> <%= savedAddresses.length >= 3 ? 'disabled' : '' %>>
+                  <span>Đặt làm địa chỉ mặc định</span>
+                </label>
+                <small class="field-hint checkout-address-save-note" id="checkoutSaveAddressNote" <%= savedAddresses.length >= 3 ? '' : 'hidden' %>>
+                  Bạn đã đủ 3 địa chỉ. Hãy xóa bớt địa chỉ cũ nếu muốn lưu địa chỉ mới.
+                </small>
+              </div>
+              <% } %>
             </div>
           </section>
 

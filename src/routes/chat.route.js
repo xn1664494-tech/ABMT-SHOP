@@ -5,6 +5,8 @@ const chatService = require('../services/chatService');
 const rateLimit = require('express-rate-limit');
 const hub = require('../realtime/hub');
 const optionalAuth = require('../middleware/optionalAuth');
+const ErrorResponse = require('../utils/appError');
+const { containsBannedWords } = require('../config/bannedWords');
 
 const router = express.Router();
 const chatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, handler: (req, res) => res.status(429).json({ success: false, error: 'Bạn thao tác quá nhanh, vui lòng thử lại.' }) });
@@ -39,6 +41,15 @@ router.get('/conversation', optionalAuth, asyncHandler(async (req, res) => {
 router.post('/messages', chatLimiter, optionalAuth, csrfProtection, asyncHandler(async (req, res) => {
   const identity = getIdentity(req, res);
   const text = typeof req.body.text === 'string' ? req.body.text : '';
+
+  // Kiểm tra trước khi lưu tin nhắn và trước khi chuyển nội dung cho bot/LLM.
+  if (containsBannedWords(text)) {
+    const error = new ErrorResponse('Tin nhắn chứa từ ngữ không phù hợp. Vui lòng nhập lại.', 400);
+    error.code = 'PROFANITY';
+    error.field = 'text';
+    throw error;
+  }
+
   const result = await chatService.handleCustomerMessage({ identity, text });
   return res.json({ success: true, data: result });
 }));

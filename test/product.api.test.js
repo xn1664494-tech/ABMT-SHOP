@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
@@ -851,4 +852,48 @@ test('DELETE /api/products/:id xoa mem thanh cong', async (t) => {
     .set(authHeader(adminToken))
     .set(csrfHeader());
   assert.equal(again.statusCode, 404);
+});
+
+test('POST /api/admin/products/images: tai anh PNG hop le tra URL /uploads/products', async (t) => {
+  if (skipIfUnavailable(t)) return;
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const res = await agent
+    .post('/api/admin/products/images')
+    .set(authHeader(adminToken))
+    .set(csrfHeader())
+    .attach('images', png, { filename: 'test.png', contentType: 'image/png' });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const images = res.body.data.images;
+  assert.equal(images.length, 1);
+  assert.match(images[0], /^\/uploads\/products\/.+\.png$/);
+  const savedPath = path.join(__dirname, '../src/public/uploads/products', path.basename(images[0]));
+  assert.ok(fs.existsSync(savedPath));
+  fs.unlinkSync(savedPath);
+});
+
+test('POST /api/admin/products/images: tu choi dinh dang khong phai anh va qua 6 anh', async (t) => {
+  if (skipIfUnavailable(t)) return;
+  const bad = await agent
+    .post('/api/admin/products/images')
+    .set(authHeader(adminToken))
+    .set(csrfHeader())
+    .attach('images', Buffer.from('hello'), { filename: 'test.txt', contentType: 'text/plain' });
+  assert.equal(bad.status, 400);
+
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const req = agent
+    .post('/api/admin/products/images')
+    .set(authHeader(adminToken))
+    .set(csrfHeader());
+  for (let i = 0; i < 7; i += 1) {
+    req.attach('images', png, { filename: 'test' + i + '.png', contentType: 'image/png' });
+  }
+  const many = await req;
+  assert.equal(many.status, 400);
 });

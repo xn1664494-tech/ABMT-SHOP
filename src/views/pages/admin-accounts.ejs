@@ -103,7 +103,7 @@
       <% } else { %>
         <div class="acc-list" id="acc-list" data-current-user-id="<%= currentUserId %>">
           <% users.forEach(function (u) { %>
-            <button type="button" class="acc-item" data-user-id="<%= u.id %>" data-user-name="<%= u.name %>" data-user-role="<%= u.role %>" data-user-status="<%= u.status %>" data-user-deleted="<%= u.isDeleted ? '1' : '0' %>">
+            <button type="button" class="acc-item" data-user-id="<%= u.id %>" data-user-name="<%= u.name %>" data-user-email="<%= u.email %>" data-user-role="<%= u.role %>" data-user-status="<%= u.status %>" data-user-deleted="<%= u.isDeleted ? '1' : '0' %>">
               <span class="acc-item-main">
                 <span class="acc-item-name"><%= u.name %><% if (String(u.id) === currentUserId) { %> <small>(bạn)</small><% } %></span>
                 <span class="acc-item-sub"><%= u.email %></span>
@@ -178,6 +178,27 @@
     <footer>
       <button type="button" class="adm-btn adm-btn--ghost" data-acc-edit-cancel>Hủy</button>
       <button type="submit" class="adm-btn">Lưu</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="acc-revoke-dialog" class="adm-dialog" aria-labelledby="acc-revoke-title">
+  <form data-draft="off" method="dialog" id="acc-revoke-form" autocomplete="off">
+    <header><h3 id="acc-revoke-title">Thu hồi quyền admin</h3></header>
+    <div class="adm-dialog-body">
+      <p class="adm-hint">Bạn sắp thu hồi quyền quản trị của <b data-acc-revoke-name>tài khoản này</b>. Tài khoản sẽ mất quyền truy cập trang quản trị, phải đăng nhập lại và giữ vai trò mới chọn bên dưới. Hành động này được ghi vào nhật ký kiểm toán.</p>
+      <label class="adm-field"><span class="adm-label">Vai trò mới *</span>
+        <select class="adm-select" data-acc-revoke-role>
+          <option value="customer">Khách hàng</option>
+          <option value="hr">Nhân sự</option>
+          <option value="pr">Truyền thông</option>
+        </select>
+      </label>
+      <p class="adm-dialog-error" data-acc-revoke-error hidden></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-revoke-cancel>Hủy</button>
+      <button type="button" class="adm-btn adm-btn--danger" data-acc-revoke-confirm>Thu hồi quyền admin</button>
     </footer>
   </form>
 </dialog>

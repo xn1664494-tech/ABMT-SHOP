@@ -110,6 +110,24 @@
       err.style.color = '';
     }
 
+    // Hiển thị lỗi 400 của validator theo từng trường (email/mật khẩu) thay vì thông báo chung.
+    function formatFieldErrors(error) {
+      const details = (error && Array.isArray(error.errors) && error.errors)
+        || (error && error.data && Array.isArray(error.data.details) && error.data.details)
+        || (error && error.data && Array.isArray(error.data.errors) && error.data.errors)
+        || null;
+      if (!details || !details.length) return '';
+      const labels = { email: 'Email', password: 'Mật khẩu' };
+      const parts = [];
+      details.forEach(function (item) {
+        if (!item || !item.message) return;
+        const field = String(item.field || '').split('.')[0];
+        const label = labels[field] || field;
+        parts.push(label ? label + ': ' + item.message : item.message);
+      });
+      return parts.length ? parts.join(' ') : '';
+    }
+
     if (cancel) cancel.addEventListener('click', closeAddDialog);
     dialog.addEventListener('cancel', function () { setErr(''); });
 
@@ -129,8 +147,7 @@
           redirectAfterAuth(user, { allowed: context && context.allowed, next: next });
         })
         .catch(function (error) {
-          const msg = (error && error.message) || 'Không thể thêm tài khoản.';
-          setErr(msg);
+          setErr(formatFieldErrors(error) || (error && error.message) || 'Không thể thêm tài khoản.');
           if (error && (error.code === 'ACCOUNT_VAULT_FULL' || error.status === 409)) {
             // keep clear message
           }

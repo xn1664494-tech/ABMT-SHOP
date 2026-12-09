@@ -148,6 +148,38 @@ function findBannedWord(value) {
   return null;
 }
 
+/** Trả về tất cả từ/cụm từ cấm khớp trong nội dung, không trùng lặp. */
+function findBannedWords(value) {
+  const found = [];
+
+  const normalized = normalizeForFilter(value);
+  if (normalized) {
+    const padded = pad(normalized);
+    NORMALIZED_BANNED.forEach((word) => {
+      if (!word || padded.indexOf(' ' + word + ' ') === -1) return;
+      if (found.includes(word)) return;
+      found.push(word);
+    });
+  }
+
+  // Chỉ giữ cụm dài hơn khi một từ/cụm ngắn hơn nằm bên trong cụm dài.
+  const compact = found
+    .filter((word) => !found.some((other) => other !== word && other.length > word.length && other.includes(word)))
+    .sort((a, b) => a.localeCompare(b, 'vi'));
+
+  const exact = normalizeKeepDiacritics(value);
+  if (exact) {
+    const paddedExact = pad(exact);
+    NORMALIZED_BANNED_EXACT.forEach((word) => {
+      if (!word || paddedExact.indexOf(' ' + word + ' ') === -1) return;
+      if (compact.includes(word)) return;
+      compact.push(word);
+    });
+  }
+
+  return compact;
+}
+
 function containsBannedWords(value) {
   return findBannedWord(value) !== null;
 }
@@ -158,5 +190,6 @@ module.exports = {
   normalizeForFilter,
   normalizeKeepDiacritics,
   findBannedWord,
+  findBannedWords,
   containsBannedWords,
 };

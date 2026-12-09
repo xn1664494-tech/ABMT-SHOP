@@ -335,6 +335,23 @@ test('T5-1-3: admin doi role cua user khac thanh cong', async () => {
   assert.equal(Object.hasOwn(res.body.data.user, 'passwordHash'), false);
 });
 
+test('thu hoi quyen admin cua admin khac: doi role va tang tokenVersion', async () => {
+  const admin = await seedUser({ role: 'admin' });
+  const target = await seedUser({ role: 'admin', tokenVersion: 2 });
+
+  const res = await patchRole({
+    actor: admin,
+    targetId: target._id,
+    body: { role: 'customer' },
+  });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.changed, true);
+  assert.equal(res.body.data.user.role, 'customer');
+  assert.equal(target.role, 'customer');
+  assert.equal(target.tokenVersion, 3, 'tokenVersion tang de buoc dang nhap lai');
+});
+
 test('T5-1-3: admin khong the tu ha quyen chinh minh', async () => {
   const admin = await seedUser({ role: 'admin' });
 
@@ -345,7 +362,7 @@ test('T5-1-3: admin khong the tu ha quyen chinh minh', async () => {
   });
 
   assert.equal(res.status, 403);
-  assert.match(res.body.error, /tu ha quyen/i);
+  assert.match(res.body.error, /hạ quyền/i);
   assert.equal(admin.role, 'admin');
 });
 
@@ -359,7 +376,7 @@ test('T5-1-3: admin khong the tu ha quyen bang ID viet hoa', async () => {
   });
 
   assert.equal(res.status, 403);
-  assert.match(res.body.error, /tu ha quyen/i);
+  assert.match(res.body.error, /hạ quyền/i);
   assert.equal(admin.role, 'admin');
 });
 

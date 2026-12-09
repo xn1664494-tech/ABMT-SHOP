@@ -49,6 +49,25 @@ const listOrders = async (query = {}) => {
     filter.status = status;
   }
 
+  const fromRaw = toText(query.from);
+  const toRaw = toText(query.to);
+  const parseDay = (value) => {
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+  const fromDate = parseDay(fromRaw);
+  const toDate = parseDay(toRaw);
+  if (fromDate || toDate) {
+    filter.createdAt = {};
+    if (fromDate) filter.createdAt.$gte = fromDate;
+    if (toDate) {
+      const end = new Date(toDate);
+      end.setDate(end.getDate() + 1);
+      filter.createdAt.$lt = end;
+    }
+  }
+
   const keyword = toText(query.q);
   if (keyword) {
     const pattern = new RegExp(escapeRegex(keyword), 'i');
@@ -88,6 +107,8 @@ const listOrders = async (query = {}) => {
     const rr = order.returnRequest || null;
     const normalizedReturnStatus = orderStatus.normalizeReturnStatus(order) || (rr && rr.status) || '';
     const createdParts = formatDateParts(order.createdAt);
+    const orderItems = Array.isArray(order.items) ? order.items : [];
+    const firstItem = orderItems[0] || {};
 
     return {
       id: String(order._id),
@@ -98,6 +119,9 @@ const listOrders = async (query = {}) => {
       totalLabel: orderPresentation.formatCurrency(order.total),
       status: currentStatus,
       statusLabel: orderStatus.getStatusLabel(currentStatus),
+      statusShortLabel:
+        orderStatus.ORDER_STATUS_SHORT_LABELS[currentStatus] ||
+        orderStatus.getStatusLabel(currentStatus),
       statusClass: orderStatus.getStatusClass(currentStatus),
       recipient,
       phone,
@@ -105,10 +129,13 @@ const listOrders = async (query = {}) => {
       paymentMethodLabel: orderPresentation.getPaymentMethodLabel(order.paymentMethod),
       paymentStatus: order.paymentStatus || 'unpaid',
       paymentStatusLabel: orderPresentation.getPaymentStatusLabel(order.paymentStatus),
-      itemsCount: (order.items || []).reduce(
+      itemsCount: orderItems.reduce(
         (sum, item) => sum + (Number(item.qty) || 0),
         0,
       ),
+      itemsCountRaw: orderItems.length,
+      itemThumb: firstItem.image || '',
+      itemName: firstItem.name || '',
       returnRequested: Boolean(rr && rr.status === 'pending'),
       hasReturnRequest: Boolean(rr && rr.status),
       returnStatus: normalizedReturnStatus,

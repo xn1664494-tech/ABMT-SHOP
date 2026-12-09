@@ -1,4 +1,8 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const multer = require('multer');
 const mongoose = require('mongoose');
 const { authenticate, authorize } = require('../middleware/authenticate');
 const requireSection = require('../middleware/requireSection');
@@ -53,6 +57,142 @@ const AuditLogController = require('../controllers/auditLogController');
 const { auditLogsQuerySchema } = require('../validators/auditLogValidator');
 
 const router = express.Router();
+
+/**
+ * POST /api/admin/products/images - Tải ảnh sản phẩm từ máy (form thêm/sửa sản phẩm).
+ * Chỉ nhận JPG/PNG/WebP, tối đa 5MB mỗi ảnh và 6 ảnh mỗi lần; lưu vào
+ * src/public/uploads/products/ với tên ngẫu nhiên, trả về mảng URL /uploads/products/...
+ */
+const PRODUCT_IMAGE_DIR = path.join(__dirname, '..', 'public', 'uploads', 'products');
+const PRODUCT_IMAGE_PREFIX = '/uploads/products';
+const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const PRODUCT_IMAGE_MAX_FILES = 6;
+const PRODUCT_IMAGE_EXT_BY_MIME = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+function ensureProductImageDir() {
+  fs.mkdirSync(PRODUCT_IMAGE_DIR, { recursive: true });
+}
+
+function unlinkProductImage(file) {
+  try {
+    if (file && file.path && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+  } catch (error) {
+    // best effort
+  }
+}
+
+const productImageUpload = multer({
+  storage: multer.diskStorage({
+    destination(req, file, cb) {
+      try {
+        ensureProductImageDir();
+        cb(null, PRODUCT_IMAGE_DIR);
+      } catch (error) {
+        cb(error);
+      }
+    },
+    filename(req, file, cb) {
+      const ext = PRODUCT_IMAGE_EXT_BY_MIME[String(file.mimetype || '').toLowerCase()] || '.jpg';
+      cb(null, `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${ext}`);
+    },
+  }),
+  fileFilter(req, file, cb) {
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (!PRODUCT_IMAGE_EXT_BY_MIME[mime]) {
+      return cb(new ErrorResponse('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP', 400));
+    }
+    return cb(null, true);
+  },
+  limits: {
+    fileSize: PRODUCT_IMAGE_MAX_BYTES,
+    files: PRODUCT_IMAGE_MAX_FILES,
+  },
+});
+
+function productImageMagicMatches(filePath, mime) {
+  let fd;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(16);
+    const bytesRead = fs.readSync(fd, buf, 0, 16, 0);
+    const head = buf.subarray(0, bytesRead);
+    if (mime === 'image/jpeg') return head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    if (mime === 'image/png') {
+      const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+      return head.length >= signature.length && signature.every((byte, index) => head[index] === byte);
+    }
+    if (mime === 'image/webp') {
+      return head.length >= 12
+        && head.subarray(0, 4).toString('ascii') === 'RIFF'
+        && head.subarray(8, 12).toString('ascii') === 'WEBP';
+    }
+    return false;
+  } catch (error) {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch (error) { /* ignore */ }
+    }
+  }
+}
+
+function uploadProductImages(req, res, next) {
+  productImageUpload.array('images', PRODUCT_IMAGE_MAX_FILES)(req, res, (error) => {
+    const files = Array.isArray(req.files) ? req.files : [];
+    if (!error) return next();
+
+    files.forEach(unlinkProductImage);
+
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return next(new ErrorResponse('Ảnh vượt quá dung lượng cho phép (tối đa 5MB mỗi ảnh)', 400));
+    }
+    if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
+      return next(new ErrorResponse('Tối đa 6 ảnh mỗi lần tải lên', 400));
+    }
+    if (error instanceof ErrorResponse) return next(error);
+    return next(new ErrorResponse('Không tải được ảnh lên. Vui lòng thử lại.', 400));
+  });
+}
+
+router.post(
+  '/products/images',
+  authenticate,
+  requireSection('products'),
+  csrfProtection,
+  uploadProductImages,
+  asyncHandler(async (req, res) => {
+    const rawFiles = Array.isArray(req.files) ? req.files : [];
+    rawFiles.forEach((file) => {
+      if (!file || !file.originalname || Number(file.size) === 0) unlinkProductImage(file);
+    });
+    const files = rawFiles.filter(
+      (file) => file && file.originalname && Number(file.size) > 0,
+    );
+    if (!files.length) {
+      throw new ErrorResponse('Vui lòng chọn ít nhất một ảnh để tải lên', 400);
+    }
+
+    const urls = [];
+    try {
+      for (const file of files) {
+        const mime = String(file.mimetype || '').toLowerCase();
+        if (!productImageMagicMatches(file.path, mime)) {
+          throw new ErrorResponse('Ảnh không đúng định dạng JPG, PNG hoặc WebP', 400);
+        }
+        urls.push(`${PRODUCT_IMAGE_PREFIX}/${path.basename(file.path)}`);
+      }
+    } catch (error) {
+      files.forEach(unlinkProductImage);
+      throw error;
+    }
+
+    return res.status(201).json({ success: true, data: { images: urls } });
+  }),
+);
 
 /**
  * GET /api/admin/access-check

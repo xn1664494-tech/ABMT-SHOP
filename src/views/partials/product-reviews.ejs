@@ -70,9 +70,21 @@
 
   <div class="pdp-review-lightbox" data-review-lightbox hidden aria-hidden="true">
     <div class="pdp-review-lightbox-backdrop" data-review-lightbox-close></div>
-    <div class="pdp-review-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Xem ảnh đánh giá">
+    <div class="pdp-review-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Xem ảnh hoặc video đánh giá">
       <button type="button" class="pdp-review-lightbox-close" data-review-lightbox-close aria-label="Đóng">Đóng</button>
       <img class="pdp-review-lightbox-img" data-review-lightbox-img src="" alt="Ảnh đánh giá" />
+      <video class="pdp-review-lightbox-video" data-review-lightbox-video controls preload="metadata" hidden></video>
     </div>
   </div>
+
+  <dialog class="pdp-review-confirm" data-review-confirm aria-labelledby="pdp-review-confirm-title">
+    <div class="pdp-review-confirm-inner">
+      <h3 id="pdp-review-confirm-title" class="pdp-review-confirm-title">Xóa bình luận?</h3>
+      <p class="pdp-review-confirm-text" data-review-confirm-text>Bạn có chắc muốn xóa nội dung này không? Hành động này không thể hoàn tác.</p>
+      <div class="pdp-review-confirm-actions">
+        <button type="button" class="btn btn-ghost" data-review-confirm-cancel>Hủy</button>
+        <button type="button" class="btn btn-danger" data-review-confirm-submit>Xóa</button>
+      </div>
+    </div>
+  </dialog>
 </section>

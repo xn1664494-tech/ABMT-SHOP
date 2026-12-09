@@ -69,9 +69,17 @@
                 <label class="adm-label" for="p-desc">Mô tả</label>
                 <textarea id="p-desc" name="description" class="adm-textarea" rows="4" maxlength="2000" placeholder="Mô tả chất liệu, form dáng, cách bảo quản..."><%= editProduct ? (editProduct.description || '') : '' %></textarea>
               </div>
-              <div class="adm-field adm-span-two">
-                <label class="adm-label" for="p-images">Ảnh (mỗi URL một dòng)</label>
-                <textarea id="p-images" name="images" class="adm-textarea" rows="3" placeholder="https://..."><%= editProduct && Array.isArray(editProduct.images) ? editProduct.images.join('\n') : '' %></textarea>
+              <div class="adm-field adm-span-two" id="p-images-field">
+                <label class="adm-label" for="p-image-file">Ảnh sản phẩm *</label>
+                <div class="adm-upload-drop" id="p-image-drop" role="button" tabindex="0" aria-label="Chọn ảnh sản phẩm từ máy">
+                  <p>Bấm vào đây hoặc kéo thả ảnh vào để tải lên</p>
+                  <p class="adm-hint">Định dạng JPG, PNG hoặc WebP; tối đa 5MB mỗi ảnh; tối đa 6 ảnh mỗi lần chọn. Cần ít nhất 3 ảnh (tối đa 6).</p>
+                  <input type="file" id="p-image-file" name="imageFiles" multiple accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh từ máy">
+                </div>
+                <div class="adm-upload-grid" id="p-image-preview" aria-live="polite"></div>
+                <p class="adm-upload-count" id="p-image-count"></p>
+                <p class="adm-upload-error" id="p-image-error" role="alert" hidden></p>
+                <input type="hidden" id="p-images" name="images" value="<%= editProduct && Array.isArray(editProduct.images) ? editProduct.images.join('\n').replace(/"/g, '&quot;') : '' %>">
               </div>
               <% if (editProduct) { %>
               <div class="adm-field">
@@ -279,4 +287,4 @@
   }, true);
 })();
 </script>
-<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js'] }) %>
+<%- include('../partials/admin/shell-end', { scripts: ['/js/api.js', '/js/ui.js', '/js/admin.js', '/js/admin-products.js'] }) %>

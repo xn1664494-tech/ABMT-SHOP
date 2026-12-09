@@ -96,9 +96,16 @@ const errorHandler = (err, req, res, next) => {
   const body = {
     success: false,
     error: clientMessage,
+    message: clientMessage,
   };
   if (error && error.code) {
     body.code = error.code;
+  }
+  if (error && error.field) {
+    body.field = error.field;
+  }
+  if (error && Array.isArray(error.violations)) {
+    body.violations = error.violations;
   }
 
   // Chỉ đính kèm details cho lỗi không phải 5xx để tránh rò rỉ thông tin nội bộ.

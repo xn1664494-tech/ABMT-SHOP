@@ -213,7 +213,7 @@ const ensureNotLastActiveAdmin = async (user, { changingRole, changingStatus, de
   if (!willLoseAdmin) return;
   const activeAdmins = await User.countDocuments({ role: 'admin', status: 'active', isDeleted: false });
   if (activeAdmins <= 1) {
-    throw new ErrorResponse('Phai luon giu it nhat mot quan tri vien hoat dong', 409);
+    throw new ErrorResponse('Luôn phải giữ ít nhất một quản trị viên hoạt động', 409);
   }
 };
 
@@ -224,7 +224,7 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
   }
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
   const isSelf = actorId === String(targetUserId).trim().toLowerCase();
-  if (isSelf && role !== actor.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
+  if (isSelf && role !== actor.role) throw new ErrorResponse('Không thể tự hạ quyền của chính mình', 403);
 
   const existing = await getUserById(targetUserId, { includeDeleted: true });
   if (existing.isDeleted) throw new ErrorResponse('Khong the doi vai tro tai khoan da xoa', 400);
@@ -232,7 +232,13 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
   if (existing.role === role) return { user: toAdminUser(existing), changed: false };
   await ensureNotLastActiveAdmin(existing, { changingRole: role });
 
-  const updated = await User.findByIdAndUpdate(targetUserId, { $set: { role } }, { new: true, runValidators: true });
+  // Tăng tokenVersion để buộc tài khoản đó đăng nhập lại với vai trò mới.
+  const nextTokenVersion = (Number(existing.tokenVersion) || 0) + 1;
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    { $set: { role, tokenVersion: nextTokenVersion } },
+    { new: true, runValidators: true },
+  );
   if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
 
   await publishAuditEvent(
@@ -360,7 +366,7 @@ const updateUser = async ({ targetUserId, payload, actor }) => {
   }
   if (payload.role !== undefined) {
     if (!actor || actor.role !== 'admin') throw new ErrorResponse('Chi quan tri vien moi duoc doi vai tro', 403);
-    if (isSelf && payload.role !== existing.role) throw new ErrorResponse('Khong the tu ha quyen cua chinh minh', 403);
+    if (isSelf && payload.role !== existing.role) throw new ErrorResponse('Không thể tự hạ quyền của chính mình', 403);
     if (existing.status !== 'active') throw new ErrorResponse('Chi doi vai tro tai khoan dang hoat dong', 400);
     await ensureNotLastActiveAdmin(existing, { changingRole: payload.role });
     next.role = payload.role;

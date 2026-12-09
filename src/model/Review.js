@@ -36,6 +36,48 @@ const reviewMediaSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const REACTION_TYPES = Object.freeze(['👍', '❤️', '😂', '😮', '😢']);
+
+const reviewReactionSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    type: {
+      type: String,
+      enum: REACTION_TYPES,
+      required: true,
+    },
+  },
+  { _id: false },
+);
+
+const reviewReplySchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    content: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: [500, 'Phản hồi tối đa 500 ký tự'],
+    },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+);
+
 const reviewSchema = new mongoose.Schema(
   {
     user: {
@@ -96,6 +138,14 @@ const reviewSchema = new mongoose.Schema(
       type: [reviewMediaSchema],
       default: [],
     },
+    reactions: {
+      type: [reviewReactionSchema],
+      default: [],
+    },
+    replies: {
+      type: [reviewReplySchema],
+      default: [],
+    },
     status: {
       type: String,
       enum: {
@@ -125,5 +175,8 @@ reviewSchema.index({ order: 1, product: 1, variantSku: 1 }, { unique: true });
 reviewSchema.index({ product: 1, status: 1, createdAt: -1, _id: -1 });
 reviewSchema.index({ user: 1, createdAt: -1 });
 
-module.exports =
-  mongoose.models.Review || mongoose.model('Review', reviewSchema);
+const Review = mongoose.models.Review || mongoose.model('Review', reviewSchema);
+
+Review.REACTION_TYPES = REACTION_TYPES;
+
+module.exports = Review;

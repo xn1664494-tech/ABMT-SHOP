@@ -11,7 +11,7 @@
     'ship-order': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/ship'; },
       title: 'Bàn giao vận chuyển',
-      message: 'Nhập thông tin đơn vị vận chuyển và mã vận đơn.',
+      message: 'Chọn đơn vị vận chuyển và kiểm tra mã vận đơn trước khi bàn giao.',
       fields: ['carrier', 'trackingCode'],
       required: ['carrier', 'trackingCode'],
     },
@@ -29,8 +29,8 @@
     },
     'simulate-delivery': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/simulate-delivery'; },
-      title: 'Giả lập giao hàng',
-      message: 'Giả lập đơn vị vận chuyển báo đã giao thành công.',
+      title: 'Xác nhận đã giao',
+      message: 'Xác nhận đơn vị vận chuyển đã giao hàng thành công cho khách?',
       fields: [],
     },
     'return-approve': {
@@ -146,7 +146,10 @@
     if (!carrier || !tracking) return;
     if (!force && trackingManual && String(tracking.value || '').trim()) return;
     var code = String(carrier.value || '').trim();
-    if (!code) return;
+    if (!code) {
+      tracking.value = '';
+      return;
+    }
     try {
       var res = await window.ABMT.api.get('/api/admin/shipping/generate-tracking?carrier=' + encodeURIComponent(code));
       var data = res && (res.data || res);
@@ -185,20 +188,24 @@
       else if (inp.tagName === 'SELECT') inp.value = '';
       else inp.value = '';
     });
-    var noteLabel = dialogForm.querySelector('[data-dialog-field="note"] .adm-label');
-    if (noteLabel) noteLabel.textContent = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
+
+    var required = config.required || [];
+    var noteLabel = dialogForm.querySelector('[data-note-label]');
+    if (noteLabel) {
+      var base = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
+      noteLabel.textContent = base;
+      if (required.indexOf('note') !== -1) {
+        var star = document.createElement('span');
+        star.className = 'adm-req';
+        star.setAttribute('aria-hidden', 'true');
+        star.textContent = ' *';
+        noteLabel.appendChild(star);
+      }
+    }
     var noteInput = dialogForm.querySelector('[name="note"]');
     if (noteInput) noteInput.placeholder = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Nhập lý do (bắt buộc)' : 'Nhập ghi chú (nếu có)';
 
     toggleCancelNote();
-
-    if (config.fields.indexOf('carrier') !== -1 && config.fields.indexOf('trackingCode') !== -1) {
-      var carrier = carrierField();
-      if (carrier && carrier.options && carrier.options.length > 1 && !carrier.value) {
-        carrier.value = carrier.options[1].value;
-      }
-      generateTracking(true);
-    }
 
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
@@ -260,7 +267,8 @@
       var value = input ? String(input.value || '').trim() : '';
       if (!value && required.indexOf(name) !== -1) {
         var label = dialogForm.querySelector('[data-dialog-field="' + name + '"] .adm-label');
-        throw new Error(label ? 'Vui lòng nhập ' + label.textContent : 'Vui lòng nhập ' + name);
+        var labelText = label ? label.textContent.replace(/\*/g, '').trim() : name;
+        throw new Error('Vui lòng nhập ' + labelText);
       }
       if (value) body[name] = value;
     });
@@ -268,35 +276,49 @@
   }
 
   async function refreshOrdersTable() {
+    var res = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
+    var html = await res.text();
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+
+    var newList = doc.querySelector('[data-orders-list]');
+    var curList = document.querySelector('[data-orders-list]');
+    if (newList && curList) curList.outerHTML = newList.outerHTML;
+
+    var newPag = doc.querySelector('.adm-pagination');
+    var curPag = document.querySelector('.adm-pagination');
+    if (newPag && curPag) curPag.outerHTML = newPag.outerHTML;
+    else if (newPag && !curPag && curList) {
+      var inserted = document.querySelector('[data-orders-list]');
+      if (inserted) inserted.insertAdjacentElement('afterend', newPag);
+    } else if (!newPag && curPag) curPag.remove();
+
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-tab-count]'), function (el) {
+      var key = el.getAttribute('data-tab-count');
+      var cur = document.querySelector('[data-tab-count="' + key + '"]');
+      if (cur) cur.textContent = el.textContent;
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-return-tab-count]'), function (el) {
+      var key = el.getAttribute('data-return-tab-count');
+      var cur = document.querySelector('[data-return-tab-count="' + key + '"]');
+      if (cur) cur.textContent = el.textContent;
+    });
+  }
+
+  async function refreshOrderDetail() {
+    var res = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
+    var html = await res.text();
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var fresh = doc.querySelector('[data-order-detail]');
+    var current = document.querySelector('[data-order-detail]');
+    if (fresh && current) current.outerHTML = fresh.outerHTML;
+  }
+
+  async function refreshCurrentView() {
     try {
-      var res = await fetch(window.location.href, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
-      var html = await res.text();
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-
-      var newList = doc.querySelector('[data-orders-list]');
-      var curList = document.querySelector('[data-orders-list]');
-      if (newList && curList) curList.outerHTML = newList.outerHTML;
-
-      var newPag = doc.querySelector('.adm-pagination');
-      var curPag = document.querySelector('.adm-pagination');
-      if (newPag && curPag) curPag.outerHTML = newPag.outerHTML;
-      else if (newPag && !curPag && curList) {
-        var inserted = document.querySelector('[data-orders-list]');
-        if (inserted) inserted.insertAdjacentElement('afterend', newPag);
-      } else if (!newPag && curPag) curPag.remove();
-
-      Array.prototype.forEach.call(doc.querySelectorAll('[data-tab-count]'), function (el) {
-        var key = el.getAttribute('data-tab-count');
-        var cur = document.querySelector('[data-tab-count="' + key + '"]');
-        if (cur) cur.textContent = el.textContent;
-      });
-      Array.prototype.forEach.call(doc.querySelectorAll('[data-return-tab-count]'), function (el) {
-        var key = el.getAttribute('data-return-tab-count');
-        var cur = document.querySelector('[data-return-tab-count="' + key + '"]');
-        if (cur) cur.textContent = el.textContent;
-      });
+      if (document.querySelector('[data-orders-list]')) await refreshOrdersTable();
+      else if (document.querySelector('[data-order-detail]')) await refreshOrderDetail();
     } catch (e) {
-      // fallback: keep UI stable; user can manually refresh
+      // keep UI stable; user can refresh manually
     }
   }
 
@@ -304,10 +326,11 @@
     if (!pending || !window.ABMT || !window.ABMT.api) return;
     var config = pending.config;
     var code = pending.code;
+    var action = pending.action;
     var body;
 
     try {
-      body = pending.action === 'cancel-order' ? readCancelBody() : readBody();
+      body = action === 'cancel-order' ? readCancelBody() : readBody();
     } catch (error) {
       showError(error.message);
       return;
@@ -329,7 +352,9 @@
       if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
       if (window.FormDraft && dialogForm) { try { window.FormDraft.clearForm(dialogForm); } catch (e) {} }
       closeDialog();
-      await refreshOrdersTable();
+      await refreshCurrentView();
+      // Bàn giao ngay sau khi xác nhận thành công.
+      if (action === 'confirm-order') openDialog('ship-order', code);
     } catch (error) {
       dialogError.hidden = false;
       dialogError.textContent = error && error.message ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.';
@@ -337,10 +362,32 @@
       if (t2) t2.fromError(error);
       if (error && error.status === 409) {
         dialogMessage.textContent = 'Trạng thái đơn đã thay đổi. Dữ liệu sẽ được cập nhật.';
-        await refreshOrdersTable();
+        await refreshCurrentView();
       }
       confirmButton.disabled = false;
     }
+  }
+
+  function copyText(text) {
+    var value = String(text || '').trim();
+    if (!value) return Promise.reject(new Error('empty'));
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(value);
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        document.execCommand('copy') ? resolve() : reject(new Error('copy failed'));
+      } catch (e) {
+        reject(e);
+      } finally {
+        document.body.removeChild(area);
+      }
+    });
   }
 
   function ready(fn) {
@@ -366,9 +413,22 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-more-menu]'), function (menu) {
         if (except && menu === except) return;
         menu.hidden = true;
+        menu.style.position = '';
+        menu.style.top = '';
+        menu.style.left = '';
         var t = menu.parentNode ? menu.parentNode.querySelector('[data-more-toggle]') : null;
         if (t) t.setAttribute('aria-expanded', 'false');
       });
+    }
+
+    function positionMenu(toggle, menu) {
+      var rect = toggle.getBoundingClientRect();
+      var width = Math.max(menu.offsetWidth || 180, 180);
+      var left = Math.min(rect.right - width, window.innerWidth - width - 8);
+      menu.style.position = 'fixed';
+      menu.style.top = (rect.bottom + 4) + 'px';
+      menu.style.left = Math.max(8, left) + 'px';
+      menu.style.right = 'auto';
     }
 
     document.addEventListener('click', function (event) {
@@ -382,10 +442,25 @@
         closeMoreMenus(menu);
         menu.hidden = !willOpen;
         toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) positionMenu(toggle, menu);
         return;
       }
 
       if (!event.target.closest('[data-more]')) closeMoreMenus();
+
+      var copyBtn = event.target.closest('[data-copy-tracking]');
+      if (copyBtn) {
+        event.preventDefault();
+        var tracking = copyBtn.getAttribute('data-copy-tracking');
+        copyText(tracking).then(function () {
+          var t = toast();
+          if (t) t.success('Đã sao chép mã vận đơn');
+        }).catch(function () {
+          var t = toast();
+          if (t) t.error('Không sao chép được mã vận đơn');
+        });
+        return;
+      }
 
       var trigger = event.target.closest('[data-action]');
       if (!trigger) return;
@@ -405,15 +480,26 @@
       openDialog(action, code);
     });
 
+    window.addEventListener('scroll', function () { closeMoreMenus(); }, true);
+    window.addEventListener('resize', function () { closeMoreMenus(); });
+
     if (confirmButton) confirmButton.addEventListener('click', submitAction);
     if (cancelButton) cancelButton.addEventListener('click', closeDialog);
-    dialog.addEventListener('cancel', function () { pending = null; });
+    dialog.addEventListener('cancel', function () {
+      pending = null;
+      trackingManual = false;
+    });
 
     dialogForm.addEventListener('change', function (event) {
       if (event.target && event.target.name === 'reasonCode') toggleCancelNote();
       if (event.target && event.target.name === 'carrier' && pending && pending.config && pending.config.fields.indexOf('trackingCode') !== -1) {
-        if (!trackingManual) generateTracking(true);
-        else generateTracking(false);
+        if (!event.target.value) {
+          trackingManual = false;
+          var tracking = trackingField();
+          if (tracking) tracking.value = '';
+        } else {
+          generateTracking(true);
+        }
       }
     });
     dialogForm.addEventListener('input', function (event) {
@@ -424,6 +510,11 @@
       var gen = event.target.closest('[data-generate-tracking]');
       if (!gen) return;
       event.preventDefault();
+      var carrier = carrierField();
+      if (!carrier || !carrier.value) {
+        showError('Vui lòng chọn đơn vị vận chuyển trước khi sinh mã');
+        return;
+      }
       trackingManual = false;
       generateTracking(true);
     });

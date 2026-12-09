@@ -10,7 +10,10 @@ describe('Bộ lọc từ ngữ không phù hợp cho bình luận', () => {
     expect(containsBannedWords(text)).toBe(true);
   });
 
-  test('không chặn bình luận hợp lệ', () => {
-    expect(containsBannedWords('Áo đẹp, vải mát')).toBe(false);
+  test.each([
+    'Áo đẹp, mình mặc vừa',
+    'lô hàng',
+  ])('không chặn bình luận hợp lệ: %s', (text) => {
+    expect(containsBannedWords(text)).toBe(false);
   });
 });

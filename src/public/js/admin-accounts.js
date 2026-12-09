@@ -125,7 +125,11 @@
       }
     }
     if (!isDeleted && !isSelf && ['admin','hr','pr'].indexOf(user.role) !== -1 && window.ABMTAccountSwitcher) {
-      html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="login-as">Đăng nhập tài khoản này</button>';
+      var loginEmail = revealed ? (user.email || '') : realEmailFromList(user.id);
+      html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="login-as" data-acc-login-email="' + esc(loginEmail) + '">Đăng nhập tài khoản này</button>';
+    }
+    if (PAGE.currentUserRole === 'admin' && user.role === 'admin' && !isSelf && !isDeleted) {
+      html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="revoke">Thu hồi quyền admin</button>';
     }
     if (isSelf) html += '<span class="adm-hint">Đây là tài khoản đang đăng nhập.</span>';
     html += '</div></section>';
@@ -133,6 +137,12 @@
     if (detailTitle) detailTitle.textContent = user.name || 'Chi tiết tài khoản';
     if (detailHint) detailHint.textContent = (ROLE_LABELS[user.role] || user.role) + ' · ' + (user.email || '');
     if (detailBody) detailBody.innerHTML = html;
+  }
+
+  // Email thật do server render trên dòng danh sách (data-user-email); chi tiết mặc định bị che.
+  function realEmailFromList(userId) {
+    var item = document.querySelector('.acc-item[data-user-id="' + CSS.escape(String(userId)) + '"]');
+    return item ? (item.getAttribute('data-user-email') || '') : '';
   }
 
   function openDetailDrawer() {
@@ -188,7 +198,7 @@
     });
 
     Array.prototype.forEach.call(detailBody.querySelectorAll('[data-acc-action]'), function (btn) {
-      btn.addEventListener('click', function () { handleDetailAction(btn.getAttribute('data-acc-action')); });
+      btn.addEventListener('click', function () { handleDetailAction(btn.getAttribute('data-acc-action'), btn); });
     });
     Array.prototype.forEach.call(detailBody.querySelectorAll('[data-acc-close]'), function (btn) {
       btn.addEventListener('click', function () {
@@ -198,7 +208,7 @@
     });
   }
 
-  function handleDetailAction(action) {
+  function handleDetailAction(action, btn) {
     if (!currentDetail || !currentDetail.user) return;
     var user = currentDetail.user;
     var client = api();
@@ -297,10 +307,83 @@
     }
 
     if (action === 'login-as') {
-      if (window.ABMTAccountSwitcher && window.ABMTAccountSwitcher.openAddDialog) {
-        window.ABMTAccountSwitcher.openAddDialog({ email: user.email || '' });
+      if (!window.ABMTAccountSwitcher || !window.ABMTAccountSwitcher.openAddDialog) return;
+      var loginEmail = (btn && btn.getAttribute('data-acc-login-email')) || realEmailFromList(user.id)
+        || (currentDetail.revealed ? (user.email || '') : '');
+      if (!loginEmail || loginEmail.indexOf('*') !== -1) {
+        // Email trong chi tiết đang bị che: lấy email thật qua chế độ xem đầy đủ rồi mới mở hộp thoại.
+        btnDisable(action, true);
+        client.get('/api/admin/users/' + encodeURIComponent(user.id) + '?reveal=1').then(function (res) {
+          var realUser = res && res.data && res.data.user ? res.data.user : null;
+          var realEmail = realUser ? (realUser.email || '') : '';
+          if (!realEmail || realEmail.indexOf('*') !== -1) {
+            toast('Không lấy được email thật của tài khoản này.', 'error');
+            return;
+          }
+          window.ABMTAccountSwitcher.openAddDialog({ email: realEmail });
+        }).catch(function (e) {
+          toast((e && e.message) || 'Không thể mở hộp thoại đăng nhập.', 'error');
+        }).finally(function () { btnDisable(action, false); });
+        return;
       }
+      window.ABMTAccountSwitcher.openAddDialog({ email: loginEmail });
+      return;
     }
+
+    if (action === 'revoke') {
+      openRevokeDialog(user);
+      return;
+    }
+  }
+
+  function openRevokeDialog(user) {
+    var dialog = document.getElementById('acc-revoke-dialog');
+    if (!dialog || !user) return;
+    var nameEl = dialog.querySelector('[data-acc-revoke-name]');
+    if (nameEl) nameEl.textContent = user.name || user.email || 'tài khoản này';
+    var roleSelect = dialog.querySelector('[data-acc-revoke-role]');
+    if (roleSelect) roleSelect.value = 'customer';
+    setDialogError('acc-revoke-dialog', '');
+    revokeTargetId = String(user.id);
+    openDialog('acc-revoke-dialog');
+  }
+
+  var revokeTargetId = '';
+
+  function submitRevoke() {
+    var client = api();
+    var dialog = document.getElementById('acc-revoke-dialog');
+    if (!client || !dialog || !revokeTargetId) return;
+    var roleSelect = dialog.querySelector('[data-acc-revoke-role]');
+    var confirmBtn = dialog.querySelector('[data-acc-revoke-confirm]');
+    var newRole = roleSelect ? roleSelect.value : 'customer';
+    setDialogError('acc-revoke-dialog', '');
+    if (confirmBtn) confirmBtn.disabled = true;
+    client.patch('/api/admin/users/' + encodeURIComponent(revokeTargetId) + '/role', { role: newRole }).then(function (res) {
+      var data = (res && res.data) || {};
+      var updatedUser = data.user || null;
+      closeDialog('acc-revoke-dialog');
+      toast('Đã thu hồi quyền admin. Tài khoản sẽ phải đăng nhập lại.', 'success');
+      if (currentDetail && String(currentDetail.id) === revokeTargetId) {
+        if (updatedUser) {
+          currentDetail.user = Object.assign({}, currentDetail.user, updatedUser);
+        } else if (currentDetail.user) {
+          currentDetail.user.role = newRole;
+        }
+        renderDetail(currentDetail.user, currentDetail.revealed, currentDetail.summary);
+        bindDetailEvents();
+      }
+      // Cập nhật nhãn vai trò trên dòng danh sách mà không tải lại trang.
+      var item = document.querySelector('.acc-item[data-user-id="' + CSS.escape(revokeTargetId) + '"]');
+      if (item) {
+        item.setAttribute('data-user-role', newRole);
+        var meta = item.querySelector('.adm-s2');
+        if (meta) meta.textContent = ROLE_LABELS[newRole] || newRole;
+      }
+      revokeTargetId = '';
+    }).catch(function (e) {
+      setDialogError('acc-revoke-dialog', (e && e.message) || 'Không thể thu hồi quyền admin.');
+    }).finally(function () { if (confirmBtn) confirmBtn.disabled = false; });
   }
 
   function btnDisable(action, disabled) {
@@ -397,6 +480,13 @@
     });
   }
 
+  function initRevokeDialog() {
+    var cancel = document.querySelector('[data-acc-revoke-cancel]');
+    var confirmBtn = document.querySelector('[data-acc-revoke-confirm]');
+    if (cancel) cancel.addEventListener('click', function () { closeDialog('acc-revoke-dialog'); revokeTargetId = ''; });
+    if (confirmBtn) confirmBtn.addEventListener('click', submitRevoke);
+  }
+
   function initSecretDialog() {
     var closeBtn = document.getElementById('acc-secret-close');
     if (closeBtn) closeBtn.addEventListener('click', function () { closeDialog('acc-secret-dialog'); });
@@ -446,5 +536,6 @@
   initCreateDialog();
   initEditDialog();
   initSecretDialog();
+  initRevokeDialog();
   initRolesMatrix();
 })();
