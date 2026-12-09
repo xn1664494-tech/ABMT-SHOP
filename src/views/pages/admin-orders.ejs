@@ -8,6 +8,8 @@
     var activeStatus = L.activeStatus || 'all';
     var activeReturnStatus = L.activeReturnStatus || '';
     var q = L.q || '';
+    var dateFrom = L.dateFrom || '';
+    var dateTo = L.dateTo || '';
     var shippingCarriers = Array.isArray(L.shippingCarriers) ? L.shippingCarriers : [];
 
     function buildHref(extra) {
@@ -15,10 +17,14 @@
       var status = extra && extra.status !== undefined ? extra.status : activeStatus;
       var ret = extra && extra.returnStatus !== undefined ? extra.returnStatus : activeReturnStatus;
       var qq = extra && extra.q !== undefined ? extra.q : q;
+      var from = extra && extra.from !== undefined ? extra.from : dateFrom;
+      var to = extra && extra.to !== undefined ? extra.to : dateTo;
       var page = extra && extra.page !== undefined ? extra.page : 1;
       if (status && status !== 'all') parts.push('status=' + encodeURIComponent(status));
       if (status === 'returns' && ret) parts.push('returnStatus=' + encodeURIComponent(ret));
       if (qq) parts.push('q=' + encodeURIComponent(qq));
+      if (from) parts.push('from=' + encodeURIComponent(from));
+      if (to) parts.push('to=' + encodeURIComponent(to));
       parts.push('page=' + page);
       return '/admin/orders?' + parts.join('&');
     }
@@ -42,12 +48,20 @@
             <% if (activeStatus === 'returns' && activeReturnStatus) { %>
               <input type="hidden" name="returnStatus" value="<%= activeReturnStatus %>">
             <% } %>
-            <label class="adm-field">
+            <label class="adm-field adm-field--search">
               <span class="adm-label">Tìm theo mã đơn, người nhận hoặc SĐT</span>
               <input class="adm-input" type="search" name="q" value="<%= q %>" placeholder="VD: ORD-... hoặc 09xx..." maxlength="100">
             </label>
+            <label class="adm-field adm-field--date">
+              <span class="adm-label">Từ ngày</span>
+              <input class="adm-input" type="date" name="from" value="<%= dateFrom %>">
+            </label>
+            <label class="adm-field adm-field--date">
+              <span class="adm-label">Đến ngày</span>
+              <input class="adm-input" type="date" name="to" value="<%= dateTo %>">
+            </label>
             <button class="adm-btn" type="submit"><svg class="ico" style="width:16px;height:16px"><use href="#i-search"/></svg>Tìm</button>
-            <% if (q) { %><a class="adm-btn adm-btn--ghost" href="<%= buildHref({ q: '', page: 1 }) %>">Xóa lọc</a><% } %>
+            <% if (q || dateFrom || dateTo) { %><a class="adm-btn adm-btn--ghost" href="<%= buildHref({ q: '', from: '', to: '', page: 1 }) %>">Xóa lọc</a><% } %>
           </form>
           <nav class="adm-tabs" aria-label="Lọc theo trạng thái">
             <% statusTabs.forEach(function (tab) { %>
@@ -60,7 +74,7 @@
             <% }) %>
           </nav>
           <% if (activeStatus === 'returns' && returnSubTabs.length) { %>
-            <nav class="adm-tabs adm-tabs--sub" aria-label="Lọc theo trạng thái hoàn trả" style="margin-top:8px;">
+            <nav class="adm-tabs adm-tabs--sub" aria-label="Lọc theo trạng thái hoàn trả">
               <% returnSubTabs.forEach(function (tab) { %>
                 <a
                   class="adm-tab<%= tab.isActive ? ' is-active' : '' %>"
@@ -84,24 +98,24 @@
             <table class="adm-table adm-table--orders">
               <colgroup>
                 <col class="col-ord-code">
-                <col class="col-ord-date">
-                <col class="col-ord-recipient">
+                <col class="col-ord-customer">
                 <col class="col-ord-items">
-                <col class="col-ord-payment">
                 <col class="col-ord-total">
+                <col class="col-ord-payment">
                 <col class="col-ord-status">
+                <col class="col-ord-date">
                 <col class="col-ord-actions">
               </colgroup>
               <thead>
                 <tr>
-                  <th>Mã đơn</th>
-                  <th>Ngày đặt</th>
-                  <th>Người nhận</th>
-                  <th class="adm-c">Số mặt hàng</th>
-                  <th>Thanh toán</th>
-                  <th class="adm-r">Tổng tiền</th>
-                  <th>Trạng thái</th>
-                  <th class="adm-r">Thao tác</th>
+                  <th scope="col">Mã đơn</th>
+                  <th scope="col">Khách hàng</th>
+                  <th scope="col">Sản phẩm</th>
+                  <th scope="col" class="adm-r">Tổng tiền</th>
+                  <th scope="col">Thanh toán</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Thời gian</th>
+                  <th scope="col" class="adm-r">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,17 +137,17 @@
                        if (returnStatus === 'received') menu.push({ type: 'action', action: 'return-reject-inspection', label: 'Từ chối sau kiểm tra' });
                      } else {
                        if (order.status === 'pending') primary = { action: 'confirm-order', label: 'Xác nhận', cls: '' };
-                       else if (order.status === 'confirmed') primary = { action: 'ship-order', label: 'Bàn giao vận chuyển', cls: '' };
-                       else if (order.status === 'shipping') primary = { action: 'simulate-delivery', label: 'Đã giao (giả lập)', cls: 'adm-btn--outline' };
+                       else if (order.status === 'confirmed') primary = { action: 'ship-order', label: 'Bàn giao', cls: '' };
+                       else if (order.status === 'shipping') primary = { action: 'simulate-delivery', label: 'Đã giao', cls: 'adm-btn--outline' };
                        menu.push({ type: 'link', href: detailHref, label: 'Chi tiết' });
                        if (order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid' && order.status !== 'cancelled') {
                          menu.push({ type: 'action', action: 'mark-paid', label: 'Xác nhận đã thanh toán' });
                        }
                        if (order.status === 'pending' || order.status === 'confirmed') {
-                         menu.push({ type: 'action', action: 'cancel-order', label: 'Hủy', danger: true });
+                         menu.push({ type: 'action', action: 'cancel-order', label: 'Hủy đơn', danger: true });
                        }
                      }
-                     var badgeLabel = isReturn && order.returnStatusLabel ? order.returnStatusLabel : order.statusLabel;
+                     var badgeLabel = isReturn && order.returnStatusLabel ? order.returnStatusLabel : (order.statusShortLabel || order.statusLabel);
                      var badgeClass = isReturn ? 'badge-soft' : order.statusClass;
                 %>
                   <tr
@@ -145,21 +159,30 @@
                     data-return-status="<%= returnStatus %>"
                   >
                     <td class="adm-td-code"><a class="adm-code adm-code--full" href="<%= detailHref %>" title="<%= order.code %>"><%= order.code %></a></td>
-                    <td class="adm-td-date">
-                      <span class="adm-cell-line"><%= order.createdAtDate || order.createdAtLabel %></span>
-                      <% if (order.createdAtTime) { %><span class="adm-s2"><%= order.createdAtTime %></span><% } %>
-                    </td>
-                    <td>
+                    <td class="adm-td-customer">
                       <span class="adm-cell-main" title="<%= order.recipient %>"><%= order.recipient %></span>
                       <% if (order.phone) { %><span class="adm-s2" title="<%= order.phone %>"><%= order.phone %></span><% } %>
                     </td>
-                    <td class="adm-c"><%= order.itemsCount %></td>
+                    <td class="adm-td-items">
+                      <span class="adm-prod">
+                        <% if (order.itemThumb) { %>
+                          <img class="adm-prod-thumb" src="<%= order.itemThumb %>" alt="<%= order.itemName || 'Sản phẩm' %>" width="36" height="36" loading="lazy" decoding="async">
+                        <% } else { %>
+                          <span class="adm-prod-thumb adm-prod-thumb--ph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v10l-8 4-8-4V7l8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg></span>
+                        <% } %>
+                        <span class="adm-items-count">×<%= order.itemsCount %></span>
+                      </span>
+                    </td>
+                    <td class="adm-r adm-td-total"><span class="adm-cell-line"><%= order.totalLabel %></span></td>
                     <td class="adm-td-pay">
                       <span class="adm-cell-line"><%= order.paymentMethodLabel %></span>
                       <span class="adm-s2"><%= order.paymentStatusLabel %></span>
                     </td>
-                    <td class="adm-r adm-td-total"><span class="adm-cell-line"><%= order.totalLabel %></span></td>
-                    <td><span class="badge <%= badgeClass %> adm-status-badge" data-status-badge title="<%= badgeLabel %>"><%= badgeLabel %></span></td>
+                    <td class="adm-td-status"><span class="badge <%= badgeClass %> adm-status-badge" data-status-badge title="<%= badgeLabel %>"><%= badgeLabel %></span></td>
+                    <td class="adm-td-date">
+                      <span class="adm-cell-line"><%= order.createdAtDate || order.createdAtLabel %></span>
+                      <% if (order.createdAtTime) { %><span class="adm-s2"><%= order.createdAtTime %></span><% } %>
+                    </td>
                     <td class="adm-r adm-td-actions">
                       <div class="adm-row-actions adm-row-actions--nowrap" data-row-actions>
                         <% if (primary) { %>
@@ -200,13 +223,14 @@
           </nav>
         <% } %>
       <% } %>
+
   <dialog id="order-dialog" class="adm-dialog" aria-labelledby="order-dialog-title">
     <form data-draft-key="admin-order-dialog" method="dialog" id="order-dialog-form">
       <header><h3 id="order-dialog-title">Xác nhận thao tác</h3></header>
       <div class="adm-dialog-body">
         <p id="order-dialog-message" class="adm-dialog-message"></p>
         <label class="adm-field" data-dialog-field="reasonCode" hidden>
-          <span class="adm-label">Lý do hủy</span>
+          <span class="adm-label">Lý do hủy <span class="adm-req" aria-hidden="true">*</span></span>
           <select class="adm-input" name="reasonCode">
             <% cancelReasons.getCancelReasons('admin').forEach(function (reason) { %>
               <option value="<%= reason.code %>"><%= reason.label %></option>
@@ -214,7 +238,7 @@
           </select>
         </label>
         <label class="adm-field" data-dialog-field="cancelNote" hidden>
-          <span class="adm-label">Chi tiết lý do khác</span>
+          <span class="adm-label">Chi tiết lý do khác <span class="adm-req" aria-hidden="true">*</span></span>
           <textarea class="adm-input" name="cancelNote" maxlength="300" rows="3" data-cancel-note placeholder="Vui lòng mô tả cụ thể lý do hủy đơn"></textarea>
           <span class="adm-hint" data-cancel-note-counter>0/300</span>
         </label>
@@ -223,11 +247,11 @@
           <input class="adm-input" name="reason" maxlength="500" placeholder="Nhập lý do hủy đơn">
         </label>
         <label class="adm-field" data-dialog-field="note" hidden>
-          <span class="adm-label">Ghi chú</span>
-          <input class="adm-input" name="note" maxlength="500" placeholder="Nhập ghi chú (bắt buộc khi từ chối)">
+          <span class="adm-label" data-note-label>Ghi chú</span>
+          <input class="adm-input" name="note" maxlength="500" placeholder="Nhập ghi chú">
         </label>
         <label class="adm-field" data-dialog-field="carrier" hidden>
-          <span class="adm-label">Đơn vị vận chuyển</span>
+          <span class="adm-label">Đơn vị vận chuyển <span class="adm-req" aria-hidden="true">*</span></span>
           <select class="adm-input" name="carrier">
             <option value="">Chọn đơn vị vận chuyển</option>
             <% shippingCarriers.forEach(function (c) { %>
@@ -236,15 +260,15 @@
           </select>
         </label>
         <label class="adm-field" data-dialog-field="trackingCode" hidden>
-          <span class="adm-label">Mã vận đơn</span>
+          <span class="adm-label">Mã vận đơn <span class="adm-req" aria-hidden="true">*</span></span>
           <div class="adm-inline-row">
             <input class="adm-input" name="trackingCode" maxlength="40" placeholder="Mã vận đơn" autocomplete="off">
-            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-generate-tracking>Tạo mã khác</button>
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-generate-tracking>Sinh lại</button>
           </div>
         </label>
         <label class="adm-field" data-dialog-field="date" hidden>
-          <span class="adm-label">Ngày lấy hàng</span>
-          <input class="adm-input" name="date" maxlength="40" placeholder="VD: 2026-12-05">
+          <span class="adm-label">Ngày lấy hàng <span class="adm-req" aria-hidden="true">*</span></span>
+          <input class="adm-input" name="date" type="date" maxlength="40">
         </label>
         <fieldset class="adm-field" data-dialog-field="inspection" hidden style="border:0;padding:0;margin:0;">
           <legend class="adm-label">Kết quả kiểm tra</legend>

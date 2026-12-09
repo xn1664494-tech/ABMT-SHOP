@@ -19,6 +19,7 @@
   var form = document.getElementById('chat-form');
   var input = document.getElementById('chat-input');
   var sendBtn = document.getElementById('chat-send');
+  var chatError = document.getElementById('chat-input-error');
   var typingEl = document.getElementById('chat-typing');
   var quickWrap = document.getElementById('chat-quick-replies');
   var badge = document.getElementById('chat-fab-badge');
@@ -52,6 +53,22 @@
   }
 
   function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function setChatError(message) {
+    if (chatError) {
+      chatError.textContent = message || '';
+      chatError.hidden = !message;
+    }
+    if (input) {
+      input.classList.toggle('is-invalid', !!message);
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function isProfanityError(error) {
+    return Boolean(error && (error.code === 'PROFANITY' || (error.data && error.data.code === 'PROFANITY')));
+  }
 
   function fmtTime(v) { if (!v) return ''; var d = new Date(v); if (isNaN(d.getTime())) return ''; return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); }
 
@@ -130,6 +147,7 @@
     if (msg.meta && Array.isArray(msg.meta.quickReplies) && msg.meta.quickReplies.length) {
       renderQuickReplies(msg.meta.quickReplies);
     }
+    return row;
   }
 
   function renderQuickReplies(items) {
@@ -217,9 +235,8 @@
   async function sendMessage(text) {
     var clean = String(text || '').trim();
     if (!clean) return;
-    saveDraft();
-    input.value = '';
-    renderMessage({ senderType: 'customer', text: clean, createdAt: new Date().toISOString() });
+    var originalValue = input.value || String(text || '');
+    setChatError('');
     scrollBottom();
     typingEl.hidden = false;
     sendBtn.disabled = true;
@@ -227,15 +244,22 @@
       var res = await req('POST', '/api/chat/messages', { text: clean });
       var data = res && res.data ? res.data : {};
       var msgs = Array.isArray(data.messages) ? data.messages : [];
-      // we already rendered customer message locally; render others
+      input.value = '';
+      renderMessage({ senderType: 'customer', text: clean, createdAt: new Date().toISOString() });
+      // Phần trả lời khác; không render trùng customer message.
       msgs.forEach(function (m) { if (m.senderType !== 'customer') renderMessage(m); });
       if (msgs.length) { lastTs = msgs[msgs.length - 1].createdAt; }
       if (data.conversation) setStatus(data.conversation.status);
       clearDraft();
       scrollBottom();
     } catch (e) {
-      input.value = clean;
-      renderMessage({ senderType: 'system', text: (e && e.error) || 'Không gửi được tin nhắn. Vui lòng thử lại.', createdAt: new Date().toISOString() });
+      input.value = originalValue || clean;
+      saveDraft();
+      if (isProfanityError(e)) {
+        setChatError('Tin nhắn chứa từ ngữ không phù hợp. Vui lòng nhập lại.');
+      } else {
+        renderMessage({ senderType: 'system', text: (e && (e.message || e.error)) || 'Không gửi được tin nhắn. Vui lòng thử lại.', createdAt: new Date().toISOString() });
+      }
     } finally {
       typingEl.hidden = true;
       sendBtn.disabled = false;
@@ -302,7 +326,7 @@
   });
 
   form.addEventListener('submit', function (e) { e.preventDefault(); sendMessage(input.value); });
-  input.addEventListener('input', saveDraft);
+  input.addEventListener('input', function () { saveDraft(); setChatError(''); });
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input.value); }
   });

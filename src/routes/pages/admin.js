@@ -269,6 +269,8 @@ router.get('/admin/orders', requirePageSection('orders'), asyncHandler(async (re
   };
   const activeReturnStatus = (activeStatus === 'returns' && returnSubGroups[requestedReturnStatus]) ? requestedReturnStatus : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+  const dateFrom = typeof req.query.from === 'string' ? req.query.from.trim().slice(0, 10) : '';
+  const dateTo = typeof req.query.to === 'string' ? req.query.to.trim().slice(0, 10) : '';
 
   const countPromises = [
     Order.countDocuments({}),
@@ -332,6 +334,8 @@ router.get('/admin/orders', requirePageSection('orders'), asyncHandler(async (re
       activeStatus,
       activeReturnStatus,
       q,
+      dateFrom,
+      dateTo,
       flash,
       shippingCarriers: SHIPPING_CARRIERS,
     },

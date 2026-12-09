@@ -438,7 +438,6 @@ router.delete(
     const mediaPaths = (Array.isArray(review.media) ? review.media : [])
       .map((item) => reviewMediaFilePath(item && item.url))
       .filter(Boolean);
-    const snapshot = typeof review.toObject === 'function' ? review.toObject() : { ...review };
 
     await review.deleteOne();
     mediaPaths.forEach((filePath) => safeUnlink(filePath));
@@ -470,7 +469,7 @@ router.delete(
     return res.status(200).json({
       success: true,
       message: 'Đã xóa bình luận',
-      data: { id: reviewId, reviewId, summary, snapshotDeleted: Boolean(snapshot._id || snapshot.id) },
+      data: { id: reviewId, reviewId, summary },
     });
   })
 );

@@ -37,7 +37,10 @@
   </div>
   <div class="chat-typing" id="chat-typing" hidden>Trợ lý đang soạn...</div>
   <form class="chat-compose" id="chat-form" data-draft="off">
-    <textarea id="chat-input" class="chat-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="1000" data-draft="off"></textarea>
+    <div class="chat-input-wrap">
+      <textarea id="chat-input" class="chat-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="1000" data-draft="off"></textarea>
+      <p class="chat-input-error" id="chat-input-error" hidden></p>
+    </div>
     <button type="submit" class="chat-send" id="chat-send">Gửi</button>
   </form>
   <div class="chat-privacy">Cuộc trò chuyện có thể được lưu để hỗ trợ bạn.</div>
