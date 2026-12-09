@@ -2,9 +2,11 @@ const ErrorResponse = require('../utils/appError');
 const { SKU_REGEX } = require('../utils/sku');
 
 const URL_REGEX = /^https?:\/\/\S+$/i;
+const LOCAL_IMAGE_REGEX = /^\/[A-Za-z0-9._~\-\/]+$/;
 const COLOR_CODE_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
-const MAX_IMAGES = 20;
+const MIN_IMAGES = 3;
+const MAX_IMAGES = 8;
 const MAX_NAME_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 2000;
 
@@ -22,12 +24,17 @@ const throwValidation = (errors) => {
 
 const validateImages = (images, errors, data) => {
   if (images === undefined) {
-    data.images = [];
+    errors.images = `Sản phẩm phải có ít nhất ${MIN_IMAGES} ảnh`;
     return;
   }
 
   if (!Array.isArray(images)) {
     errors.images = 'Danh sách ảnh phải là mảng URL';
+    return;
+  }
+
+  if (images.length < MIN_IMAGES) {
+    errors.images = `Sản phẩm phải có ít nhất ${MIN_IMAGES} ảnh`;
     return;
   }
 
@@ -37,11 +44,13 @@ const validateImages = (images, errors, data) => {
   }
 
   const invalid = images.some(
-    (url) => typeof url !== 'string' || !URL_REGEX.test(url.trim()),
+    (url) =>
+      typeof url !== 'string'
+      || (!URL_REGEX.test(url.trim()) && !LOCAL_IMAGE_REGEX.test(url.trim())),
   );
 
   if (invalid) {
-    errors.images = 'Ảnh phải là URL hợp lệ (http/https)';
+    errors.images = 'Ảnh phải là URL hợp lệ (http/https) hoặc đường dẫn nội bộ';
     return;
   }
 
@@ -60,6 +69,25 @@ const validateBasePrice = (basePrice, errors, data) => {
   }
 
   data.basePrice = basePrice;
+};
+
+const validateSaleFields = (body, errors, data) => {
+  const raw = body.isOnSale;
+  const isOnSale = raw === true || raw === 'true' || raw === '1' || raw === 1;
+  if (!isOnSale) return;
+  const salePrice = body.salePrice;
+  if (salePrice === undefined || salePrice === null || salePrice === '') {
+    errors.salePrice = 'Vui lòng nhập giá khuyến mãi';
+    return;
+  }
+  if (!Number.isInteger(salePrice) || salePrice <= 0) {
+    errors.salePrice = 'Giá khuyến mãi phải là số nguyên lớn hơn 0';
+    return;
+  }
+  if (data.basePrice !== undefined && salePrice >= data.basePrice) {
+    errors.salePrice = 'Giá khuyến mãi phải nhỏ hơn giá gốc';
+    return;
+  }
 };
 
 const validateVariant = (variant, index, errors) => {
@@ -172,26 +200,6 @@ const validateVariants = (variants, errors, data, { required = true } = {}) => {
   }
 
   data.variants = normalized;
-};
-
-
-const validateSaleFields = (body, errors, data) => {
-  const raw = body.isOnSale;
-  const isOnSale = raw === true || raw === 'true' || raw === '1' || raw === 1;
-  if (!isOnSale) return;
-  const salePrice = body.salePrice;
-  if (salePrice === undefined || salePrice === null || salePrice === '') {
-    errors.salePrice = 'Vui l\u00f2ng nh\u1eadp gi\u00e1 khuy\u1ebfn m\u00e3i';
-    return;
-  }
-  if (!Number.isInteger(salePrice) || salePrice <= 0) {
-    errors.salePrice = 'Gi\u00e1 khuy\u1ebfn m\u00e3i ph\u1ea3i l\u00e0 s\u1ed1 nguy\u00ean l\u1edbn h\u01a1n 0';
-    return;
-  }
-  if (data.basePrice !== undefined && salePrice >= data.basePrice) {
-    errors.salePrice = 'Gi\u00e1 khuy\u1ebfn m\u00e3i ph\u1ea3i nh\u1ecf h\u01a1n gi\u00e1 g\u1ed1c';
-    return;
-  }
 };
 
 const validateCreateProduct = (body) => {
