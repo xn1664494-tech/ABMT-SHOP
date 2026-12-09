@@ -24,6 +24,7 @@
       </form>
       <div class="inbox-tabs">
         <a class="inbox-tab <%= status===''?'is-active':'' %>" href="/admin/inbox">Tất cả</a>
+        <a class="inbox-tab <%= status==='unread'?'is-active':'' %>" href="/admin/inbox?status=unread">Chưa đọc</a>
         <a class="inbox-tab <%= status==='waiting_admin'?'is-active':'' %>" href="/admin/inbox?status=waiting_admin">Chờ nhân viên</a>
         <a class="inbox-tab <%= status==='admin_active'?'is-active':'' %>" href="/admin/inbox?status=admin_active">Đang xử lý</a>
         <a class="inbox-tab <%= status==='bot'?'is-active':'' %>" href="/admin/inbox?status=bot">Bot</a>

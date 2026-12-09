@@ -63,6 +63,7 @@ function adminLocals(req, res, next) {
   res.locals.adminMenu = filterMenu(role);
   res.locals.adminActive = resolveKey(req.path);
   res.locals.adminCanViewAccounts = canAccessSection(role, 'accounts.customers');
+  res.locals.adminChatWaiting = 0;
 
   const section = pageSection(req.path);
   res.locals.adminPageRoles = section
@@ -76,12 +77,17 @@ function adminLocals(req, res, next) {
   const returnsPromise = useCache ? Promise.resolve(cachedPending.returns) : returnsPendingCount();
 
   Promise.all([pendingPromise, returnsPromise])
-    .then(([adminPending, adminReturnsPending]) => {
+    .then(async ([adminPending, adminReturnsPending]) => {
       if (!useCache) {
         cachedPending = { value: adminPending, returns: adminReturnsPending, expiresAt: now + PENDING_CACHE_MS };
       }
       res.locals.adminPending = adminPending;
       res.locals.adminReturnsPending = adminReturnsPending;
+      let adminChatWaiting = 0;
+      try {
+        if (chatService) adminChatWaiting = await chatService.countWaitingAdmin();
+      } catch (e) { adminChatWaiting = 0; }
+      res.locals.adminChatWaiting = adminChatWaiting;
       res.locals.adminUser = {
         id: currentUser.id || '',
         name: currentUser.name || 'Quản trị viên',
@@ -94,6 +100,7 @@ function adminLocals(req, res, next) {
     .catch(() => {
       res.locals.adminPending = 0;
       res.locals.adminReturnsPending = 0;
+      res.locals.adminChatWaiting = 0;
       res.locals.adminUser = {
         id: currentUser.id || '',
         name: currentUser.name || 'Quản trị viên',

@@ -395,6 +395,10 @@ async function markReadByStaff(conversationId) {
   await ChatConversation.updateOne({ _id: conversationId }, { $set: { unreadByStaff: 0 } });
 }
 
+async function countWaitingAdmin() {
+  try { return await ChatConversation.countDocuments({ status: 'waiting_admin' }); } catch (e) { return 0; }
+}
+
 async function getConversationForIdentity(identity, opts = {}) {
   const convo = await getCurrentConversation(identity);
   if (!convo) return { conversation: null, messages: [] };
@@ -405,10 +409,15 @@ async function getConversationForIdentity(identity, opts = {}) {
 
 async function listConversations({ status = '', q = '', page = 1, limit = 20 }) {
   const filter = {};
-  if (status && ['bot','waiting_admin','admin_active','closed'].includes(status)) filter.status = status;
+  if (status === 'unread') filter.unreadByStaff = { $gt: 0 };
+  else if (status && ['bot','waiting_admin','admin_active','closed'].includes(status)) filter.status = status;
   if (q) {
     const rx = new RegExp(String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ lastMessagePreview: rx }, { orderCode: rx }];
+    const userRows = await User.find({ $or: [{ name: rx }, { email: rx }] }).select('_id').lean();
+    const userIds = (userRows || []).map((u) => u._id);
+    const conds = [{ lastMessagePreview: rx }, { orderCode: rx }];
+    if (userIds.length) conds.push({ customer: { $in: userIds } });
+    filter.$or = conds;
   }
   const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
   const safePage = Math.max(1, parseInt(page, 10) || 1);
@@ -581,6 +590,7 @@ module.exports = {
   staffReply,
   suggestReply,
   getUnreadStaffCount,
+  countWaitingAdmin,
   toConversationPayload,
   searchProducts,
   lookupOrder,

@@ -154,6 +154,9 @@
           .finally(function () { btn.disabled = false; });
         return;
       }
+      if (action === 'close') {
+        if (!window.confirm('Bạn có chắc muốn đóng hội thoại này? Khách sẽ không thể gửi tin nhắn mới sau khi đóng.')) return;
+      }
       postAction(action);
     });
   });
