@@ -188,3 +188,38 @@ test('gioi han tan suat: qua 20 tin/phut bi chan', async () => {
   }
   await assert.rejects(() => chat.handleCustomerMessage({ identity, text: 'tin thứ 21' }), (err) => err && err.statusCode === 429);
 });
+
+test('admin: dem so hoi thoai cho nhan vien dang cho qua bot', async () => {
+  const chat = reloadChatService();
+  assert.equal(await chat.countWaitingAdmin(), 0);
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g8', status: 'waiting_admin', unreadByStaff: 1, botMuted: true, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  assert.equal(await chat.countWaitingAdmin(), 1);
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g8b', status: 'admin_active', unreadByStaff: 0, botMuted: true, assignedTo: new mongoose.Types.ObjectId().toString(), lastMessageAt: new Date(), lastMessagePreview: 'cam on', createdAt: new Date(), updatedAt: new Date() });
+  assert.equal(await chat.countWaitingAdmin(), 1);
+});
+
+test('admin: loc hon thoai "chua doc" theo so tin chua doc cua nhan vien', async () => {
+  const chat = reloadChatService();
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g9', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g10', status: 'admin_active', unreadByStaff: 2, botMuted: true, assignedTo: new mongoose.Types.ObjectId().toString(), lastMessageAt: new Date(), lastMessagePreview: 'khach hoi', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g11', status: 'closed', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'da đóng', createdAt: new Date(), updatedAt: new Date() });
+
+  const unreadData = await chat.listConversations({ status: 'unread', q: '' });
+  assert.equal(unreadData.items.length, 1);
+  assert.equal(String(unreadData.items[0].id), String(convStore[1]._id));
+
+  const allData = await chat.listConversations({ status: '', q: '' });
+  assert.equal(allData.items.length, 3);
+});
+
+test('admin: tim kiem hon thoai theo ten/email khach', async () => {
+  const chat = reloadChatService();
+  userStore.push({ _id: new mongoose.Types.ObjectId().toString(), name: 'Nguyen Thi An', email: 'an.nguyen@example.com', phone: '0900000001' });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: userStore[0]._id, guestId: '', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g12', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao khac', createdAt: new Date(), updatedAt: new Date() });
+
+  const found = await chat.listConversations({ status: '', q: 'nguyen' });
+  assert.equal(found.items.length, 1);
+  const foundId = String(found.items[0].id);
+  assert.equal(foundId, String(convStore[0]._id));
+});
