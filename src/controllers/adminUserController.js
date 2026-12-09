@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const sendResponse = require('../utils/sendResponse');
 const adminUserService = require('../services/adminUserService');
+const adminReauthToken = require('../services/adminReauthToken');
 
 const AdminUserController = {
   list: asyncHandler(async (req, res) => {
@@ -104,6 +105,40 @@ const AdminUserController = {
       actor: req.user,
     });
     return sendResponse(res, 201, true, 'Them nhan su thanh cong', data);
+  }),
+
+  /**
+   * POST /api/admin/accounts/verify-admin-password
+   * Xác thực lại mật khẩu của chính admin; token ngắn hạn nằm trong cookie HttpOnly.
+   */
+  verifyAdminPassword: asyncHandler(async (req, res) => {
+    const data = await adminUserService.verifyAdminPassword({
+      actor: req.user,
+      password: req.body.password,
+      targetUserId: req.body.targetUserId,
+    });
+    res.cookie(adminReauthToken.TOKEN_COOKIE, data.token, adminReauthToken.cookieOptions());
+    return sendResponse(res, 200, true, 'Xác thực quản trị thành công', {
+      verified: true,
+      expiresIn: data.expiresIn,
+    });
+  }),
+
+  /**
+   * POST /api/admin/accounts/:userId/temp-password
+   * Cấp mật khẩu tạm sau khi xác thực lại; mật khẩu chỉ trả về một lần.
+   */
+  issueTempPassword: asyncHandler(async (req, res) => {
+    const token = req.cookies ? req.cookies[adminReauthToken.TOKEN_COOKIE] : null;
+    const data = await adminUserService.issueTempPassword({
+      targetUserId: req.params.userId,
+      actor: req.user,
+      reauthToken: token,
+    });
+    const cookieOptions = adminReauthToken.cookieOptions();
+    delete cookieOptions.maxAge;
+    res.clearCookie(adminReauthToken.TOKEN_COOKIE, cookieOptions);
+    return sendResponse(res, 200, true, 'Đã cấp mật khẩu tạm', data);
   }),
 };
 

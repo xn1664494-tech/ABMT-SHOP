@@ -36,8 +36,10 @@ const {
   createUserSchema,
   updateUserSchema,
   updatePermissionsMatrixSchema,
+  verifyAdminPasswordSchema,
 } = require('../validators/adminUserValidator');
 const { updateUserStatusSchema } = require('../validators/adminUserStatusValidator');
+const { adminPasswordLimiter } = require('../middleware/rateLimiters');
 const {
   updateOrderStatusSchema,
   confirmOrderSchema,
@@ -432,6 +434,32 @@ router.post(
   authorize('admin'),
   csrfProtection,
   AdminUserController.resetPassword,
+);
+
+/**
+ * POST /api/admin/accounts/verify-admin-password - Xác thực lại mật khẩu admin.
+ * Chỉ admin; giới hạn 5 lần sai/15 phút; trả token ngắn hạn qua cookie HttpOnly.
+ */
+router.post(
+  '/accounts/verify-admin-password',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  adminPasswordLimiter,
+  validate(verifyAdminPasswordSchema),
+  AdminUserController.verifyAdminPassword,
+);
+
+/**
+ * POST /api/admin/accounts/:userId/temp-password - Cấp mật khẩu tạm.
+ * Cần token xác thực lại còn hiệu lực và chưa dùng; mật khẩu chỉ trả về một lần.
+ */
+router.post(
+  '/accounts/:userId/temp-password',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  AdminUserController.issueTempPassword,
 );
 
 /**

@@ -15,6 +15,10 @@ const {
   isObjectId,
 } = require('../utils/productFilter');
 const { STAFF_ROLES } = require('../config/permissions');
+const {
+  issueAdminReauthToken,
+  consumeAdminReauthToken,
+} = require('./adminReauthToken');
 
 const ADMIN_USER_FIELDS =
   'name email role status phone phoneVerified phoneVerifiedAt createdAt lastLoginAt addresses isDeleted deletedAt';
@@ -77,6 +81,26 @@ const generateTempPassword = () => {
   return out;
 };
 
+/**
+ * Mật khẩu tạm 10 ký tự cho luồng "Mật khẩu" đã xác thực lại: chỉ gồm chữ
+ * hoa, chữ thường và chữ số, đảm bảo có đủ cả ba nhóm.
+ */
+const generateSecureTempPassword = (length = 10) => {
+  const groups = [
+    'ABCDEFGHJKLMNPQRSTUVWXYZ',
+    'abcdefghijkmnopqrstuvwxyz',
+    '23456789',
+  ];
+  const all = groups.join('');
+  const chars = groups.map((group) => group[crypto.randomInt(group.length)]);
+  while (chars.length < length) chars.push(all[crypto.randomInt(all.length)]);
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+};
+
 const tabFilter = (tab) => {
   switch (tab) {
     case 'deleted':
@@ -130,7 +154,13 @@ const listUsers = async (query = {}) => {
   const countQuery = User.countDocuments(filter);
 
   const [total, users] = await Promise.all([countQuery, findQuery]);
-  const items = (users || []).map(toAdminUser);
+  // Danh sách mặc định chỉ trả bản che: email/SĐT thật chỉ có ở chế độ
+  // "Xem đầy đủ" do admin yêu cầu rõ (GET chi tiết ?reveal=1).
+  const items = (users || []).map((user) => ({
+    ...toAdminUser(user),
+    email: maskEmail(user.email),
+    phone: maskPhone(user.phone),
+  }));
 
   return {
     items,
@@ -165,6 +195,9 @@ const getUserById = async (targetUserId, { includeDeleted = true } = {}) => {
 };
 
 const getUserDetail = async ({ targetUserId, actor, reveal = false }) => {
+  if (reveal && (!actor || actor.role !== 'admin')) {
+    throw new ErrorResponse('Chỉ quản trị viên mới được xem đầy đủ thông tin', 403);
+  }
   const user = await getUserById(targetUserId, { includeDeleted: true });
   if (reveal) {
     await publishAuditEvent(
@@ -563,6 +596,95 @@ const resetUserPassword = async ({ targetUserId, actor }) => {
   return { user: toAdminUser(updated), tempPassword, changed: true };
 };
 
+/**
+ * Kiểm tra tài khoản đích có được phép dùng tính năng "Mật khẩu" không:
+ * chỉ tài khoản khách hàng/nhân sự đang tồn tại, không phải admin và không phải chính mình.
+ */
+const assertPasswordTarget = async ({ targetUserId, actor }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id người dùng không hợp lệ', 400);
+  if (!actor || actor.role !== 'admin') {
+    throw new ErrorResponse('Chỉ quản trị viên mới được thực hiện thao tác này', 403);
+  }
+  const actorId = String(actor._id || actor.id).trim().toLowerCase();
+  if (actorId === String(targetUserId).trim().toLowerCase()) {
+    throw new ErrorResponse('Không thể thao tác mật khẩu trên chính tài khoản đang đăng nhập', 403);
+  }
+  const target = await getUserById(targetUserId, { includeDeleted: true });
+  if (target.isDeleted) {
+    throw new ErrorResponse('Không thể thao tác mật khẩu trên tài khoản đã xóa', 400);
+  }
+  if (target.role === 'admin') {
+    throw new ErrorResponse('Không áp dụng cho tài khoản quản trị viên', 403);
+  }
+  return target;
+};
+
+/**
+ * Xác thực lại bằng mật khẩu của chính admin. Thành công trả về token ngắn hạn
+ * (2 phút, dùng một lần) đã gắn với admin và tài khoản đích.
+ */
+const verifyAdminPassword = async ({ actor, password, targetUserId }) => {
+  await assertPasswordTarget({ targetUserId, actor });
+  const adminId = actor._id || actor.id;
+  const admin = await User.findById(adminId).select('+password');
+  if (!admin || !admin.password) {
+    throw new ErrorResponse('Không tìm thấy tài khoản quản trị', 404);
+  }
+  const matched = await bcrypt.compare(String(password || ''), admin.password);
+  if (!matched) {
+    throw new ErrorResponse('Mật khẩu quản trị không đúng', 401);
+  }
+  const issued = issueAdminReauthToken({ adminId, targetUserId });
+  return { verified: true, expiresIn: issued.expiresIn, token: issued.token };
+};
+
+/**
+ * Cấp mật khẩu tạm sau khi đã xác thực lại. Mật khẩu thô chỉ trả về đúng một
+ * lần trong response; DB chỉ lưu hash và tokenVersion tăng để buộc đăng nhập lại.
+ */
+const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
+  await assertPasswordTarget({ targetUserId, actor });
+  consumeAdminReauthToken({
+    token: reauthToken,
+    adminId: actor._id || actor.id,
+    targetUserId,
+  });
+
+  const tempPassword = generateSecureTempPassword(10);
+  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const updated = await User.findByIdAndUpdate(
+    targetUserId,
+    {
+      $set: { password: passwordHash },
+      $inc: { tokenVersion: 1 },
+      $unset: { resetPasswordTokenHash: 1, resetPasswordExpires: 1 },
+    },
+    { new: true },
+  );
+  if (!updated) throw new ErrorResponse('Người dùng không tồn tại', 404);
+
+  // Audit chỉ ghi ai/khi nào/tài khoản nào (actorId, targetId, createdAt do
+  // AuditLog thêm) và tokenVersion; tuyệt đối không ghi mật khẩu.
+  await publishAuditEvent(
+    buildAuditEvent({
+      actorId: actor._id || actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.ADMIN_USER_PASSWORD_RESET,
+      targetType: TARGET_TYPES.USER,
+      targetId: targetUserId,
+      before: {},
+      after: { tokenVersion: updated.tokenVersion },
+    }),
+  );
+
+  return {
+    user: toAdminUser(updated),
+    tempPassword,
+    expiresInSeconds: 60,
+    changed: true,
+  };
+};
+
 const setStatus = (input) => updateUserStatus(input);
 
 module.exports = {
@@ -585,4 +707,6 @@ module.exports = {
   permanentDeleteUser,
   restoreUser,
   resetUserPassword,
+  verifyAdminPassword,
+  issueTempPassword,
 };

@@ -103,7 +103,7 @@
       <% } else { %>
         <div class="acc-list" id="acc-list" data-current-user-id="<%= currentUserId %>">
           <% users.forEach(function (u) { %>
-            <button type="button" class="acc-item" data-user-id="<%= u.id %>" data-user-name="<%= u.name %>" data-user-email="<%= u.email %>" data-user-role="<%= u.role %>" data-user-status="<%= u.status %>" data-user-deleted="<%= u.isDeleted ? '1' : '0' %>">
+            <button type="button" class="acc-item" data-user-id="<%= u.id %>" data-user-name="<%= u.name %>" data-user-role="<%= u.role %>" data-user-status="<%= u.status %>" data-user-deleted="<%= u.isDeleted ? '1' : '0' %>">
               <span class="acc-item-main">
                 <span class="acc-item-name"><%= u.name %><% if (String(u.id) === currentUserId) { %> <small>(bạn)</small><% } %></span>
                 <span class="acc-item-sub"><%= u.email %></span>
@@ -149,7 +149,7 @@
           <option value="admin">Quản trị viên</option>
         </select>
       </label>
-      <label class="adm-field"><span class="adm-label">Mật khẩu ban đầu (để trống để tự sinh)</span><input class="adm-input" name="password" type="text" minlength="8" maxlength="120" placeholder="Tối thiểu 8 ký tự"></label>
+      <label class="adm-field"><span class="adm-label">Mật khẩu ban đầu (để trống để tự sinh)</span><input class="adm-input" name="password" type="text" data-draft="off" data-no-draft autocomplete="new-password" minlength="8" maxlength="120" placeholder="Tối thiểu 8 ký tự"></label>
       <p class="adm-dialog-error" data-acc-create-error hidden></p>
     </div>
     <footer>
@@ -203,15 +203,50 @@
   </form>
 </dialog>
 
+<dialog id="acc-password-dialog" class="adm-dialog" aria-labelledby="acc-password-title">
+  <form data-draft="off" method="dialog" id="acc-password-form" autocomplete="off">
+    <header><h3 id="acc-password-title">Mật khẩu tài khoản</h3></header>
+    <div class="adm-dialog-body">
+      <p class="adm-hint">Để thao tác mật khẩu của <b data-acc-pw-name>tài khoản này</b>, hãy nhập mật khẩu của chính bạn.</p>
+      <label class="adm-field"><span class="adm-label">Mật khẩu quản trị của bạn *</span><input class="adm-input" type="password" name="adminPassword" autocomplete="current-password" maxlength="200" required></label>
+      <div data-acc-pw-step2 hidden>
+        <p class="adm-hint">Xác thực thành công. Phiên xác thực chỉ dùng được một lần trong 2 phút.</p>
+        <button type="button" class="adm-btn" data-acc-pw-issue>Cấp mật khẩu tạm</button>
+      </div>
+      <p class="adm-dialog-error" data-acc-pw-error hidden></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-pw-cancel>Hủy</button>
+      <button type="submit" class="adm-btn" data-acc-pw-submit>Xác nhận</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="acc-confirm-dialog" class="adm-dialog" aria-labelledby="acc-confirm-title">
+  <form data-draft="off" method="dialog">
+    <header><h3 id="acc-confirm-title">Xác nhận</h3></header>
+    <div class="adm-dialog-body">
+      <p class="adm-hint" id="acc-confirm-message"></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-confirm-cancel>Hủy</button>
+      <button type="button" class="adm-btn" data-acc-confirm-ok>Đồng ý</button>
+    </footer>
+  </form>
+</dialog>
+
 <dialog id="acc-secret-dialog" class="adm-dialog" aria-labelledby="acc-secret-title">
   <form data-draft="off" method="dialog">
     <header><h3 id="acc-secret-title">Mật khẩu tạm thời</h3></header>
     <div class="adm-dialog-body">
       <p class="adm-hint">Mật khẩu này chỉ hiển thị một lần. Hãy sao chép và gửi cho người dùng.</p>
       <div class="adm-input" style="font-family:monospace;font-size:16px;user-select:all;" id="acc-secret-value"></div>
+      <p class="adm-hint">Hộp thoại tự đóng sau <b id="acc-secret-countdown">60</b> giây. Đóng là mất.</p>
+      <p class="adm-dialog-error" id="acc-secret-copy-note" hidden></p>
     </div>
     <footer>
-      <button type="button" class="adm-btn" id="acc-secret-close">Đã sao chép / Đóng</button>
+      <button type="button" class="adm-btn" id="acc-secret-copy">Sao chép</button>
+      <button type="button" class="adm-btn adm-btn--ghost" id="acc-secret-close">Đóng</button>
     </footer>
   </form>
 </dialog>

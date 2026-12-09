@@ -61,6 +61,18 @@ const updatePermissionsMatrixSchema = z
   })
   .strict('Du lieu khong hop le');
 
+const verifyAdminPasswordSchema = z
+  .object({
+    password: z
+      .string({ error: 'Mật khẩu phải là chuỗi' })
+      .min(1, 'Vui lòng nhập mật khẩu quản trị')
+      .max(200, 'Mật khẩu tối đa 200 ký tự'),
+    targetUserId: z
+      .string({ error: 'Thiếu tài khoản cần thao tác' })
+      .regex(/^[a-f\d]{24}$/i, 'Id người dùng không hợp lệ'),
+  })
+  .strict('Dữ liệu không hợp lệ');
+
 module.exports = {
   USER_ROLES,
   STAFF_ROLES,
@@ -71,5 +83,6 @@ module.exports = {
   createUserSchema,
   updateUserSchema,
   updatePermissionsMatrixSchema,
+  verifyAdminPasswordSchema,
 };
 

@@ -74,8 +74,35 @@ const returnImageLimiter = rateLimit({
     }),
 });
 
+/**
+ * Giới hạn nhập lại mật khẩu quản trị: 5 lần sai / 15 phút cho mỗi admin + IP.
+ * Chỉ đếm các lần thất bại (skipSuccessfulRequests) để không chặn thao tác đúng.
+ * Dùng MemoryStore như authLimiter (xem LIMITATION ở trên).
+ */
+const adminPasswordWindowMs =
+  Number(process.env.ADMIN_PASSWORD_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
+const adminPasswordLimit = Number(process.env.ADMIN_PASSWORD_RATE_LIMIT_MAX) || 5;
+
+const adminPasswordLimiter = rateLimit({
+  windowMs: adminPasswordWindowMs,
+  limit: adminPasswordLimit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const userId = req.user ? String(req.user._id || req.user.id || '') : 'anon';
+    return `${userId}|${ipKeyGenerator(req.ip)}`;
+  },
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: 'Bạn đã nhập sai mật khẩu quá nhiều lần, vui lòng thử lại sau 15 phút.',
+    }),
+});
+
 module.exports = {
   authLimiter,
   forgotPasswordLimiter,
   returnImageLimiter,
+  adminPasswordLimiter,
 };
