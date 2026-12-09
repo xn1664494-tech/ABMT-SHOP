@@ -14,6 +14,7 @@
   var payContainer = document.getElementById('oPay') || document;
   var submitting = false;
   var autocompleteReady = false;
+  var resolving = false;
 
   var requirePhoneVerified = document.body && document.body.getAttribute('data-require-phone-verified') === 'true';
   var phoneVerified = document.body && document.body.getAttribute('data-phone-verified') === 'true';
@@ -70,6 +71,17 @@
       var combo = addressForm.querySelector('[data-addr-combo]');
       if (combo) window.ABMT.address.initAutocomplete(combo);
     }
+  }
+
+  function resolveNewAddress() {
+    var selected = getSelectedAddress();
+    var addressApi = window.ABMT && window.ABMT.address;
+    if (!isNewAddress(selected) || !addressForm || !addressApi || typeof addressApi.resolveTyped !== 'function') {
+      return Promise.resolve(true);
+    }
+    ensureAutocomplete();
+    var combo = addressForm.querySelector('[data-addr-combo]');
+    return combo ? addressApi.resolveTyped(combo) : Promise.resolve(true);
   }
 
   function syncAddressMode() {
@@ -248,34 +260,43 @@
     }
     if (agreeErr) agreeErr.textContent = '';
 
-    var payload;
-    try {
-      payload = buildPayload();
-    } catch (error) {
-      if (error && error.message === '__validation__') {
+    if (resolving) return;
+    resolving = true;
+    resolveNewAddress().then(function () {
+      resolving = false;
+      if (submitting) return;
+
+      var payload;
+      try {
+        payload = buildPayload();
+      } catch (error) {
+        if (error && error.message === '__validation__') {
+          if (window.ABMT && window.ABMT.toast) {
+            window.ABMT.toast.error('Vui lòng kiểm tra lại địa chỉ giao hàng.');
+          }
+          return;
+        }
         if (window.ABMT && window.ABMT.toast) {
-          window.ABMT.toast.error('Vui lòng kiểm tra lại địa chỉ giao hàng.');
+          window.ABMT.toast.error(error && error.message ? error.message : 'Không thể đặt hàng.');
         }
         return;
       }
-      if (window.ABMT && window.ABMT.toast) {
-        window.ABMT.toast.error(error && error.message ? error.message : 'Không thể đặt hàng.');
+
+      var button =
+        (event && event.submitter) ||
+        document.getElementById('placeOrder') ||
+        (checkoutForm ? checkoutForm.querySelector('[type="submit"]') : null);
+
+      if (requirePhoneVerified && !phoneVerified) {
+        pendingOrder = true;
+        openPhoneModal();
+        return;
       }
-      return;
-    }
 
-    var button =
-      (event && event.submitter) ||
-      document.getElementById('placeOrder') ||
-      (checkoutForm ? checkoutForm.querySelector('[type="submit"]') : null);
-
-    if (requirePhoneVerified && !phoneVerified) {
-      pendingOrder = true;
-      openPhoneModal();
-      return;
-    }
-
-    sendOrder(payload, button);
+      sendOrder(payload, button);
+    }, function () {
+      resolving = false;
+    });
   }
 
   function onPhoneVerified(event) {
@@ -285,18 +306,20 @@
     if (pendingOrder) {
       // Người dùng đã bấm "Đặt hàng" trước đó: tiếp tục đúng một lần với form hiện tại.
       pendingOrder = false;
-      var payload;
-      try {
-        payload = buildPayload();
-      } catch (error) {
-        if (window.ABMT && window.ABMT.toast) {
-          window.ABMT.toast.error(error && error.message && error.message !== '__validation__'
-            ? error.message
-            : 'Vui lòng kiểm tra lại địa chỉ giao hàng.');
+      resolveNewAddress().then(function () {
+        var payload;
+        try {
+          payload = buildPayload();
+        } catch (error) {
+          if (window.ABMT && window.ABMT.toast) {
+            window.ABMT.toast.error(error && error.message && error.message !== '__validation__'
+              ? error.message
+              : 'Vui lòng kiểm tra lại địa chỉ giao hàng.');
+          }
+          return;
         }
-        return;
-      }
-      sendOrder(payload, document.getElementById('placeOrder'));
+        sendOrder(payload, document.getElementById('placeOrder'));
+      });
       return;
     }
     if (window.ABMT && window.ABMT.toast) {

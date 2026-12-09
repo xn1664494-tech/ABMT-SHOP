@@ -273,6 +273,40 @@
         }
       }
 
+      // Địa chỉ cũ chưa có mã xã/tỉnh: thử tra cứu theo tên đã lưu.
+      if (!data.wardCode && (data.ward || data.city) && window.ABMT && window.ABMT.api && typeof window.ABMT.api.get === 'function') {
+        var queryText = [data.ward, data.city].filter(Boolean).join(', ');
+        var idAtRequest = form.elements.id.value;
+        window.ABMT.api
+          .get('/api/address/suggest?q=' + encodeURIComponent(queryText) + '&limit=5')
+          .then(function (response) {
+            if (form.elements.id.value !== idAtRequest) return;
+            var suggestions = response && response.data && Array.isArray(response.data.suggestions)
+              ? response.data.suggestions
+              : [];
+            if (suggestions.length !== 1 || !suggestions[0]) return;
+            var found = suggestions[0];
+            form.elements.province.value = found.provinceName || data.city || '';
+            form.elements.provinceCode.value = found.provinceCode || '';
+            form.elements.ward.value = found.wardName || data.ward || '';
+            form.elements.wardCode.value = found.wardCode || '';
+            var foundLabel = found.label || [found.wardName, found.provinceName].filter(Boolean).join(', ');
+            form.elements.addressLabel.value = foundLabel;
+            if (combo) {
+              var searchInput = combo.querySelector('[data-addr-search]');
+              var chip = combo.querySelector('[data-addr-chip]');
+              var chipLabel = combo.querySelector('[data-addr-chip-label]');
+              if (searchInput) searchInput.value = found.wardName || '';
+              if (chipLabel) chipLabel.textContent = foundLabel;
+              if (chip) chip.hidden = false;
+            }
+            if (form.elements.wardCode) {
+              form.elements.wardCode.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          })
+          .catch(function () {});
+      }
+
       if (title) title.textContent = isAdding ? 'Thêm địa chỉ' : 'Sửa địa chỉ';
       if (submit) submit.textContent = isAdding ? 'Lưu địa chỉ' : 'Lưu thay đổi';
       showDialog();
@@ -336,94 +370,126 @@
         event.preventDefault();
         if (form.dataset.submitting === '1') return;
 
-        var id = (form.elements.id.value || '').trim();
-        var payload = {
-          fullName: (form.elements.fullName.value || '').trim(),
-          phone: (form.elements.phone.value || '').replace(/\s+/g, ''),
-          province: (form.elements.province.value || '').trim(),
-          provinceCode: (form.elements.provinceCode.value || '').trim(),
-          ward: (form.elements.ward.value || '').trim(),
-          wardCode: (form.elements.wardCode.value || '').trim(),
-          detail: (form.elements.detail.value || '').trim(),
-        };
-
         var toast = getToast();
-
-        if (!payload.fullName || !payload.phone || !payload.province || !payload.provinceCode || !payload.ward || !payload.wardCode || !payload.detail) {
-          if (toast) toast.error('Vui lòng nhập đầy đủ thông tin địa chỉ.');
-          return;
+        var addressApi = window.ABMT && window.ABMT.address;
+        var combo = form.querySelector('[data-addr-combo]');
+        if (addressApi && typeof addressApi.clearErrors === 'function') {
+          addressApi.clearErrors(form);
         }
 
-        if (!/^(0|\+84)[0-9]{9,10}$/.test(payload.phone)) {
-          if (toast) toast.error('Số điện thoại không hợp lệ (bắt đầu bằng 0 hoặc +84).');
-          return;
-        }
+        var resolve = combo && addressApi && typeof addressApi.resolveTyped === 'function'
+          ? addressApi.resolveTyped(combo)
+          : Promise.resolve(true);
 
-        form.dataset.submitting = '1';
-        var button = form.querySelector('button[type="submit"]');
-        var request = function () {
-          if (id) {
-            return window.ABMT.api.put('/api/profile/addresses/' + encodeURIComponent(id), payload);
-          }
-          return window.ABMT.api.post('/api/profile/addresses', payload);
-        };
+        Promise.resolve(resolve).then(function () {
+          if (form.dataset.submitting === '1') return;
 
-        var task = runLocked(button, request);
-        if (!task) {
-          form.dataset.submitting = '0';
-          return;
-        }
+          var id = (form.elements.id.value || '').trim();
+          var payload = {
+            fullName: (form.elements.fullName.value || '').trim(),
+            phone: (form.elements.phone.value || '').replace(/\s+/g, ''),
+            province: (form.elements.province.value || '').trim(),
+            provinceCode: (form.elements.provinceCode.value || '').trim(),
+            ward: (form.elements.ward.value || '').trim(),
+            wardCode: (form.elements.wardCode.value || '').trim(),
+            detail: (form.elements.detail.value || '').trim(),
+          };
 
-        Promise.resolve(task)
-          .then(function (result) {
-            var saved = responseAddress(result);
-            var previous = readCardData(findCard(id));
-            var renderedAddress = Object.assign({}, previous, {
-              recipient: payload.fullName,
-              phone: payload.phone,
-              city: payload.province,
-              ward: payload.ward,
-              street: payload.detail,
-              provinceCode: payload.provinceCode,
-              wardCode: payload.wardCode,
-              addressLabel: [payload.ward, payload.province].filter(Boolean).join(', '),
-            }, saved);
-
-            renderedAddress._id = renderedAddress._id || renderedAddress.id || id;
-            renderedAddress.recipient = renderedAddress.recipient || payload.fullName;
-            renderedAddress.phone = renderedAddress.phone || payload.phone;
-            renderedAddress.city = renderedAddress.city || payload.province;
-            renderedAddress.ward = renderedAddress.ward || payload.ward;
-            renderedAddress.street = renderedAddress.street || payload.detail;
-            renderedAddress.isDefault = typeof saved.isDefault === 'boolean'
-              ? saved.isDefault
-              : Boolean(previous.isDefault);
-
-            var list = addressList(true);
-            var card = renderAddressCard(renderedAddress);
-            var existing = id ? findCard(id) : null;
-            if (existing) existing.replaceWith(card);
-            else if (list) list.appendChild(card);
-
-            if (renderedAddress.isDefault) {
-              var cards = list ? list.querySelectorAll('.acc-address-card') : [];
-              Array.prototype.forEach.call(cards, function (item) {
-                setDefaultBadge(item, item === card);
-              });
+          var errors = [];
+          function markError(field, message) {
+            if (!field) return;
+            if (addressApi && typeof addressApi.setFieldError === 'function') {
+              addressApi.setFieldError(field, message);
             }
+            errors.push({ field: field, message: message });
+          }
 
-            syncAddressEmptyState();
-            closeDialog();
-            clearDraft();
-            if (toast) toast.success(id ? 'Cập nhật địa chỉ thành công.' : 'Đã lưu địa chỉ mới.');
-          })
-          .catch(function (error) {
-            if (handleUnauthorized(error)) return;
-            if (toast) toast.fromError(error);
-          })
-          .finally(function () {
+          if (!payload.fullName) markError(form.elements.fullName, 'Vui lòng nhập họ tên.');
+          if (!payload.phone) {
+            markError(form.elements.phone, 'Vui lòng nhập số điện thoại.');
+          } else if (!/^(0|\+84)[0-9]{9,10}$/.test(payload.phone)) {
+            markError(form.elements.phone, 'Số điện thoại không hợp lệ (bắt đầu bằng 0 hoặc +84).');
+          }
+          if (!payload.wardCode) {
+            var searchField = combo ? combo.querySelector('[data-addr-search]') : null;
+            markError(searchField || form.elements.ward, 'Vui lòng chọn phường/xã từ danh sách gợi ý');
+          }
+          if (!payload.detail) markError(form.elements.detail, 'Vui lòng nhập địa chỉ cụ thể.');
+
+          if (errors.length > 0) {
+            if (errors[0].field && typeof errors[0].field.focus === 'function') {
+              errors[0].field.focus();
+            }
+            if (toast) toast.error(errors[0].message);
+            return;
+          }
+
+          form.dataset.submitting = '1';
+          var button = form.querySelector('button[type="submit"]');
+          var request = function () {
+            if (id) {
+              return window.ABMT.api.put('/api/profile/addresses/' + encodeURIComponent(id), payload);
+            }
+            return window.ABMT.api.post('/api/profile/addresses', payload);
+          };
+
+          var task = runLocked(button, request);
+          if (!task) {
             form.dataset.submitting = '0';
-          });
+            return;
+          }
+
+          Promise.resolve(task)
+            .then(function (result) {
+              var saved = responseAddress(result);
+              var previous = readCardData(findCard(id));
+              var renderedAddress = Object.assign({}, previous, {
+                recipient: payload.fullName,
+                phone: payload.phone,
+                city: payload.province,
+                ward: payload.ward,
+                street: payload.detail,
+                provinceCode: payload.provinceCode,
+                wardCode: payload.wardCode,
+                addressLabel: [payload.ward, payload.province].filter(Boolean).join(', '),
+              }, saved);
+
+              renderedAddress._id = renderedAddress._id || renderedAddress.id || id;
+              renderedAddress.recipient = renderedAddress.recipient || payload.fullName;
+              renderedAddress.phone = renderedAddress.phone || payload.phone;
+              renderedAddress.city = renderedAddress.city || payload.province;
+              renderedAddress.ward = renderedAddress.ward || payload.ward;
+              renderedAddress.street = renderedAddress.street || payload.detail;
+              renderedAddress.isDefault = typeof saved.isDefault === 'boolean'
+                ? saved.isDefault
+                : Boolean(previous.isDefault);
+
+              var list = addressList(true);
+              var card = renderAddressCard(renderedAddress);
+              var existing = id ? findCard(id) : null;
+              if (existing) existing.replaceWith(card);
+              else if (list) list.appendChild(card);
+
+              if (renderedAddress.isDefault) {
+                var cards = list ? list.querySelectorAll('.acc-address-card') : [];
+                Array.prototype.forEach.call(cards, function (item) {
+                  setDefaultBadge(item, item === card);
+                });
+              }
+
+              syncAddressEmptyState();
+              closeDialog();
+              clearDraft();
+              if (toast) toast.success(id ? 'Cập nhật địa chỉ thành công.' : 'Đã lưu địa chỉ mới.');
+            })
+            .catch(function (error) {
+              if (handleUnauthorized(error)) return;
+              if (toast) toast.fromError(error);
+            })
+            .finally(function () {
+              form.dataset.submitting = '0';
+            });
+        });
       });
     }
 
@@ -480,6 +546,20 @@
           if (handleUnauthorized(error)) return;
           if (toast) toast.fromError(error);
         });
+    }
+
+    // Mở dialog thêm địa chỉ khi vào từ link /account?tab=addresses&add=1
+    if (dialog) {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('add') === '1') {
+          openEditor(null);
+          params.delete('add');
+          var nextQuery = params.toString();
+          var nextUrl = window.location.pathname + (nextQuery ? '?' + nextQuery : '') + (window.location.hash || '');
+          window.history.replaceState({}, '', nextUrl);
+        }
+      } catch (e) {}
     }
   });
 })();

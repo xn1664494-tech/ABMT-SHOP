@@ -8,6 +8,7 @@ const { csrfProtection } = require('../middleware/csrf');
 const asyncHandler = require('../utils/asyncHandler');
 const ErrorResponse = require('../utils/appError');
 const reviewService = require('../services/reviewService');
+const { containsBannedWords } = require('../config/bannedWords');
 const {
   getReviewMediaLimits,
   ALLOWED_REVIEW_MIMES,
@@ -230,6 +231,9 @@ router.post(
       const { maxCommentLength } = getReviewMediaLimits();
       if (comment.length > maxCommentLength) {
         throw new ErrorResponse(`Nội dung đánh giá tối đa ${maxCommentLength} ký tự`, 400);
+      }
+      if (containsBannedWords(comment)) {
+        throw new ErrorResponse('Bình luận chứa từ ngữ không phù hợp, vui lòng chỉnh sửa.', 400);
       }
 
       const { media, savedPaths } = validateAndMoveFiles(files, { orderId: order._id });

@@ -6,6 +6,7 @@ const Review = require('../model/Review');
 const Order = require('../model/Order');
 const Product = require('../model/Products');
 const ErrorResponse = require('../utils/appError');
+const { containsBannedWords } = require('../config/bannedWords');
 const {
   REVIEW_UPLOAD_DIR,
   REVIEW_UPLOAD_PUBLIC_PREFIX,
@@ -38,6 +39,9 @@ function assertComment(comment) {
   const { maxCommentLength } = getReviewMediaLimits();
   if (comment.length > maxCommentLength) {
     throw new ErrorResponse(`Nội dung đánh giá tối đa ${maxCommentLength} ký tự`, 400);
+  }
+  if (containsBannedWords(comment)) {
+    throw new ErrorResponse('Bình luận chứa từ ngữ không phù hợp, vui lòng chỉnh sửa.', 400);
   }
   return comment;
 }

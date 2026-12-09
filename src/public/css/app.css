@@ -1397,8 +1397,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* === PRODUCT DETAIL === */
-.pdp-grid { display: grid; gap: 22px; }
-.pdp-gallery { display: grid; gap: 10px; min-width: 0; }
+.pdp-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "gallery" "info" "reviews";
+}
+.pdp-gallery { grid-area: gallery; display: grid; gap: 10px; min-width: 0; }
 .pdp-stage { position: relative; aspect-ratio: 3 / 4; border-radius: var(--r-md); overflow: hidden; background: var(--mint); }
 .pdp-slide { position: absolute; inset: 0; }
 .pdp-slide .product-art { border-radius: var(--r-md); }
@@ -1411,7 +1416,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (min-width: 768px) {
   .pdp-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-.pdp-info { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.pdp-info { grid-area: info; display: grid; gap: 16px; min-width: 0; align-content: start; }
 .pdp-name { font-size: 22px; font-weight: 600; color: var(--ink-strong); line-height: 1.4; }
 .pdp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 24px; font-weight: 700; color: var(--ink-strong); }
 .pdp-price .price-old { margin-left: 0; }
@@ -1460,7 +1465,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .review-stars { color: var(--accent-deep); letter-spacing: 2px; }
 .review-text { font-size: 13px; color: var(--ink-soft); }
 /* === PRODUCT REVIEWS (P9 placeholder; P10 sẽ nối API) === */
-.pdp-reviews { display: grid; gap: 14px; }
+.pdp-reviews { grid-area: reviews; display: grid; gap: 14px; min-width: 0; }
 .pdp-reviews-overview {
   display: grid;
   gap: 16px;
@@ -1529,7 +1534,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .pdp-reviews-overview { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); }
 }
 @media (min-width: 900px) {
-  .pdp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .pdp-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "gallery info" "reviews info";
+    gap: 36px;
+    align-items: start;
+  }
 }
 
 /* === CART === */

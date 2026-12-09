@@ -1,11 +1,12 @@
 const express = require('express');
 const requireSection = require('../middleware/requireSection');
+const { authenticate } = require('../middleware/authenticate');
 const { csrfProtection } = require('../middleware/csrf');
 const asyncHandler = require('../utils/asyncHandler');
 const chatService = require('../services/chatService');
 
 const router = express.Router();
-router.use(requireSection('chat'));
+router.use(authenticate, requireSection('chat'));
 
 router.get('/conversations', asyncHandler(async (req, res) => {
   const { status, q, page, limit } = req.query;

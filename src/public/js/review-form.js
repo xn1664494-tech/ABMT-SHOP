@@ -13,6 +13,7 @@
   var errorBox = form.querySelector('[data-review-error]');
   var ratingError = form.querySelector('[data-rating-error]');
   var mediaError = form.querySelector('[data-media-error]');
+  var commentError = form.querySelector('[data-comment-error]');
   var submitBtn = form.querySelector('[data-review-submit]');
   var hint = form.querySelector('[data-rating-hint]');
 
@@ -41,6 +42,12 @@
     if (!mediaError) return;
     mediaError.hidden = !message;
     mediaError.textContent = message || '';
+  }
+
+  function showCommentError(message) {
+    if (!commentError) return;
+    commentError.hidden = !message;
+    commentError.textContent = message || '';
   }
 
   function selectedRating() {
@@ -93,7 +100,10 @@
     counter.textContent = len + '/1000';
   }
   if (commentInput) {
-    commentInput.addEventListener('input', updateCounter);
+    commentInput.addEventListener('input', function () {
+      updateCounter();
+      showCommentError('');
+    });
     updateCounter();
   }
 
@@ -206,6 +216,7 @@
     showError('');
     showRatingError('');
     showMediaError('');
+    showCommentError('');
 
     var rating = selectedRating();
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -255,6 +266,9 @@
           showRatingError(message);
         } else if (result.status === 400 && /(ảnh|video|tệp|dung lượng|định dạng|MB|KB)/i.test(message)) {
           showMediaError(message);
+        } else if (result.status === 400 && /(không phù hợp|từ ngữ|bình luận)/i.test(message)) {
+          showCommentError(message);
+          if (commentInput) commentInput.focus();
         } else {
           showError(message);
         }
