@@ -2546,6 +2546,8 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 .chat-panel-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
 .chat-panel-close { border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: #6b7280; padding: 0 2px; }
 .chat-panel-messages { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #f8fafc; }
+.chat-load-older { border: 0; background: #fff; color: #374151; border-top: 1px solid #eef0f2; border-bottom: 1px solid #eef0f2; padding: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.chat-load-older:hover { background: #f9fafb; }
 .chat-msg { display: flex; flex-direction: column; max-width: 88%; }
 .chat-msg.is-customer { align-self: flex-end; }
 .chat-msg.is-bot, .chat-msg.is-staff, .chat-msg.is-system { align-self: flex-start; }

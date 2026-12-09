@@ -268,9 +268,15 @@ function toMessagePayload(msg) {
   };
 }
 
-async function listMessages(conversationId, limit = HISTORY_LIMIT) {
-  const rows = await ChatMessage.find({ conversation: conversationId }).sort({ createdAt: -1 }).limit(limit).lean();
-  return rows.reverse().map((m) => ({
+async function listMessages(conversationId, limit = HISTORY_LIMIT, opts = {}) {
+  const filter = { conversation: conversationId };
+  const conditions = [];
+  if (opts && opts.since) conditions.push({ createdAt: { $gt: new Date(opts.since) } });
+  if (opts && opts.before) conditions.push({ createdAt: { $lt: new Date(opts.before) } });
+  if (conditions.length) filter.$and = conditions;
+  const rows = await ChatMessage.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+  const ordered = rows.reverse();
+  return ordered.map((m) => ({
     id: String(m._id),
     conversationId: String(m.conversation),
     senderType: m.senderType,
@@ -389,10 +395,10 @@ async function markReadByStaff(conversationId) {
   await ChatConversation.updateOne({ _id: conversationId }, { $set: { unreadByStaff: 0 } });
 }
 
-async function getConversationForIdentity(identity) {
+async function getConversationForIdentity(identity, opts = {}) {
   const convo = await getCurrentConversation(identity);
   if (!convo) return { conversation: null, messages: [] };
-  const messages = await listMessages(convo._id, HISTORY_LIMIT);
+  const messages = await listMessages(convo._id, HISTORY_LIMIT, opts);
   await markReadByCustomer(convo._id, convo.customer);
   return { conversation: toConversationPayload(convo), messages };
 }
