@@ -8,6 +8,10 @@
   var detailHint = document.getElementById('acc-detail-hint');
   var currentDetail = null; // { id, revealed, user }
   var selectedId = null;
+  var passwordTargetId = '';
+  var secretValue = '';
+  var secretTimer = null;
+  var confirmResolver = null;
 
   function api() { return window.ABMT && window.ABMT.api ? window.ABMT.api : null; }
   function toast(msg, type) { if (window.ABMT && window.ABMT.toast) window.ABMT.toast.show(msg, { type: type || 'info' }); }
@@ -35,12 +39,64 @@
     el.textContent = msg || '';
   }
 
-  function showSecret(title, value) {
+  function showSecret(title, value, ttlSeconds) {
+    clearSecret();
+    secretValue = String(value || '');
     var t = document.getElementById('acc-secret-title');
     var v = document.getElementById('acc-secret-value');
+    var countdown = document.getElementById('acc-secret-countdown');
+    var note = document.getElementById('acc-secret-copy-note');
     if (t) t.textContent = title || 'Mật khẩu tạm thời';
-    if (v) v.textContent = value || '';
+    if (v) v.textContent = secretValue;
+    if (note) { note.hidden = true; note.textContent = ''; }
+    var remaining = Math.max(1, Number(ttlSeconds) || 60);
+    var renderCountdown = function () {
+      if (countdown) countdown.textContent = String(remaining);
+    };
+    renderCountdown();
+    secretTimer = setInterval(function () {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearSecret();
+        closeDialog('acc-secret-dialog');
+        return;
+      }
+      renderCountdown();
+    }, 1000);
     openDialog('acc-secret-dialog');
+  }
+
+  function clearSecret() {
+    if (secretTimer) { clearInterval(secretTimer); secretTimer = null; }
+    secretValue = '';
+    var v = document.getElementById('acc-secret-value');
+    if (v) v.textContent = '';
+  }
+
+  function confirmDialog(message, options) {
+    var opts = options || {};
+    var dialog = document.getElementById('acc-confirm-dialog');
+    if (!dialog) return Promise.resolve(window.confirm(message));
+    var title = document.getElementById('acc-confirm-title');
+    var msg = document.getElementById('acc-confirm-message');
+    var ok = dialog.querySelector('[data-acc-confirm-ok]');
+    if (title) title.textContent = opts.title || 'Xác nhận';
+    if (msg) msg.textContent = message;
+    if (ok) {
+      ok.textContent = opts.confirmLabel || 'Đồng ý';
+      ok.className = 'adm-btn' + (opts.danger ? ' adm-btn--danger' : '');
+    }
+    return new Promise(function (resolve) {
+      confirmResolver = resolve;
+      openDialog('acc-confirm-dialog');
+    });
+  }
+
+  function resolveConfirm(value) {
+    var resolver = confirmResolver;
+    confirmResolver = null;
+    closeDialog('acc-confirm-dialog');
+    if (resolver) resolver(Boolean(value));
   }
 
   function renderDetailLoading() {
@@ -60,8 +116,12 @@
     var html = '';
     html += '<div class="acc-detail-top">';
     html += '  <div class="acc-detail-toggle">';
-    html += '    <label class="acc-toggle"><input type="radio" name="acc-reveal" value="0"' + (!revealed ? ' checked' : '') + '> <span>Ẩn bớt</span></label>';
-    html += '    <label class="acc-toggle"><input type="radio" name="acc-reveal" value="1"' + (revealed ? ' checked' : '') + '> <span>Xem đầy đủ thông tin</span></label>';
+    if (PAGE.currentUserRole === 'admin') {
+      html += '    <label class="acc-toggle"><input type="radio" name="acc-reveal" value="0"' + (!revealed ? ' checked' : '') + '> <span>Ẩn bớt</span></label>';
+      html += '    <label class="acc-toggle"><input type="radio" name="acc-reveal" value="1"' + (revealed ? ' checked' : '') + '> <span>Xem đầy đủ thông tin</span></label>';
+    } else {
+      html += '    <span class="adm-hint">Thông tin nhạy cảm đang được ẩn bớt.</span>';
+    }
     html += '  </div>';
     html += '  <div style="display:flex;gap:8px;align-items:center;">';
     html += '    <span class="badge ' + statusClass + '">' + esc(statusLabel) + '</span>';
@@ -109,10 +169,12 @@
     html += '<section class="acc-detail-section"><h4>Thao tác</h4><div class="adm-row-actions" style="flex-wrap:wrap;gap:8px;">';
     if (PAGE.canManage && !isDeleted) {
       html += '<button type="button" class="adm-btn adm-btn--sm" data-acc-action="edit">Sửa</button>';
-      html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="reset-password">Đặt lại mật khẩu</button>';
+      if (!isSelf && user.role !== 'admin') {
+        html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="password">Mật khẩu</button>';
+      }
       if (!isSelf) {
         html += '<button type="button" class="adm-btn adm-btn--sm ' + (user.status === 'active' ? 'adm-btn--danger' : 'adm-btn--outline') + '" data-acc-action="toggle-status">' + (user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa') + '</button>';
-        if (user.role === 'customer' && user.status === 'active') {
+        if (user.role !== 'admin' && user.status === 'active') {
           html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="promote">Cấp quyền admin</button>';
         }
         html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="delete">Xóa mềm</button>';
@@ -120,12 +182,12 @@
     }
     if (PAGE.canManage && isDeleted) {
       html += '<button type="button" class="adm-btn adm-btn--sm" data-acc-action="restore">Khôi phục</button>';
-      if (!isSelf) {
+      if (!isSelf && PAGE.tab === 'deleted') {
         html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--danger" data-acc-action="purge">Xóa vĩnh viễn</button>';
       }
     }
     if (!isDeleted && !isSelf && ['admin','hr','pr'].indexOf(user.role) !== -1 && window.ABMTAccountSwitcher) {
-      var loginEmail = revealed ? (user.email || '') : realEmailFromList(user.id);
+      var loginEmail = revealed ? (user.email || '') : '';
       html += '<button type="button" class="adm-btn adm-btn--sm adm-btn--outline" data-acc-action="login-as" data-acc-login-email="' + esc(loginEmail) + '">Đăng nhập tài khoản này</button>';
     }
     if (PAGE.currentUserRole === 'admin' && user.role === 'admin' && !isSelf && !isDeleted) {
@@ -137,12 +199,6 @@
     if (detailTitle) detailTitle.textContent = user.name || 'Chi tiết tài khoản';
     if (detailHint) detailHint.textContent = (ROLE_LABELS[user.role] || user.role) + ' · ' + (user.email || '');
     if (detailBody) detailBody.innerHTML = html;
-  }
-
-  // Email thật do server render trên dòng danh sách (data-user-email); chi tiết mặc định bị che.
-  function realEmailFromList(userId) {
-    var item = document.querySelector('.acc-item[data-user-id="' + CSS.escape(String(userId)) + '"]');
-    return item ? (item.getAttribute('data-user-email') || '') : '';
   }
 
   function openDetailDrawer() {
@@ -208,7 +264,7 @@
     });
   }
 
-  function handleDetailAction(action, btn) {
+  async function handleDetailAction(action, btn) {
     if (!currentDetail || !currentDetail.user) return;
     var user = currentDetail.user;
     var client = api();
@@ -230,21 +286,14 @@
       return;
     }
 
-    if (action === 'reset-password') {
-      if (!window.confirm('Đặt lại mật khẩu cho ' + (user.name || 'tài khoản này') + '? Mật khẩu tạm sẽ hiển thị một lần.')) return;
-      btnDisable(action, true);
-      client.post('/api/admin/users/' + encodeURIComponent(user.id) + '/reset-password', {}).then(function (res) {
-        var data = res && res.data ? res.data : {};
-        showSecret('Mật khẩu tạm thời', data.tempPassword || '');
-        loadDetail(user.id, currentDetail.revealed);
-      }).catch(function (e) { toast((e && e.message) || 'Không thể đặt lại mật khẩu.', 'error'); })
-        .finally(function () { btnDisable(action, false); });
+    if (action === 'password') {
+      openPasswordDialog(user);
       return;
     }
 
     if (action === 'toggle-status') {
       var nextStatus = user.status === 'active' ? 'blocked' : 'active';
-      if (!window.confirm((nextStatus === 'blocked' ? 'Khóa' : 'Mở khóa') + ' tài khoản ' + (user.name || '') + '?')) return;
+      if (!(await confirmDialog((nextStatus === 'blocked' ? 'Khóa' : 'Mở khóa') + ' tài khoản ' + (user.name || '') + '?', { title: nextStatus === 'blocked' ? 'Khóa tài khoản' : 'Mở khóa tài khoản', confirmLabel: nextStatus === 'blocked' ? 'Khóa' : 'Mở khóa', danger: nextStatus === 'blocked' }))) return;
       btnDisable(action, true);
       client.patch('/api/admin/users/' + encodeURIComponent(user.id) + '/status', { status: nextStatus }).then(function () {
         toast(nextStatus === 'blocked' ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.', 'success');
@@ -256,7 +305,7 @@
     }
 
     if (action === 'promote') {
-      if (!window.confirm('Cấp quyền quản trị viên cho ' + (user.name || 'tài khoản này') + '? Người này sẽ truy cập được toàn bộ trang quản trị.')) return;
+      if (!(await confirmDialog('Cấp quyền quản trị viên cho ' + (user.name || 'tài khoản này') + '? Người này sẽ truy cập được toàn bộ trang quản trị.', { title: 'Cấp quyền admin', confirmLabel: 'Cấp quyền' }))) return;
       btnDisable(action, true);
       client.patch('/api/admin/users/' + encodeURIComponent(user.id) + '/role', { role: 'admin' }).then(function () {
         toast('Đã cấp quyền quản trị viên.', 'success');
@@ -268,7 +317,7 @@
     }
 
     if (action === 'delete') {
-      if (!window.confirm('Xóa mềm tài khoản ' + (user.name || '') + '? Tài khoản sẽ chuyển sang tab Đã xóa.')) return;
+      if (!(await confirmDialog('Xóa mềm tài khoản ' + (user.name || '') + '? Tài khoản sẽ chuyển sang tab Đã xóa.', { title: 'Xóa mềm tài khoản', confirmLabel: 'Xóa', danger: true }))) return;
       btnDisable(action, true);
       client.del('/api/admin/users/' + encodeURIComponent(user.id)).then(function () {
         toast('Đã xóa tài khoản.', 'success');
@@ -280,7 +329,7 @@
     }
 
     if (action === 'restore') {
-      if (!window.confirm('Khôi phục tài khoản ' + (user.name || '') + '?')) return;
+      if (!(await confirmDialog('Khôi phục tài khoản ' + (user.name || '') + '?', { title: 'Khôi phục tài khoản', confirmLabel: 'Khôi phục' }))) return;
       btnDisable(action, true);
       client.patch('/api/admin/users/' + encodeURIComponent(user.id) + '/restore', {}).then(function () {
         toast('Đã khôi phục tài khoản.', 'success');
@@ -292,7 +341,7 @@
     }
 
     if (action === 'purge') {
-      if (!window.confirm('Xóa vĩnh viễn tài khoản ' + (user.name || '') + '? Hành động này KHÔNG THỂ khôi phục.')) return;
+      if (!(await confirmDialog('Xóa vĩnh viễn tài khoản ' + (user.name || '') + '? Hành động này KHÔNG THỂ khôi phục.', { title: 'Xóa vĩnh viễn', confirmLabel: 'Xóa vĩnh viễn', danger: true }))) return;
       btnDisable(action, true);
       client.del('/api/admin/users/' + encodeURIComponent(user.id) + '/permanent').then(function () {
         toast('Đã xóa vĩnh viễn tài khoản.', 'success');
@@ -308,8 +357,7 @@
 
     if (action === 'login-as') {
       if (!window.ABMTAccountSwitcher || !window.ABMTAccountSwitcher.openAddDialog) return;
-      var loginEmail = (btn && btn.getAttribute('data-acc-login-email')) || realEmailFromList(user.id)
-        || (currentDetail.revealed ? (user.email || '') : '');
+      var loginEmail = (btn && btn.getAttribute('data-acc-login-email')) || (currentDetail.revealed ? (user.email || '') : '');
       if (!loginEmail || loginEmail.indexOf('*') !== -1) {
         // Email trong chi tiết đang bị che: lấy email thật qua chế độ xem đầy đủ rồi mới mở hộp thoại.
         btnDisable(action, true);
@@ -480,6 +528,103 @@
     });
   }
 
+  function setPasswordStep(step) {
+    var dialog = document.getElementById('acc-password-dialog');
+    if (!dialog) return;
+    var step2 = dialog.querySelector('[data-acc-pw-step2]');
+    var input = dialog.querySelector('input[name="adminPassword"]');
+    var submit = dialog.querySelector('[data-acc-pw-submit]');
+    if (step2) step2.hidden = step !== 2;
+    if (input) input.disabled = step === 2;
+    if (submit) submit.hidden = step === 2;
+  }
+
+  function openPasswordDialog(user) {
+    var dialog = document.getElementById('acc-password-dialog');
+    var form = document.getElementById('acc-password-form');
+    if (!dialog || !form || !user) return;
+    passwordTargetId = String(user.id);
+    var nameEl = dialog.querySelector('[data-acc-pw-name]');
+    if (nameEl) nameEl.textContent = user.name || user.email || 'tài khoản này';
+    form.reset();
+    setDialogError('acc-password-dialog', '');
+    setPasswordStep(1);
+    openDialog('acc-password-dialog');
+  }
+
+  function initPasswordDialog() {
+    var dialog = document.getElementById('acc-password-dialog');
+    var form = document.getElementById('acc-password-form');
+    var cancel = document.querySelector('[data-acc-pw-cancel]');
+    var issueBtn = document.querySelector('[data-acc-pw-issue]');
+    if (!dialog || !form) return;
+
+    if (cancel) cancel.addEventListener('click', function () { closeDialog('acc-password-dialog'); });
+    dialog.addEventListener('close', function () {
+      passwordTargetId = '';
+      form.reset();
+      setPasswordStep(1);
+      setDialogError('acc-password-dialog', '');
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var client = api(); if (!client || !passwordTargetId) return;
+      var input = form.querySelector('input[name="adminPassword"]');
+      var password = input ? input.value : '';
+      if (!password) {
+        setDialogError('acc-password-dialog', 'Vui lòng nhập mật khẩu quản trị của bạn.');
+        return;
+      }
+      var submit = form.querySelector('[data-acc-pw-submit]');
+      if (submit) submit.disabled = true;
+      setDialogError('acc-password-dialog', '');
+      client.post('/api/admin/accounts/verify-admin-password', {
+        password: password,
+        targetUserId: passwordTargetId,
+      }).then(function () {
+        setPasswordStep(2);
+        if (issueBtn) issueBtn.focus();
+      }).catch(function (err) {
+        setDialogError('acc-password-dialog', (err && err.message) || 'Không xác thực được mật khẩu quản trị.');
+      }).finally(function () { if (submit) submit.disabled = false; });
+    });
+
+    if (issueBtn) {
+      issueBtn.addEventListener('click', function () {
+        var client = api(); if (!client || !passwordTargetId) return;
+        var targetId = passwordTargetId;
+        issueBtn.disabled = true;
+        setDialogError('acc-password-dialog', '');
+        client.post('/api/admin/accounts/' + encodeURIComponent(targetId) + '/temp-password', {}).then(function (res) {
+          var data = res && res.data ? res.data : {};
+          closeDialog('acc-password-dialog');
+          if (data.tempPassword) {
+            showSecret('Mật khẩu tạm thời', data.tempPassword, data.expiresInSeconds || 60);
+          } else {
+            toast('Không nhận được mật khẩu tạm.', 'error');
+          }
+          loadDetail(targetId, false);
+        }).catch(function (err) {
+          setDialogError('acc-password-dialog', (err && err.message) || 'Không thể cấp mật khẩu tạm.');
+          if (err && err.status === 403) setPasswordStep(1);
+        }).finally(function () { issueBtn.disabled = false; });
+      });
+    }
+  }
+
+  function initConfirmDialog() {
+    var dialog = document.getElementById('acc-confirm-dialog');
+    if (!dialog) return;
+    var ok = dialog.querySelector('[data-acc-confirm-ok]');
+    var cancel = dialog.querySelector('[data-acc-confirm-cancel]');
+    if (ok) ok.addEventListener('click', function () { resolveConfirm(true); });
+    if (cancel) cancel.addEventListener('click', function () { resolveConfirm(false); });
+    dialog.addEventListener('close', function () {
+      if (confirmResolver) { var r = confirmResolver; confirmResolver = null; r(false); }
+    });
+  }
+
   function initRevokeDialog() {
     var cancel = document.querySelector('[data-acc-revoke-cancel]');
     var confirmBtn = document.querySelector('[data-acc-revoke-confirm]');
@@ -488,8 +633,28 @@
   }
 
   function initSecretDialog() {
+    var dialog = document.getElementById('acc-secret-dialog');
     var closeBtn = document.getElementById('acc-secret-close');
+    var copyBtn = document.getElementById('acc-secret-copy');
     if (closeBtn) closeBtn.addEventListener('click', function () { closeDialog('acc-secret-dialog'); });
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var note = document.getElementById('acc-secret-copy-note');
+        if (!secretValue) return;
+        var done = function () {
+          if (note) { note.hidden = false; note.textContent = 'Đã sao chép mật khẩu.'; }
+        };
+        var failed = function () {
+          if (note) { note.hidden = false; note.textContent = 'Không sao chép được, hãy chọn và sao chép thủ công.'; }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(secretValue).then(done).catch(failed);
+        } else {
+          failed();
+        }
+      });
+    }
+    if (dialog) dialog.addEventListener('close', clearSecret);
   }
 
   function initList() {
@@ -536,6 +701,8 @@
   initCreateDialog();
   initEditDialog();
   initSecretDialog();
+  initPasswordDialog();
+  initConfirmDialog();
   initRevokeDialog();
   initRolesMatrix();
 })();
