@@ -785,6 +785,8 @@
 .shop .inbox-msg.is-customer .inbox-msg-bubble { background:#eef2ff; }
 .shop .inbox-msg.is-staff .inbox-msg-bubble { background:#dcfce7; }
 .shop .inbox-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line,#e5e7eb); }
+.shop .inbox-actions[hidden],
+.shop .inbox-reply[hidden] { display:none !important; }
 .shop .inbox-reply { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
 .shop .inbox-canned { display:flex; flex-wrap:wrap; gap:6px; }
 .shop .inbox-canned-btn { border:1px solid var(--line,#e5e7eb); background:#fff; border-radius:999px; padding:6px 10px; font:inherit; font-size:12px; cursor:pointer; }

@@ -1,5 +1,15 @@
 (function () {
   'use strict';
+  var es = null;
+  var loaded = false;
+  var unread = 0;
+  var lastTs = null;
+  var oldestTs = null;
+  var historyDone = true;
+  var historyLoading = false;
+  var HISTORY_LIMIT = 50;
+  var lastQuickReplies = [];
+
   var fab = document.getElementById('chat-fab');
   var fabMenu = document.getElementById('chat-fab-menu');
   var openBtn = document.getElementById('chat-open-btn');
@@ -15,10 +25,10 @@
   var titleEl = document.getElementById('chat-panel-title');
   var subEl = document.getElementById('chat-panel-sub');
   if (!fab || !panel) return;
-
-  var es = null;
-  var loaded = false;
-  var unread = 0;
+  if (quickWrap) {
+    var quickBtns = quickWrap.querySelectorAll('.chat-chip');
+    lastQuickReplies = Array.prototype.map.call(quickBtns, function (b) { return { label: b.textContent, text: b.getAttribute('data-chat-quick') || b.textContent }; });
+  }
 
   function api() { return window.ABMT && window.ABMT.api ? window.ABMT.api : null; }
   function csrf() { var m = document.cookie.match(/(?:^|; )csrfToken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
@@ -124,6 +134,7 @@
 
   function renderQuickReplies(items) {
     if (!quickWrap) return;
+    lastQuickReplies = Array.isArray(items) ? items : [];
     quickWrap.innerHTML = '';
     (items || []).forEach(function (item) {
       var btn = document.createElement('button');
@@ -137,22 +148,61 @@
 
   function setStatus(status) {
     if (!titleEl || !subEl) return;
-    if (status === 'waiting_human') { titleEl.textContent = 'Đang chờ nhân viên'; subEl.textContent = 'Nhân viên sẽ phản hồi sớm nhất có thể.'; }
-    else if (status === 'human') { titleEl.textContent = 'Nhân viên ABMT'; subEl.textContent = 'Bạn đang trò chuyện với nhân viên.'; }
-    else { titleEl.textContent = 'Trợ lý ABMT'; subEl.textContent = 'Thường phản hồi trong vài phút.'; }
+    if (status === 'waiting_admin') { titleEl.textContent = 'Đang chờ nhân viên'; subEl.textContent = 'Nhân viên sẽ phản hồi sớm nhất có thể.'; }
+    else if (status === 'admin_active') { titleEl.textContent = 'Nhân viên đang hỗ trợ'; subEl.textContent = 'Bạn đang trò chuyện với nhân viên.'; }
+    else if (status === 'closed') { titleEl.textContent = 'Hội thoại đã kết thúc'; subEl.textContent = 'Cảm ơn bạn đã trò chuyện. Bạn có thể mở lại khung chat nếu cần hỗ trợ.'; }
+    else { titleEl.textContent = 'Chatbot đang hỗ trợ'; subEl.textContent = 'Trợ lý ABMT đang hỗ trợ.'; }
+    if (quickWrap) {
+      if (status === 'bot') renderQuickReplies(lastQuickReplies);
+      else quickWrap.innerHTML = '';
+    }
   }
 
-  async function loadConversation() {
+  function messageTs(m) { return m && m.createdAt ? new Date(m.createdAt).getTime() : 0; }
+
+  async function loadConversation(opts) {
+    opts = opts || {};
+    var incremental = !!opts.since;
+    var older = !!opts.before;
+    var url = '/api/chat/conversation';
+    if (opts.since) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'since=' + encodeURIComponent(opts.since);
+    if (opts.before) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'before=' + encodeURIComponent(opts.before);
     try {
-      var res = await req('GET', '/api/chat/conversation');
+      var res = await req('GET', url);
       var data = res && res.data ? res.data : {};
-      messagesEl.innerHTML = '';
       var msgs = Array.isArray(data.messages) ? data.messages : [];
-      if (!msgs.length) {
-        var welcome = { senderType: 'bot', text: 'Xin chào bạn! Mình là trợ lý ABMT SHOP. Mình có thể giúp bạn tra cứu đơn hàng, tìm sản phẩm, hoặc tư vấn phí vận chuyển/đổi trả.', meta: { quickReplies: [{ label: 'Tra cứu đơn hàng', text: 'Tra cứu đơn hàng' }, { label: 'Phí vận chuyển', text: 'Phí vận chuyển' }, { label: 'Đổi trả', text: 'Chính sách đổi trả' }, { label: 'Gặp nhân viên', text: 'Gặp nhân viên' }] }, createdAt: new Date().toISOString() };
-        renderMessage(welcome);
-      } else {
+      if (older) {
         msgs.forEach(renderMessage);
+        if (msgs.length) {
+          oldestTs = msgs[0].createdAt;
+          historyDone = msgs.length < HISTORY_LIMIT;
+          var loadOlderBtn = document.getElementById('chat-load-older');
+          if (loadOlderBtn) loadOlderBtn.hidden = historyDone;
+        }
+      } else if (incremental) {
+        msgs.forEach(renderMessage);
+        if (msgs.length) {
+          lastTs = msgs[msgs.length - 1].createdAt;
+          setBadge(0);
+        }
+      } else {
+        messagesEl.innerHTML = '';
+        lastTs = null;
+        oldestTs = null;
+        historyDone = true;
+        if (!msgs.length) {
+          var welcome = { senderType: 'bot', text: 'Xin chào bạn! Mình là trợ lý ABMT SHOP. Mình có thể giúp bạn tra cứu đơn hàng, tìm sản phẩm, hoặc tư vấn phí vận chuyển/đổi trả.', meta: { quickReplies: [{ label: 'Tra cứu đơn hàng', text: 'Tra cứu đơn hàng' }, { label: 'Phí vận chuyển', text: 'Phí vận chuyển' }, { label: 'Đổi trả', text: 'Chính sách đổi trả' }, { label: 'Gặp nhân viên', text: 'Gặp nhân viên' }] }, createdAt: new Date().toISOString() };
+          renderMessage(welcome);
+        } else {
+          msgs.forEach(renderMessage);
+        }
+        if (msgs.length) {
+          lastTs = msgs[msgs.length - 1].createdAt;
+          oldestTs = msgs[0].createdAt;
+          historyDone = msgs.length < HISTORY_LIMIT;
+          var firstLoadOlderBtn = document.getElementById('chat-load-older');
+          if (firstLoadOlderBtn) firstLoadOlderBtn.hidden = historyDone;
+        }
       }
       if (data.conversation) setStatus(data.conversation.status);
       scrollBottom();
@@ -179,6 +229,7 @@
       var msgs = Array.isArray(data.messages) ? data.messages : [];
       // we already rendered customer message locally; render others
       msgs.forEach(function (m) { if (m.senderType !== 'customer') renderMessage(m); });
+      if (msgs.length) { lastTs = msgs[msgs.length - 1].createdAt; }
       if (data.conversation) setStatus(data.conversation.status);
       clearDraft();
       scrollBottom();
@@ -258,10 +309,20 @@
 
   document.addEventListener('click', function (e) {
     var chip = e.target.closest('[data-chat-quick]');
-    if (!chip) return;
-    var text = chip.getAttribute('data-chat-quick') || chip.textContent;
-    if (panel.hidden) openPanel();
-    sendMessage(text);
+    if (chip) {
+      var text = chip.getAttribute('data-chat-quick') || chip.textContent;
+      if (panel.hidden) openPanel();
+      sendMessage(text);
+      return;
+    }
+    var loadOlderBtn = document.getElementById('chat-load-older');
+    if (loadOlderBtn && loadOlderBtn.contains(e.target)) {
+      e.preventDefault();
+      if (historyLoading || historyDone || !oldestTs) return;
+      historyLoading = true;
+      loadOlderBtn.hidden = true;
+      loadConversation({ before: oldestTs }).then(function () { historyLoading = false; });
+    }
   });
 
   // realtime

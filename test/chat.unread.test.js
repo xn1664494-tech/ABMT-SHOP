@@ -117,7 +117,7 @@ test('V1: admin tra loi tang so chua doc dung user, mo chat ve 0, user khac khon
   const convo = await fakeChatConversation.create({
     customer,
     guestId: '',
-    status: 'human',
+    status: 'admin_active',
     assignedTo: staff._id,
     unreadByStaff: 0,
     unreadByCustomer: 0,

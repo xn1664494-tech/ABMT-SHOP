@@ -9,6 +9,21 @@
     return form.querySelector('[name="' + name + '"]');
   }
 
+  function normalizeName(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function typedWardName(value) {
+    const raw = String(value || '').split(',')[0];
+    return normalizeName(raw).replace(/^(xa|phuong|dac khu)\s+/, '');
+  }
+
   function getErrorEl(field) {
     if (!field) return null;
     var container = field.closest('.field') || field.parentNode;
@@ -225,6 +240,44 @@
       root.dispatchEvent(new Event('address:selected', { bubbles: true }));
     }
 
+    function runResolveTyped() {
+      if (wardCodeField && wardCodeField.value) return Promise.resolve(true);
+      var typed = search.value.trim();
+      if (!typed || typed.length < 2) return Promise.resolve(false);
+
+      var client = window.ABMT && window.ABMT.api;
+      if (!client || typeof client.get !== 'function') return Promise.resolve(false);
+
+      return client
+        .get('/api/address/suggest?q=' + encodeURIComponent(typed) + '&limit=5')
+        .then(function (response) {
+          var suggestions =
+            response && response.data && Array.isArray(response.data.suggestions)
+              ? response.data.suggestions
+              : [];
+          items = suggestions;
+          if (suggestions.length === 1) {
+            selectItem(0);
+            return true;
+          }
+          if (suggestions.length > 0) {
+            var wanted = typedWardName(typed);
+            if (wanted && typedWardName(suggestions[0].wardName) === wanted) {
+              selectItem(0);
+              return true;
+            }
+          }
+          renderItems(suggestions);
+          setFieldError(search, 'Vui lòng chọn phường/xã từ danh sách gợi ý');
+          return false;
+        })
+        .catch(function () {
+          setFieldError(search, 'Vui lòng chọn phường/xã từ danh sách gợi ý');
+          return false;
+        });
+    }
+    root.__abmtResolveTyped = runResolveTyped;
+
     function makeOption(item, index) {
       var li = document.createElement('li');
       li.className = 'addr-option';
@@ -433,43 +486,53 @@
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       if (submitting) return;
-      if (!validate(form)) return;
 
-      var submitBtn = form.querySelector('button[type="submit"]');
-      var payload = buildAddressPayload(form);
-      submitting = true;
+      var combo = form.querySelector('[data-addr-combo]');
+      var addressApi = window.ABMT && window.ABMT.address;
+      var resolve = combo && addressApi && typeof addressApi.resolveTyped === 'function'
+        ? addressApi.resolveTyped(combo)
+        : Promise.resolve(true);
 
-      var request = function () {
-        return window.ABMT.api.post('/api/profile/addresses', payload);
-      };
-      var run = function () {
-        if (window.ABMT && window.ABMT.withButtonLock && submitBtn) {
-          return window.ABMT.withButtonLock(submitBtn, request);
-        }
-        return request();
-      };
+      Promise.resolve(resolve).then(function () {
+        if (submitting) return;
+        if (!validate(form)) return;
 
-      Promise.resolve()
-        .then(run)
-        .then(function () {
-          if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
-          if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.success('Đã lưu địa chỉ mới.');
+        var submitBtn = form.querySelector('button[type="submit"]');
+        var payload = buildAddressPayload(form);
+        submitting = true;
+
+        var request = function () {
+          return window.ABMT.api.post('/api/profile/addresses', payload);
+        };
+        var run = function () {
+          if (window.ABMT && window.ABMT.withButtonLock && submitBtn) {
+            return window.ABMT.withButtonLock(submitBtn, request);
           }
-          window.setTimeout(function () {
-            if (window.history.length > 1) {
-              window.history.back();
-            } else {
-              window.location.href = '/account';
+          return request();
+        };
+
+        Promise.resolve()
+          .then(run)
+          .then(function () {
+            if (window.FormDraft && form) { try { window.FormDraft.clearForm(form); } catch (e) {} }
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.success('Đã lưu địa chỉ mới.');
             }
-          }, 400);
-        })
-        .catch(function (error) {
-          submitting = false;
-          if (window.ABMT && window.ABMT.toast) {
-            window.ABMT.toast.fromError(error);
-          }
-        });
+            window.setTimeout(function () {
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                window.location.href = '/account';
+              }
+            }, 400);
+          })
+          .catch(function (error) {
+            submitting = false;
+            if (window.ABMT && window.ABMT.toast) {
+              window.ABMT.toast.fromError(error);
+            }
+          });
+      });
     });
   }
 
@@ -480,6 +543,13 @@
     initAutocomplete: initAutocomplete,
     validate: validate,
     buildAddressPayload: buildAddressPayload,
+    setFieldError: setFieldError,
+    clearErrors: clearErrors,
+    resolveTyped: function (combo) {
+      if (!combo) return Promise.resolve(false);
+      if (typeof combo.__abmtResolveTyped === 'function') return combo.__abmtResolveTyped();
+      return Promise.resolve(false);
+    },
   };
 
   function ready(fn) {

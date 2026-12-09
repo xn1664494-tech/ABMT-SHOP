@@ -10,9 +10,9 @@ const { detectIntent } = require('./chatbot/intentRouter');
 const { generateReply, isEnabled: llmEnabled } = require('./chatbot/provider');
 const { buildHandoffReply } = require('./chatbot/handoff');
 
-const MAX_TEXT = 2000;
+const MAX_TEXT = 1000;
 const HISTORY_LIMIT = 50;
-const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 20;
 
 const rateBuckets = new Map();
@@ -193,6 +193,12 @@ async function buildBotReply({ text, identity, conversation }) {
   if (intent === 'handoff' || intent === 'sensitive_handoff') {
     return { handoff: true, reason: intent === 'sensitive_handoff' ? 'sensitive' : 'requested' };
   }
+  if (intent === 'cancel_order') {
+    return { text: 'Mình chưa có thông tin chi tiết về chính sách hủy đơn cho phép. Bạn vui lòng cung cấp mã đơn hàng để mình hỗ trợ kiểm tra.', meta: { intent, quickReplies: quickReplies() } };
+  }
+  if (intent === 'voucher') {
+    return { text: 'Mình chưa có thông tin về mã giảm giá/voucher ưu đãi hiện tại. Bạn có thể xem giá khuyến mãi trên trang sản phẩm hoặc bấm "Gặp nhân viên" để được hỗ trợ.', meta: { intent, quickReplies: quickReplies() } };
+  }
 
   if (llmEnabled()) {
     const recent = await ChatMessage.find({ conversation: conversation._id }).sort({ createdAt: -1 }).limit(8).lean();
@@ -262,9 +268,15 @@ function toMessagePayload(msg) {
   };
 }
 
-async function listMessages(conversationId, limit = HISTORY_LIMIT) {
-  const rows = await ChatMessage.find({ conversation: conversationId }).sort({ createdAt: -1 }).limit(limit).lean();
-  return rows.reverse().map((m) => ({
+async function listMessages(conversationId, limit = HISTORY_LIMIT, opts = {}) {
+  const filter = { conversation: conversationId };
+  const conditions = [];
+  if (opts && opts.since) conditions.push({ createdAt: { $gt: new Date(opts.since) } });
+  if (opts && opts.before) conditions.push({ createdAt: { $lt: new Date(opts.before) } });
+  if (conditions.length) filter.$and = conditions;
+  const rows = await ChatMessage.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+  const ordered = rows.reverse();
+  return ordered.map((m) => ({
     id: String(m._id),
     conversationId: String(m.conversation),
     senderType: m.senderType,
@@ -277,10 +289,10 @@ async function listMessages(conversationId, limit = HISTORY_LIMIT) {
 
 async function triggerHandoff(conversation, { reason, botText }) {
   const prevStatus = conversation.status;
-  conversation.status = 'waiting_human';
+  conversation.status = 'waiting_admin';
   conversation.botMuted = true;
   conversation.botFailCount = 0;
-  await ChatConversation.updateOne({ _id: conversation._id }, { $set: { status: 'waiting_human', botMuted: true, botFailCount: 0 } });
+  await ChatConversation.updateOne({ _id: conversation._id }, { $set: { status: 'waiting_admin', botMuted: true, botFailCount: 0 } });
 
   if (botText) {
     await addMessage({ conversation, senderType: 'bot', text: botText, meta: { intent: 'llm_handoff' } });
@@ -300,7 +312,7 @@ async function triggerHandoff(conversation, { reason, botText }) {
     });
   } catch (e) {}
 
-  emitToConversation(conversation, 'chat_status', { conversationId: String(conversation._id), status: 'waiting_human', from: prevStatus });
+  emitToConversation(conversation, 'chat_status', { conversationId: String(conversation._id), status: 'waiting_admin', from: prevStatus });
   return conversation;
 }
 
@@ -326,7 +338,7 @@ async function handleCustomerMessage({ identity, text, requestHandoff = false })
     return { conversation: toConversationPayload(conversation), messages: [userMsg], handoff: true };
   }
 
-  if (conversation.status === 'waiting_human' || (conversation.status === 'human' && conversation.botMuted)) {
+  if (conversation.status === 'waiting_admin' || (conversation.status === 'admin_active' && conversation.botMuted)) {
     emitToConversation(conversation, 'chat_status', { conversationId: String(conversation._id), status: conversation.status });
     return { conversation: toConversationPayload(conversation), messages: [userMsg], handoff: false };
   }
@@ -341,10 +353,6 @@ async function handleCustomerMessage({ identity, text, requestHandoff = false })
     const nextFail = (conversation.botFailCount || 0) + 1;
     conversation.botFailCount = nextFail;
     await ChatConversation.updateOne({ _id: conversation._id }, { $set: { botFailCount: nextFail } });
-    if (nextFail >= 2) {
-      await triggerHandoff(conversation, { reason: 'unknown_twice' });
-      return { conversation: toConversationPayload(conversation), messages: [userMsg], handoff: true };
-    }
     const fallback = await addMessage({
       conversation,
       senderType: 'bot',
@@ -387,20 +395,29 @@ async function markReadByStaff(conversationId) {
   await ChatConversation.updateOne({ _id: conversationId }, { $set: { unreadByStaff: 0 } });
 }
 
-async function getConversationForIdentity(identity) {
+async function countWaitingAdmin() {
+  try { return await ChatConversation.countDocuments({ status: 'waiting_admin' }); } catch (e) { return 0; }
+}
+
+async function getConversationForIdentity(identity, opts = {}) {
   const convo = await getCurrentConversation(identity);
   if (!convo) return { conversation: null, messages: [] };
-  const messages = await listMessages(convo._id, HISTORY_LIMIT);
+  const messages = await listMessages(convo._id, HISTORY_LIMIT, opts);
   await markReadByCustomer(convo._id, convo.customer);
   return { conversation: toConversationPayload(convo), messages };
 }
 
 async function listConversations({ status = '', q = '', page = 1, limit = 20 }) {
   const filter = {};
-  if (status && ['bot','waiting_human','human','closed'].includes(status)) filter.status = status;
+  if (status === 'unread') filter.unreadByStaff = { $gt: 0 };
+  else if (status && ['bot','waiting_admin','admin_active','closed'].includes(status)) filter.status = status;
   if (q) {
     const rx = new RegExp(String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ lastMessagePreview: rx }, { orderCode: rx }];
+    const userRows = await User.find({ $or: [{ name: rx }, { email: rx }] }).select('_id').lean();
+    const userIds = (userRows || []).map((u) => u._id);
+    const conds = [{ lastMessagePreview: rx }, { orderCode: rx }];
+    if (userIds.length) conds.push({ customer: { $in: userIds } });
+    filter.$or = conds;
   }
   const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
   const safePage = Math.max(1, parseInt(page, 10) || 1);
@@ -454,12 +471,12 @@ async function assignConversation(conversationId, staffUserId) {
   const convo = await ChatConversation.findById(conversationId);
   if (!convo) { const err = new Error('Không tìm thấy hội thoại'); err.statusCode = 404; throw err; }
   convo.assignedTo = staffUserId;
-  convo.status = 'human';
+  convo.status = 'admin_active';
   convo.botMuted = true;
   convo.unreadByStaff = 0;
   await convo.save();
   await addMessage({ conversation: convo, senderType: 'system', text: 'Nhân viên đã tiếp nhận hội thoại.', meta: { intent: 'assigned' } });
-  emitToConversation(convo, 'chat_status', { conversationId: String(convo._id), status: 'human' });
+  emitToConversation(convo, 'chat_status', { conversationId: String(convo._id), status: 'admin_active' });
   return toConversationPayload(convo);
 }
 
@@ -492,8 +509,8 @@ async function staffReply({ conversationId, staffUser, text }) {
   if (!clean) { const err = new Error('Tin nhắn không được để trống'); err.statusCode = 400; throw err; }
   const convo = await ChatConversation.findById(conversationId);
   if (!convo) { const err = new Error('Không tìm thấy hội thoại'); err.statusCode = 404; throw err; }
-  if (convo.status !== 'human' || !convo.assignedTo) {
-    convo.status = 'human';
+  if (convo.status !== 'admin_active' || !convo.assignedTo) {
+    convo.status = 'admin_active';
     convo.botMuted = true;
     convo.assignedTo = staffUser._id || staffUser.id;
   }
@@ -550,7 +567,7 @@ async function suggestReply({ conversationId }) {
 
 async function getUnreadStaffCount() {
   const rows = await ChatConversation.aggregate([
-    { $match: { status: { $in: ['waiting_human', 'human'] }, unreadByStaff: { $gt: 0 } } },
+    { $match: { status: { $in: ['waiting_admin', 'admin_active'] }, unreadByStaff: { $gt: 0 } } },
     { $count: 'total' },
   ]);
   return (rows[0] && rows[0].total) || 0;
@@ -573,6 +590,7 @@ module.exports = {
   staffReply,
   suggestReply,
   getUnreadStaffCount,
+  countWaitingAdmin,
   toConversationPayload,
   searchProducts,
   lookupOrder,

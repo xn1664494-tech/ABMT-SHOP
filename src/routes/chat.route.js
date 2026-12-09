@@ -29,7 +29,10 @@ function getIdentity(req, res) {
 
 router.get('/conversation', optionalAuth, asyncHandler(async (req, res) => {
   const identity = getIdentity(req, res);
-  const data = await chatService.getConversationForIdentity(identity);
+  const opts = {};
+  if (typeof req.query.since === 'string' && req.query.since) opts.since = req.query.since;
+  if (typeof req.query.before === 'string' && req.query.before) opts.before = req.query.before;
+  const data = await chatService.getConversationForIdentity(identity, opts);
   return res.json({ success: true, data });
 }));
 

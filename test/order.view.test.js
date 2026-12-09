@@ -299,10 +299,10 @@ test('T7-1: chi tiet don delivered trong thoi han hien nut yeu cau hoan tra', as
   assert.match(res.text, /data-action="request-return"/);
   assert.match(res.text, /Yêu cầu hoàn trả/);
   assert.match(res.text, /id="returnOrderDialog"/);
-  assert.doesNotMatch(res.text, /Đã quá thời hạn hoàn trả/);
+  assert.doesNotMatch(res.text, /Đã hết hạn hoàn trả/);
 });
 
-test('T7-1: don delivered qua 7 ngay an nut va hien cau da qua han', async () => {
+test('T7-1: don delivered qua 7 ngay an nut va hien da het han hoan tra', async () => {
   await seedUser();
   const agent = await login('customer@example.com');
   const order = seedOrder({
@@ -315,7 +315,7 @@ test('T7-1: don delivered qua 7 ngay an nut va hien cau da qua han', async () =>
 
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /data-action="request-return"/);
-  assert.match(res.text, /Đã quá thời hạn hoàn trả/);
+  assert.match(res.text, /Đã hết hạn hoàn trả/);
 });
 
 test('T7-1: don co yeu cau hoan tra hien khoi thong tin ly do va trang thai', async () => {
@@ -404,6 +404,35 @@ test('T7-1: danh sach don hien nut yeu cau hoan tra va nhan trang thai hoan tra'
   assert.match(res.text, /data-return-status="approved"/);
   assert.match(res.text, /Đã duyệt/);
   assert.match(res.text, /id="returnOrderDialog"/);
+});
+
+test('P10-fix3: chi tiet don hien data attrs cho review prompt', async () => {
+  await seedUser();
+  const agent = await login('customer@example.com');
+  const order = seedOrder({
+    status: 'completed',
+    code: 'ORD-20261126-000099',
+    items: [
+      {
+        product: new mongoose.Types.ObjectId(),
+        name: '?o thun test',
+        image: 'https://example.com/a.jpg',
+        sku: 'SKU-1',
+        size: 'M',
+        color: '?en',
+        qty: 1,
+        unitPrice: 100000,
+        lineTotal: 100000,
+      },
+    ],
+  });
+
+  const res = await agent.get(`/orders/${order._id.toString()}`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-product-id="/);
+  assert.match(res.text, /data-name="[^"]*thun test"/);
+  assert.match(res.text, /data-sku="SKU-1"/);
 });
 
 test('T7-5: trang yeu cau hoan tra hien form, ly do va gioi han anh', async () => {

@@ -257,6 +257,140 @@
     return response;
   }
 
+  function collectReviewItems(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var nodes = scope.querySelectorAll('.acc-detail-item[data-product-id]');
+    if (!nodes.length) nodes = document.querySelectorAll('.acc-detail-item[data-product-id]');
+    return Array.prototype.map.call(nodes, function (node) {
+      var link = node.querySelector('[data-review-link]');
+      var reviewed = !!node.querySelector('[data-reviewed]');
+      return {
+        name: node.getAttribute('data-name') || '',
+        image: node.getAttribute('data-image') || '',
+        size: node.getAttribute('data-size') || '',
+        color: node.getAttribute('data-color') || '',
+        reviewed: reviewed,
+        reviewUrl: link ? link.getAttribute('href') : ''
+      };
+    });
+  }
+
+  function closeReviewPrompt() {
+    var dialog = document.getElementById('reviewPromptDialog');
+    if (dialog && typeof dialog.close === 'function') dialog.close();
+    else if (dialog) dialog.remove();
+  }
+
+  function maybeOpenReviewPrompt(root) {
+    var items = collectReviewItems(root);
+    if (!items.length) return;
+    var hasPending = items.some(function (it) { return !it.reviewed && it.reviewUrl; });
+    if (!hasPending) return;
+
+    var existing = document.getElementById('reviewPromptDialog');
+    if (existing) existing.remove();
+
+    var dialog = document.createElement('dialog');
+    dialog.id = 'reviewPromptDialog';
+    dialog.className = 'acc-dialog rv-prompt-dialog';
+    dialog.setAttribute('aria-labelledby', 'reviewPromptTitle');
+
+    var wrap = document.createElement('div');
+    wrap.className = 'acc-dialog-form rv-prompt';
+
+    var title = document.createElement('h2');
+    title.className = 'acc-dialog-title';
+    title.id = 'reviewPromptTitle';
+    title.textContent = 'Bạn đã nhận được hàng?';
+    wrap.appendChild(title);
+
+    var msg = document.createElement('p');
+    msg.className = 'acc-dialog-message';
+    msg.textContent = 'Đơn hàng đã hoàn tất. Bạn có muốn đánh giá sản phẩm không?';
+    wrap.appendChild(msg);
+
+    var list = document.createElement('div');
+    list.className = 'rv-prompt-list';
+
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'rv-prompt-item';
+
+      var thumb = document.createElement('div');
+      thumb.className = 'rv-prompt-thumb';
+      if (item.image) {
+        var img = document.createElement('img');
+        img.src = item.image;
+        img.alt = item.name || 'Sản phẩm';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        thumb.appendChild(img);
+      } else {
+        var ph = document.createElement('div');
+        ph.className = 'rv-prompt-thumb-fallback';
+        ph.setAttribute('aria-hidden', 'true');
+        thumb.appendChild(ph);
+      }
+      row.appendChild(thumb);
+
+      var info = document.createElement('div');
+      info.className = 'rv-prompt-info';
+      var name = document.createElement('p');
+      name.className = 'rv-prompt-name';
+      name.textContent = item.name || 'Sản phẩm';
+      info.appendChild(name);
+      var meta = document.createElement('p');
+      meta.className = 'rv-prompt-meta';
+      var parts = [];
+      if (item.color) parts.push('Màu: ' + item.color);
+      if (item.size) parts.push('Size: ' + item.size);
+      meta.textContent = parts.join(' • ');
+      info.appendChild(meta);
+      row.appendChild(info);
+
+      var action = document.createElement('div');
+      action.className = 'rv-prompt-action';
+      if (!item.reviewed && item.reviewUrl) {
+        var a = document.createElement('a');
+        a.className = 'btn btn-sm btn-primary';
+        a.href = item.reviewUrl;
+        a.textContent = 'Đánh giá';
+        action.appendChild(a);
+      } else {
+        var done = document.createElement('span');
+        done.className = 'acc-item-reviewed';
+        done.textContent = 'Đã đánh giá';
+        action.appendChild(done);
+      }
+      row.appendChild(action);
+      list.appendChild(row);
+    });
+
+    wrap.appendChild(list);
+
+    var actions = document.createElement('div');
+    actions.className = 'acc-dialog-actions';
+    var later = document.createElement('button');
+    later.type = 'button';
+    later.className = 'btn btn-ghost';
+    later.setAttribute('data-review-prompt-close', '');
+    later.textContent = 'Để sau';
+    actions.appendChild(later);
+    wrap.appendChild(actions);
+
+    dialog.appendChild(wrap);
+    document.body.appendChild(dialog);
+
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog || (event.target && event.target.closest && event.target.closest('[data-review-prompt-close]'))) {
+        closeReviewPrompt();
+      }
+    });
+
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
   async function confirmReceived(code, root) {
     if (!api()) return;
     var response = await api().post(
@@ -275,6 +409,9 @@
     }
     applySuccess(root, 'completed', label);
     notify('Xác nhận đã nhận hàng thành công', 'success');
+    if (typeof maybeOpenReviewPrompt === 'function') {
+      maybeOpenReviewPrompt(root);
+    }
     return response;
   }
 

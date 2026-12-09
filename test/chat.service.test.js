@@ -140,12 +140,12 @@ test('handoff trigger: gap nhan vien va tu khoa nhay cam', async () => {
   const chat = reloadChatService();
   const res = await chat.handleCustomerMessage({ identity: { userId: null, guestId: 'g3' }, text: 'Gặp nhân viên' });
   assert.equal(res.handoff, true);
-  assert.equal(res.conversation.status, 'waiting_human');
+  assert.equal(res.conversation.status, 'waiting_admin');
 
   const chat2 = reloadChatService();
   const res2 = await chat2.handleCustomerMessage({ identity: { userId: null, guestId: 'g4' }, text: 'tôi muốn khiếu nại lừa đảo' });
   assert.equal(res2.handoff, true);
-  assert.equal(res2.conversation.status, 'waiting_human');
+  assert.equal(res2.conversation.status, 'waiting_admin');
 });
 
 test('handoff trigger: bot khong hieu 2 lan lien tiep', async () => {
@@ -154,8 +154,8 @@ test('handoff trigger: bot khong hieu 2 lan lien tiep', async () => {
   const r1 = await chat.handleCustomerMessage({ identity, text: 'blabla xyz ???' });
   assert.equal(r1.handoff, false);
   const r2 = await chat.handleCustomerMessage({ identity, text: 'sdkfjhsdkfj ???' });
-  assert.equal(r2.handoff, true);
-  assert.equal(r2.conversation.status, 'waiting_human');
+  assert.equal(r2.handoff, false);
+  assert.equal(r2.conversation.status, 'bot');
 });
 
 test('may trang thai: assign/release/close va reply staff tu tiep nhan', async () => {
@@ -163,14 +163,14 @@ test('may trang thai: assign/release/close va reply staff tu tiep nhan', async (
   const identity = { userId: null, guestId: 'g6' };
   await chat.handleCustomerMessage({ identity, text: 'Gặp nhân viên' });
   const convo = convStore[0];
-  assert.equal(convo.status, 'waiting_human');
+  assert.equal(convo.status, 'waiting_admin');
 
   const staff = { _id: new mongoose.Types.ObjectId().toString(), name: 'NV A' };
   const assigned = await chat.assignConversation(convo._id, staff._id);
-  assert.equal(assigned.status, 'human');
+  assert.equal(assigned.status, 'admin_active');
 
   const replied = await chat.staffReply({ conversationId: convo._id, staffUser: staff, text: 'Shop hỗ trợ bạn đây.' });
-  assert.equal(replied.conversation.status, 'human');
+  assert.equal(replied.conversation.status, 'admin_active');
 
   const released = await chat.releaseConversation(convo._id);
   assert.equal(released.status, 'bot');
@@ -179,7 +179,7 @@ test('may trang thai: assign/release/close va reply staff tu tiep nhan', async (
   assert.equal(closed.status, 'closed');
 });
 
-test('gioi han tan suat: qua 20 tin/10 phut bi chan', async () => {
+test('gioi han tan suat: qua 20 tin/phut bi chan', async () => {
   const chat = reloadChatService();
   chat._rateBuckets.clear();
   const identity = { userId: null, guestId: 'g7' };
@@ -187,4 +187,39 @@ test('gioi han tan suat: qua 20 tin/10 phut bi chan', async () => {
     await chat.handleCustomerMessage({ identity, text: 'xin chào ' + i });
   }
   await assert.rejects(() => chat.handleCustomerMessage({ identity, text: 'tin thứ 21' }), (err) => err && err.statusCode === 429);
+});
+
+test('admin: dem so hoi thoai cho nhan vien dang cho qua bot', async () => {
+  const chat = reloadChatService();
+  assert.equal(await chat.countWaitingAdmin(), 0);
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g8', status: 'waiting_admin', unreadByStaff: 1, botMuted: true, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  assert.equal(await chat.countWaitingAdmin(), 1);
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g8b', status: 'admin_active', unreadByStaff: 0, botMuted: true, assignedTo: new mongoose.Types.ObjectId().toString(), lastMessageAt: new Date(), lastMessagePreview: 'cam on', createdAt: new Date(), updatedAt: new Date() });
+  assert.equal(await chat.countWaitingAdmin(), 1);
+});
+
+test('admin: loc hon thoai "chua doc" theo so tin chua doc cua nhan vien', async () => {
+  const chat = reloadChatService();
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g9', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g10', status: 'admin_active', unreadByStaff: 2, botMuted: true, assignedTo: new mongoose.Types.ObjectId().toString(), lastMessageAt: new Date(), lastMessagePreview: 'khach hoi', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g11', status: 'closed', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'da đóng', createdAt: new Date(), updatedAt: new Date() });
+
+  const unreadData = await chat.listConversations({ status: 'unread', q: '' });
+  assert.equal(unreadData.items.length, 1);
+  assert.equal(String(unreadData.items[0].id), String(convStore[1]._id));
+
+  const allData = await chat.listConversations({ status: '', q: '' });
+  assert.equal(allData.items.length, 3);
+});
+
+test('admin: tim kiem hon thoai theo ten/email khach', async () => {
+  const chat = reloadChatService();
+  userStore.push({ _id: new mongoose.Types.ObjectId().toString(), name: 'Nguyen Thi An', email: 'an.nguyen@example.com', phone: '0900000001' });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: userStore[0]._id, guestId: '', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao', createdAt: new Date(), updatedAt: new Date() });
+  convStore.push({ _id: new mongoose.Types.ObjectId().toString(), customer: null, guestId: 'g12', status: 'bot', unreadByStaff: 0, botMuted: false, assignedTo: null, lastMessageAt: new Date(), lastMessagePreview: 'xin chao khac', createdAt: new Date(), updatedAt: new Date() });
+
+  const found = await chat.listConversations({ status: '', q: 'nguyen' });
+  assert.equal(found.items.length, 1);
+  const foundId = String(found.items[0].id);
+  assert.equal(foundId, String(convStore[0]._id));
 });

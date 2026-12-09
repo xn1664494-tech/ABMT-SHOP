@@ -127,7 +127,7 @@
             </div>
             <div class="acc-detail-items">
               <% items.forEach(function (item) { %>
-                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku || '' %>" data-size="<%= item.size || '' %>" data-color="<%= item.color || '' %>" data-qty="<%= Number(item.qty) || 1 %>">
+                <div class="acc-detail-item" data-product-id="<%= item.productId || '' %>" data-sku="<%= item.sku || '' %>" data-size="<%= item.size || '' %>" data-color="<%= item.color || '' %>" data-qty="<%= Number(item.qty) || 1 %>" data-name="<%= (item.name || '').replace(/"/g,'&quot;') %>" data-image="<%= (item.image || '').replace(/"/g,'&quot;') %>">
                   <span class="acc-thumb">
                     <%- include('../partials/product-art', { product: { name: item.name || 'Sản phẩm', image: item.image || '' }, index: 0 }) %>
                     <span class="sr-only"><%= item.name || 'Sản phẩm' %></span>
@@ -145,8 +145,16 @@
                       Đơn giá: <%= item.unitPriceLabel %> (SL: <%= item.qty %>)
                     </p>
                   </div>
-                  <p class="acc-detail-item-total"><%= item.lineTotalLabel %></p>
-                </div>
+                  <div class="acc-detail-item-side">
+                    <p class="acc-detail-item-total"><%= item.lineTotalLabel %></p>
+                    <% if (L.isOwner && order.status && (order.status === 'delivered' || order.status === 'completed')) { %>
+                      <% if (item.alreadyReviewed) { %>
+                        <span class="acc-item-reviewed" data-reviewed="1">Đã đánh giá</span>
+                      <% } else if (item.canReview) { %>
+                        <a class="btn btn-sm btn-ghost acc-item-review-btn" data-review-link="1" href="/account/orders/<%= encodeURIComponent(order.code) %>/review?product=<%= encodeURIComponent(item.productId || '') %>&sku=<%= encodeURIComponent(item.sku || '') %>">Đánh giá</a>
+                      <% } %>
+                    <% } %>
+                  </div></div>
               <% }) %>
             </div>
           </section>
@@ -317,12 +325,17 @@
           <button type="button" class="btn btn-danger" data-action="cancel-order" data-order-code="<%= order.code %>">Hủy đơn hàng</button>
         <% } %>
         <% if (order.canReturn) { %>
-          <a class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
-          <% if (order.returnWindowDaysLeft != null) { %>
-            <span class="acc-return-days" data-return-days>Còn <%= order.returnWindowDaysLeft %> ngày để yêu cầu hoàn trả</span>
-          <% } %>
+          <div class="acc-action-with-note">
+            <a class="btn btn-ghost" data-action="request-return" data-order-code="<%= order.code %>" href="/account/orders/<%= encodeURIComponent(order.code) %>/return">Yêu cầu hoàn trả</a>
+            <% if (order.returnWindowDaysLeft != null) { %>
+              <span class="acc-return-days" data-return-days>Còn <%= order.returnWindowDaysLeft %> ngày để yêu cầu hoàn trả</span>
+            <% } %>
+          </div>
         <% } else if (order.returnExpired && !order.returnPending) { %>
-          <span class="acc-return-expired" data-return-expired-note>Đã quá thời hạn hoàn trả</span>
+          <div class="acc-action-with-note">
+            <button type="button" class="btn btn-ghost" disabled aria-disabled="true">Yêu cầu hoàn trả</button>
+            <span class="acc-return-expired" data-return-expired-note>Đã hết hạn hoàn trả</span>
+          </div>
         <% } %>
 
         <% if (isReturn && returnStage === 'approved') { %>

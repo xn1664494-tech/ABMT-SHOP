@@ -1,12 +1,41 @@
 const mongoose = require('mongoose');
 
 /**
- * Đánh giá sản phẩm theo data dictionary T2-2-1 (reviews).
- * Không soft-delete: reviews giữ lại để audit.
+ * Đánh giá sản phẩm theo dòng hàng trong đơn đã nhận.
+ * Không soft-delete: giữ lại để audit.
  *
- * Ràng buộc verified purchase (order đã delivered và chứa product) và
- * unique (user, product) được service kiểm tra trước khi tạo.
+ * Ràng buộc nghiệp vụ (đã mua + đơn hoàn tất, 1 đánh giá / dòng / đơn)
+ * được kiểm tra ở service trước khi tạo.
  */
+const reviewMediaSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: {
+        values: ['image', 'video'],
+        message: 'Loại tệp đính kèm không hợp lệ',
+      },
+      required: [true, 'Loại tệp đính kèm là bắt buộc'],
+    },
+    url: {
+      type: String,
+      required: [true, 'Đường dẫn tệp đính kèm là bắt buộc'],
+      trim: true,
+    },
+    mime: {
+      type: String,
+      required: [true, 'MIME của tệp đính kèm là bắt buộc'],
+      trim: true,
+    },
+    size: {
+      type: Number,
+      required: [true, 'Dung lượng tệp đính kèm là bắt buộc'],
+      min: [0, 'Dung lượng tệp đính kèm không hợp lệ'],
+    },
+  },
+  { _id: false },
+);
+
 const reviewSchema = new mongoose.Schema(
   {
     user: {
@@ -24,6 +53,29 @@ const reviewSchema = new mongoose.Schema(
       ref: 'Order',
       required: [true, 'Đơn hàng xác thực là bắt buộc'],
     },
+    // Khóa dòng hàng trong đơn (snapshot từ order item).
+    variantSku: {
+      type: String,
+      required: [true, 'SKU biến thể là bắt buộc'],
+      trim: true,
+      uppercase: true,
+    },
+    variantSize: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
+    variantColor: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    productName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     rating: {
       type: Number,
       required: [true, 'Số sao đánh giá là bắt buộc'],
@@ -40,9 +92,17 @@ const reviewSchema = new mongoose.Schema(
       default: '',
       maxlength: [1000, 'Nội dung đánh giá tối đa 1000 ký tự'],
     },
-    isApproved: {
-      type: Boolean,
-      default: false,
+    media: {
+      type: [reviewMediaSchema],
+      default: [],
+    },
+    status: {
+      type: String,
+      enum: {
+        values: ['visible', 'hidden'],
+        message: 'Trạng thái hiển thị không hợp lệ',
+      },
+      default: 'visible',
     },
   },
   {
@@ -58,11 +118,12 @@ const reviewSchema = new mongoose.Schema(
   },
 );
 
-// 1 đánh giá / sản phẩm / người dùng.
-reviewSchema.index({ user: 1, product: 1 }, { unique: true });
+// 1 đánh giá / dòng sản phẩm / đơn hàng.
+reviewSchema.index({ order: 1, product: 1, variantSku: 1 }, { unique: true });
 
-// Hiển thị đánh giá đã duyệt theo sản phẩm.
-reviewSchema.index({ product: 1, isApproved: 1, createdAt: 1 });
+// Hiển thị đánh giá visible theo sản phẩm, mới nhất trước.
+reviewSchema.index({ product: 1, status: 1, createdAt: -1, _id: -1 });
+reviewSchema.index({ user: 1, createdAt: -1 });
 
 module.exports =
   mongoose.models.Review || mongoose.model('Review', reviewSchema);

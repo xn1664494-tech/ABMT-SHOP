@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="shop">
+  <%- include('../partials/header') %>
+  <%
+    var L = (locals && locals.locals) ? locals.locals : (locals || {});
+    var order = L.order || {};
+    var item = L.item || {};
+    var product = L.product || {};
+    var backUrl = L.backUrl || ('/account/orders/' + encodeURIComponent(order.code || ''));
+  %>
+  <main id="main-content" class="main-content">
+    <div class="wrap page-shell">
+      <div class="page-topbar">
+        <nav class="bc" aria-label="Breadcrumb">
+          <a href="/">Trang chủ</a>
+          <span class="sep">/</span>
+          <a href="/account?tab=orders">Đơn hàng</a>
+          <span class="sep">/</span>
+          <a href="<%= backUrl %>"><%= order.code || 'Chi tiết đơn hàng' %></a>
+          <span class="sep">/</span>
+          <span aria-current="page">Đánh giá sản phẩm</span>
+        </nav>
+        <%- include('../partials/back-button') %>
+      </div>
+
+      <div class="rv-page">
+        <div class="rv-page-head">
+          <p class="eyebrow">Đánh giá sản phẩm</p>
+          <h1 class="section-title">Chia sẻ trải nghiệm của bạn</h1>
+          <p class="rv-page-sub">Đánh giá của bạn giúp khách hàng khác chọn được sản phẩm phù hợp.</p>
+        </div>
+
+        <div class="rv-layout">
+          <aside class="rv-product-card" aria-label="Sản phẩm đánh giá">
+            <div class="rv-product-thumb">
+              <% if (item.image) { %>
+                <img src="<%= item.image %>" alt="<%= item.name || 'Sản phẩm' %>" width="96" height="96" loading="lazy" decoding="async">
+              <% } else { %>
+                <div class="rv-product-thumb-fallback" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+              <% } %>
+            </div>
+            <div class="rv-product-info">
+              <p class="rv-product-name"><%= item.name || (product && product.name) || 'Sản phẩm' %></p>
+              <p class="rv-product-meta">
+                <% if (item.color) { %><span>Màu: <%= item.color %></span><% } %>
+                <% if (item.color && item.size) { %><span class="rv-meta-sep">•</span><% } %>
+                <% if (item.size) { %><span>Size: <%= item.size %></span><% } %>
+              </p>
+              <% if (item.sku) { %><p class="rv-product-meta">SKU: <%= item.sku %></p><% } %>
+              <p class="rv-product-order">Mã đơn: <strong><%= order.code || '' %></strong></p>
+            </div>
+          </aside>
+
+          <section class="rv-form-card" aria-label="Biểu mẫu đánh giá">
+            <form id="review-form" class="rv-form" data-draft-key="review:<%= order.code %>:<%= item.sku %>" data-draft-ttl="5" enctype="multipart/form-data" novalidate>
+              <input type="hidden" name="orderId" value="<%= order.id || '' %>">
+              <input type="hidden" name="productId" value="<%= item.productId || '' %>">
+              <input type="hidden" name="sku" value="<%= item.sku || '' %>">
+
+              <fieldset class="rv-field rv-rating-fieldset">
+                <legend class="rv-label">Số sao <span class="form-required-star" aria-hidden="true">*</span></legend>
+                <div class="rv-stars" data-review-stars>
+                  <% var starLabels = {1:'Rất tệ',2:'Tệ',3:'Bình thường',4:'Tốt',5:'Tuyệt vời'}; %>
+                  <% for (var i = 1; i <= 5; i++) { %>
+                    <input class="review-star-input" type="radio" name="rating" id="rating-<%= i %>" value="<%= i %>" required>
+                    <label class="review-star-label" for="rating-<%= i %>" data-star="<%= i %>" data-star-label="<%= starLabels[i] %>" title="<%= i %> sao - <%= starLabels[i] %>">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="review-star-icon">
+                        <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.6z"/>
+                      </svg>
+                      <span class="sr-only"><%= i %> sao - <%= starLabels[i] %></span>
+                    </label>
+                  <% } %>
+                </div>
+                <p class="rv-hint" data-rating-hint aria-live="polite">Chọn từ 1 đến 5 sao.</p>
+                <p class="rv-error-inline" data-rating-error hidden></p>
+              </fieldset>
+
+              <div class="rv-field">
+                <div class="rv-label-row">
+                  <label class="rv-label" for="review-comment">Bình luận</label>
+                  <span class="rv-counter" data-review-counter>0/1000</span>
+                </div>
+                <textarea id="review-comment" name="comment" class="input rv-textarea" maxlength="1000" rows="5" placeholder="Chia sẻ cảm nhận về chất lượng, kích cỡ, màu sắc..."></textarea>
+                <p class="rv-hint">Tối đa 1000 ký tự.</p>
+                <p class="rv-error-inline" data-comment-error hidden></p>
+              </div>
+
+              <div class="rv-field">
+                <label class="rv-label" for="review-media">Ảnh / video (không bắt buộc)</label>
+                <div class="rv-upload">
+                  <input id="review-media" name="media" class="rv-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple>
+                  <label class="rv-upload-trigger" for="review-media">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 20h16"/></svg>
+                    <span class="rv-upload-text">Chọn ảnh hoặc video</span>
+                    <span class="rv-upload-sub">JPG, PNG, WEBP, MP4, WEBM</span>
+                  </label>
+                </div>
+                <p class="rv-hint rv-hint-compact">Tối đa <%= L.maxImages %> ảnh (<%= L.maxImageMb %>MB/ảnh) và <%= L.maxVideos %> video (<%= L.maxVideoMb %>MB/video).</p>
+                <div class="rv-preview" data-review-preview aria-live="polite"></div>
+                <p class="rv-error-inline" data-media-error hidden></p>
+              </div>
+
+              <p class="rv-error" data-review-error hidden></p>
+
+              <div class="rv-actions">
+                <a class="btn btn-ghost rv-btn-secondary" href="<%= backUrl %>">Để sau</a>
+                <button type="submit" class="btn btn-primary rv-btn-primary" data-review-submit>Gửi đánh giá</button>
+              </div>
+              <p class="form-required-note"><span class="form-required-star" aria-hidden="true">*</span> Trường bắt buộc</p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <%- include('../partials/footer') %>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/form-draft.js"></script>
+  <script src="/js/review-form.js"></script>
+</body>
+</html>

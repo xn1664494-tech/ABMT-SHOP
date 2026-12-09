@@ -86,6 +86,8 @@
           </div>
         </div>
 
+        <%- include('../partials/product-reviews', { p: p, loggedIn: loggedIn, reviewSummary: reviewSummary, currentPath: currentPath }) %>
+
         <div class="pdp-info">
           <h1 class="pdp-name"><%= p.name %></h1>
           <div class="pdp-price" id="price"><%= basePrice.toLocaleString('vi-VN') %>₫</div>
@@ -147,8 +149,6 @@
             <span>Mã sản phẩm: <strong id="sku">—</strong></span>
             <span>Trạng thái: <strong id="status" aria-live="polite">Vui lòng chọn màu</strong></span>
           </div>
-
-          <%- include('../partials/product-reviews', { p: p, loggedIn: loggedIn, reviewSummary: reviewSummary, currentPath: currentPath }) %>
 
           <div class="pdp-section">
             <h2 class="pdp-section-title">Mô tả sản phẩm</h2>
@@ -254,5 +254,6 @@
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/product-detail.js"></script>
+  <script src="/js/product-reviews.js"></script>
 </body>
 </html>

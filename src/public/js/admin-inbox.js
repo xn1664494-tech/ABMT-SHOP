@@ -54,6 +54,49 @@
   function esc(s) { return String(s == null ? '' : s); }
   function fmtTime(v) { if (!v) return ''; var d = new Date(v); return isNaN(d.getTime()) ? '' : d.toLocaleString('vi-VN'); }
 
+  function errorStatus(err) { return err && (err.status || err.statusCode || 0); }
+
+  function handleAuthError(err) {
+    if (errorStatus(err) === 401) {
+      window.location.href = '/login?next=' + encodeURIComponent('/admin/inbox');
+      return true;
+    }
+    return false;
+  }
+
+  function hasVietnamese(text) {
+    return /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(String(text || ''));
+  }
+
+  function humanizeError(err, fallback) {
+    var raw = String((err && err.message) || '').trim();
+    if (hasVietnamese(raw)) return raw;
+    var lower = raw.toLowerCase();
+    if (/chua dang nhap|chưa đăng nhập|unauthorized/.test(lower)) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+    if (/khong co quyen|không có quyền|forbidden/.test(lower)) return 'Bạn không có quyền thực hiện thao tác này.';
+    if (/khong tim thay hoi thoai|không tìm thấy hội thoại|not found/.test(lower)) return 'Không tìm thấy hội thoại.';
+    if (/khong duoc de trong|không được để trống/.test(lower)) return 'Nội dung tin nhắn không được để trống.';
+    if (/qua nhanh|quá nhanh/.test(lower)) return 'Bạn gửi tin nhắn quá nhanh. Vui lòng thử lại sau.';
+    if (/llm chua duoc bat|llm chưa được bật/.test(lower)) return 'Gợi ý trả lời chưa được bật.';
+    if (raw) return fallback || 'Có lỗi xảy ra. Vui lòng thử lại.';
+    return fallback || 'Có lỗi xảy ra. Vui lòng thử lại.';
+  }
+
+  function refreshListItem(id, preview) {
+    if (!id) return;
+    var item = document.querySelector('.inbox-item[data-conversation-id="' + CSS.escape(String(id)) + '"]');
+    if (!item) return;
+    var previewEl = item.querySelector('.inbox-item-preview');
+    if (previewEl && preview) previewEl.textContent = preview;
+    var unread = item.querySelector('.inbox-unread');
+    if (unread) unread.remove();
+    var badge = item.querySelector('.badge');
+    if (badge) {
+      badge.className = 'badge badge-soft';
+      badge.textContent = 'Đang xử lý';
+    }
+  }
+
   function renderMessages(items) {
     messagesEl.innerHTML = '';
     if (!items || !items.length) {
@@ -122,7 +165,8 @@
       var c = data.conversation || {};
       subEl.textContent = (c.status || '') + (c.customer && c.customer.name ? ' · ' + c.customer.name : '');
     }).catch(function (err) {
-      subEl.textContent = (err && err.message) || 'Không thể tải hội thoại.';
+      if (handleAuthError(err)) return;
+      subEl.textContent = humanizeError(err, 'Không thể tải hội thoại.');
     });
   }
 
@@ -130,7 +174,10 @@
     var client = api(); if (!client || !currentId) return;
     return client.post('/api/admin/chat/conversations/' + encodeURIComponent(currentId) + '/' + action, {}).then(function () {
       loadConversation(currentId);
-    }).catch(function (err) { if (hintEl) hintEl.textContent = (err && err.message) || 'Có lỗi xảy ra.'; });
+    }).catch(function (err) {
+      if (handleAuthError(err)) return;
+      if (hintEl) hintEl.textContent = humanizeError(err, 'Có lỗi xảy ra.');
+    });
   }
 
   if (listEl) {
@@ -150,9 +197,15 @@
         client.post('/api/admin/chat/conversations/' + encodeURIComponent(currentId) + '/suggest', {}).then(function (res) {
           var text = res && res.data && res.data.suggestion ? res.data.suggestion : '';
           if (replyText) { replyText.value = text; replyText.focus(); }
-        }).catch(function (err) { if (hintEl) hintEl.textContent = (err && err.message) || 'Không tạo được gợi ý.'; })
+        }).catch(function (err) {
+          if (handleAuthError(err)) return;
+          if (hintEl) hintEl.textContent = humanizeError(err, 'Không tạo được gợi ý.');
+        })
           .finally(function () { btn.disabled = false; });
         return;
+      }
+      if (action === 'close') {
+        if (!window.confirm('Bạn có chắc muốn đóng hội thoại này? Khách sẽ không thể gửi tin nhắn mới sau khi đóng.')) return;
       }
       postAction(action);
     });
@@ -160,16 +213,29 @@
 
   if (sendBtn) {
     sendBtn.addEventListener('click', function () {
-      var client = api(); if (!client || !currentId || !replyText) return;
+      var client = api();
+      if (!client || !replyText) return;
+      if (!currentId) {
+        if (hintEl) hintEl.textContent = 'Hãy chọn một hội thoại trước';
+        return;
+      }
       var text = replyText.value.trim();
-      if (!text) return;
+      if (!text) {
+        if (hintEl) hintEl.textContent = 'Vui lòng nhập nội dung trả lời.';
+        return;
+      }
       sendBtn.disabled = true;
       if (hintEl) hintEl.textContent = '';
-      client.post('/api/admin/chat/conversations/' + encodeURIComponent(currentId) + '/reply', { text: text }).then(function () {
+      var conversationId = currentId;
+      client.post('/api/admin/chat/conversations/' + encodeURIComponent(conversationId) + '/reply', { text: text }).then(function () {
         replyText.value = '';
-        clearInboxDraft(currentId);
-        loadConversation(currentId);
-      }).catch(function (err) { if (hintEl) hintEl.textContent = (err && err.message) || 'Không gửi được.'; })
+        clearInboxDraft(conversationId);
+        refreshListItem(conversationId, text.length > 120 ? text.slice(0, 117) + '...' : text);
+        loadConversation(conversationId);
+      }).catch(function (err) {
+        if (handleAuthError(err)) return;
+        if (hintEl) hintEl.textContent = humanizeError(err, 'Không gửi được.');
+      })
         .finally(function () { sendBtn.disabled = false; });
     });
   }

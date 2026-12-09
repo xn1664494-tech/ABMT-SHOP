@@ -3,7 +3,7 @@
   const items = Array.isArray(L.items) ? L.items : [];
   const status = typeof L.status === 'string' ? L.status : '';
   const q = typeof L.q === 'string' ? L.q : '';
-  const statusLabel = { bot: 'Bot', waiting_human: 'Chờ nhân viên', human: 'Đang xử lý', closed: 'Đã đóng' };
+  const statusLabel = { bot: 'Bot', waiting_admin: 'Chờ nhân viên', admin_active: 'Đang xử lý', closed: 'Đã đóng' };
 %>
 <%- include('../partials/admin/shell-start', { title: 'Hộp thư hỗ trợ', crumbs: ['Quản trị', 'Hộp thư hỗ trợ'] }) %>
 
@@ -24,8 +24,9 @@
       </form>
       <div class="inbox-tabs">
         <a class="inbox-tab <%= status===''?'is-active':'' %>" href="/admin/inbox">Tất cả</a>
-        <a class="inbox-tab <%= status==='waiting_human'?'is-active':'' %>" href="/admin/inbox?status=waiting_human">Chờ nhân viên</a>
-        <a class="inbox-tab <%= status==='human'?'is-active':'' %>" href="/admin/inbox?status=human">Đang xử lý</a>
+        <a class="inbox-tab <%= status==='unread'?'is-active':'' %>" href="/admin/inbox?status=unread">Chưa đọc</a>
+        <a class="inbox-tab <%= status==='waiting_admin'?'is-active':'' %>" href="/admin/inbox?status=waiting_admin">Chờ nhân viên</a>
+        <a class="inbox-tab <%= status==='admin_active'?'is-active':'' %>" href="/admin/inbox?status=admin_active">Đang xử lý</a>
         <a class="inbox-tab <%= status==='bot'?'is-active':'' %>" href="/admin/inbox?status=bot">Bot</a>
         <a class="inbox-tab <%= status==='closed'?'is-active':'' %>" href="/admin/inbox?status=closed">Đã đóng</a>
       </div>
@@ -40,7 +41,7 @@
                 <span class="inbox-item-preview"><%= c.lastMessagePreview || 'Chưa có tin nhắn' %></span>
               </span>
               <span class="inbox-item-meta">
-                <span class="badge <%= c.status === 'waiting_human' ? 'badge-danger' : (c.status === 'human' ? 'badge-soft' : '') %>"><%= statusLabel[c.status] || c.status %></span>
+                <span class="badge <%= c.status === 'waiting_admin' ? 'badge-danger' : (c.status === 'admin_active' ? 'badge-soft' : '') %>"><%= statusLabel[c.status] || c.status %></span>
                 <% if (c.unreadByStaff > 0) { %><span class="inbox-unread"></span><% } %>
               </span>
             </button>

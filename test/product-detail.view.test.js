@@ -44,9 +44,12 @@ installFakeModel('../../src/model/Products', fakeProductModel);
 installFakeModel('../../src/model/Cart', {
   findOne() { return thenable(null); },
 });
-// mongoose không kết nối trong test này -> route bỏ qua query Category, vẫn khớp theo slug sản phẩm.
 installFakeModel('../../src/model/Category', {
   findById() { throw new Error('Không được query Category khi không có DB'); },
+});
+installFakeModel('../../src/model/Review', {
+  aggregate() { return Promise.resolve([]); },
+  find() { return thenable([]); },
 });
 
 const request = require('supertest');
@@ -77,29 +80,35 @@ test('chi tiết sản phẩm: khối đánh giá và bình luận hiển thị 
   assert.match(res.text, /class="pdp-section pdp-reviews"/);
   assert.match(res.text, /Đánh giá và bình luận/);
   assert.equal((res.text.match(/class="pdp-review-dist-row"/g) || []).length, 5);
-  assert.match(res.text, /0\.0<span>\/5<\/span>/);
-  assert.match(res.text, /0 đánh giá/);
-  assert.match(res.text, /Đăng nhập để viết đánh giá/);
-  assert.match(res.text, /\/login\?next=%2Fproducts%2Fao-thun-cotton-co-tron-nam/);
-  assert.match(res.text, /id="review-item-tpl"/);
+  assert.match(res.text, /data-review-avg>0\.0<\/span><span>\/5<\/span>/);
+  assert.match(res.text, /data-review-count>0<\/span> đánh giá/);
+  assert.match(res.text, /Chỉ khách đã mua và nhận hàng mới có thể đánh giá/);
+  assert.match(res.text, /Đơn hàng của tôi/);
   assert.match(res.text, /Chưa có đánh giá nào/);
   assert.match(res.text, /Hãy là người đầu tiên đánh giá sau khi nhận hàng/);
+  assert.match(res.text, /data-filter="all"/);
+  assert.match(res.text, /data-filter="hasComment"/);
+  assert.match(res.text, /data-filter="hasMedia"/);
   assert.match(res.text, /id="size-finder-clear-draft"[^>]*hidden/);
 });
 
-test('khối đánh giá: người đã đăng nhập thấy nút gửi disabled và chọn sao bằng JS', async () => {
+test('khối đánh giá: partial hiển thị filter và trạng thái rỗng đúng cấu trúc', async () => {
   const ejs = require('ejs');
   const path = require('path');
   const html = await ejs.renderFile(path.join(__dirname, '../src/views/partials/product-reviews.ejs'), {
-    p: { slug: product.slug },
+    p: { slug: product.slug, _id: String(productId) },
     loggedIn: true,
     currentPath: '/products/' + product.slug,
-    reviewSummary: { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    reviewSummary: { average: 4.5, count: 2, distribution: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 } },
   });
 
-  assert.match(html, /<button[^>]*data-review-submit[^>]*disabled[^>]*>\s*Gửi đánh giá\s*<\/button>/);
-  assert.match(html, /maxlength="1000"/);
-  assert.match(html, /data-review-counter>0\/1000<\/span>/);
-  assert.match(html, /Chỉ khách đã mua và nhận hàng mới đánh giá được\./);
-  assert.equal((html.match(/data-review-star="\d"/g) || []).length, 5);
+  assert.match(html, /data-review-avg>4\.5<\/span><span>\/5<\/span>/);
+  assert.match(html, /data-review-count>2<\/span> đánh giá/);
+  assert.match(html, /data-review-dist-star="5"/);
+  assert.match(html, /data-review-dist-star="1"/);
+  assert.match(html, /data-filter="rating" data-rating="5"/);
+  assert.match(html, /data-filter="hasComment"/);
+  assert.match(html, /data-filter="hasMedia"/);
+  assert.match(html, /Chỉ khách đã mua và nhận hàng mới có thể đánh giá/);
+  assert.doesNotMatch(html, /data-review-submit/);
 });

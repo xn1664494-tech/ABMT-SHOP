@@ -56,6 +56,12 @@ function detectIntent(message) {
   if (orderCode || (includesAny(text, ['tra cuu don', 'don hang', 'ma don', 'tinh trang don', 'kiem tra don']) && (orderCode || /\bord\b/.test(text) || text.includes('don')))) {
     return { intent: 'order_lookup', confidence: orderCode ? 0.99 : 0.8, orderCode };
   }
+  if (includesAny(text, ['huy don', 'huy mon', 'huy gio hang', 'huy don hang', 'huy don cua'])) {
+    return { intent: 'cancel_order', confidence: 0.9, orderCode };
+  }
+  if (includesAny(text, ['ma giam', 'voucher', 'khuyen mai', 'giam gia', 'discount'])) {
+    return { intent: 'voucher', confidence: 0.85, orderCode };
+  }
   if (includesAny(text, ['phi van chuyen', 'phi ship', 'ship bao nhieu', 'mien phi van chuyen', 'freeship'])) {
     return { intent: 'shipping', confidence: 0.95, orderCode };
   }

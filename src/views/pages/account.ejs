@@ -145,7 +145,7 @@
                   <div class="acc-empty">
                     <p class="acc-empty-title">Chưa có địa chỉ giao hàng</p>
                     <p class="acc-empty-text">Thêm địa chỉ để thanh toán nhanh hơn ở lần mua tiếp theo.</p>
-                    <button type="button" class="btn btn-primary btn-sm" data-acc-add>Thêm địa chỉ mới</button>
+                    <a class="btn btn-primary btn-sm" href="/account?tab=addresses&add=1">Thêm địa chỉ mới</a>
                   </div>
                 <% } %>
               </section>
@@ -385,11 +385,11 @@
                   <h2 class="acc-dialog-title" id="accAddressDialogTitle">Thêm địa chỉ</h2>
                   <input type="hidden" name="id" value="">
                   <div class="acc-field">
-                    <label for="acc-edit-name">Họ và tên</label>
+                    <label for="acc-edit-name">Họ và tên <span class="form-required-star" aria-hidden="true">*</span></label>
                     <input class="input" type="text" id="acc-edit-name" name="fullName" maxlength="80" required>
                   </div>
                   <div class="acc-field">
-                    <label for="acc-edit-phone">Số điện thoại</label>
+                    <label for="acc-edit-phone">Số điện thoại <span class="form-required-star" aria-hidden="true">*</span></label>
                     <input class="input" type="tel" id="acc-edit-phone" name="phone" maxlength="12" required>
                   </div>
                   <div class="acc-field">
@@ -421,7 +421,7 @@
                     </div>
                   </div>
                   <div class="acc-field">
-                    <label for="acc-edit-detail">Địa chỉ cụ thể</label>
+                    <label for="acc-edit-detail">Địa chỉ cụ thể <span class="form-required-star" aria-hidden="true">*</span></label>
                     <input class="input" type="text" id="acc-edit-detail" name="detail" maxlength="200" required>
                   </div>
                   <div class="acc-dialog-actions">
@@ -471,6 +471,7 @@
   <%- include('../partials/phone-verify-modal') %>
   <script src="/js/api.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/address.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/account-page.js"></script>
   <script src="/js/order-actions.js"></script>

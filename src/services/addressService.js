@@ -10,6 +10,7 @@ const wards = require('../data/address/wards.json');
 const wardAliases = require('../data/address/ward-aliases.json');
 
 const WARD_PREFIXES = ['phuong', 'xa', 'dac khu'];
+const PROVINCE_PREFIXES = ['tinh', 'thanh pho', 'tp'];
 
 /** Chuẩn hóa: bỏ dấu tiếng Việt, đ->d, bỏ ký tự lạ, gộp khoảng trắng. */
 function normalize(text) {
@@ -136,7 +137,16 @@ function findAlias(tokens, candidate) {
  */
 function suggest(query, options) {
   const opts = options || {};
-  const normalizedQuery = normalize(query);
+
+  // Tách theo dấu phẩy: phần đầu là phường/xã, phần sau là tỉnh/thành.
+  // Bỏ tiền tố hành chính ("xã/phường/đặc khu", "tỉnh/thành phố/tp") trước khi so khớp.
+  const rawQuery = String(query === undefined || query === null ? '' : query);
+  const parts = rawQuery.split(',');
+  const wardPart = stripPrefix(normalize(parts[0] || ''), WARD_PREFIXES);
+  const provincePart = parts.length > 1
+    ? stripPrefix(normalize(parts.slice(1).join(' ')), PROVINCE_PREFIXES)
+    : '';
+  const normalizedQuery = [wardPart, provincePart].filter(Boolean).join(' ');
 
   if (normalizedQuery.length < 2) return [];
 

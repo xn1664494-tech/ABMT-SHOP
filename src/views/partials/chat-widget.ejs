@@ -28,6 +28,7 @@
     <button type="button" class="chat-panel-close" id="chat-panel-close" aria-label="Đóng chat">×</button>
   </div>
   <div class="chat-panel-messages" id="chat-messages" aria-live="polite"></div>
+  <button type="button" class="chat-load-older" id="chat-load-older" hidden>Xem tin nhắn cũ hơn</button>
   <div class="chat-quick-replies" id="chat-quick-replies">
     <button type="button" class="chat-chip" data-chat-quick="Tra cứu đơn hàng">Tra cứu đơn hàng</button>
     <button type="button" class="chat-chip" data-chat-quick="Phí vận chuyển">Phí vận chuyển</button>
@@ -36,7 +37,7 @@
   </div>
   <div class="chat-typing" id="chat-typing" hidden>Trợ lý đang soạn...</div>
   <form class="chat-compose" id="chat-form" data-draft="off">
-    <textarea id="chat-input" class="chat-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="2000" data-draft="off"></textarea>
+    <textarea id="chat-input" class="chat-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="1000" data-draft="off"></textarea>
     <button type="submit" class="chat-send" id="chat-send">Gửi</button>
   </form>
   <div class="chat-privacy">Cuộc trò chuyện có thể được lưu để hỗ trợ bạn.</div>
