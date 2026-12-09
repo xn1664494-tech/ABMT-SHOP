@@ -7,12 +7,17 @@ const hub = require('../realtime/hub');
 
 const router = express.Router();
 
+const requestedGroup = (req) => notificationService.normalizeGroup(
+  (req.body && req.body.group) || (req.query && req.query.group) || '',
+);
+
 router.get(
   '/unread-count',
   authenticate,
   asyncHandler(async (req, res) => {
-    const count = await notificationService.countUnread(req.user._id || req.user.id);
-    return res.json({ success: true, data: { count } });
+    const counts = await notificationService.countUnreadGroups(req.user._id || req.user.id);
+    // `count` giữ nguyên cho client cũ; orders/messages/total cho UI 2 tab.
+    return res.json({ success: true, data: { count: counts.total, ...counts } });
   }),
 );
 
@@ -22,12 +27,14 @@ router.get(
   asyncHandler(async (req, res) => {
     const unreadOnly = String(req.query.unread || '') === '1' || String(req.query.unread || '') === 'true';
     const type = typeof req.query.type === 'string' ? req.query.type.trim().slice(0, 60) : '';
+    const group = notificationService.normalizeGroup(typeof req.query.group === 'string' ? req.query.group : '');
     const cursor = typeof req.query.cursor === 'string' ? req.query.cursor.trim() : '';
     const data = await notificationService.listForUser({
       userId: req.user._id || req.user.id,
       cursor,
       unreadOnly,
       type,
+      group,
     });
     return res.json({ success: true, data });
   }),
@@ -51,7 +58,10 @@ router.post(
   authenticate,
   csrfProtection,
   asyncHandler(async (req, res) => {
-    const data = await notificationService.markAllRead(req.user._id || req.user.id);
+    const data = await notificationService.markAllRead(
+      req.user._id || req.user.id,
+      requestedGroup(req),
+    );
     return res.json({ success: true, data });
   }),
 );
@@ -66,6 +76,7 @@ router.post(
       userId: req.user._id || req.user.id,
       scope: 'read',
       type,
+      group: requestedGroup(req),
     });
     return res.json({ success: true, data });
   }),
@@ -81,6 +92,7 @@ router.post(
       userId: req.user._id || req.user.id,
       scope: 'all',
       type,
+      group: requestedGroup(req),
     });
     return res.json({ success: true, data });
   }),

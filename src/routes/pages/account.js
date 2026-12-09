@@ -64,6 +64,8 @@ router.get('/account', asyncHandler(async (req, res, next) => {
   let recentOrders = [];
   let notifications = [];
   let notificationNextCursor = '';
+  let notificationGroup = notificationService.normalizeGroup(queryValue(req, 'group')) || 'orders';
+  let notificationUnreadGroups = { orders: 0, messages: 0, total: 0 };
 
   if (tab === 'orders') {
     const filter = { user: user._id };
@@ -103,8 +105,14 @@ router.get('/account', asyncHandler(async (req, res, next) => {
       .lean();
   } else if (tab === 'notifications') {
     try {
+      notificationUnreadGroups = await notificationService.countUnreadGroups(user._id);
+      if (!notificationService.normalizeGroup(queryValue(req, 'group'))) {
+        notificationGroup = notificationUnreadGroups.messages > 0 ? 'messages' : 'orders';
+      }
       const data = await notificationService.listForUser({
         userId: user._id,
+        group: notificationGroup,
+        unreadOnly: queryValue(req, 'unread') === '1',
         limit: 20,
       });
       notifications = Array.isArray(data.items) ? data.items : [];
@@ -130,6 +138,8 @@ router.get('/account', asyncHandler(async (req, res, next) => {
     recentOrders,
     notifications,
     notificationNextCursor,
+    notificationGroup,
+    notificationUnreadGroups,
     counts,
     totalOrders,
     processingCount,

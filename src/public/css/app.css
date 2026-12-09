@@ -2438,7 +2438,7 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 .form-draft-clear-btn:hover { background: var(--mint); }
 
 /* ===== Notifications (client header + admin topbar) ===== */
-.notif-bell { position: relative; }
+.notif-bell { position: relative; z-index: 1201; }
 .notif-bell-btn {
   position: relative;
   display: inline-flex;
@@ -2466,6 +2466,18 @@ dialog.abmt-lightbox::backdrop { background: rgba(10, 12, 15, .72); }
 .notif-dropdown-head strong { font-size: 14px; color: #111827; }
 .notif-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .notif-link-btn { border: 0; background: none; color: #2563eb; font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.notif-tabs { display: flex; align-items: center; gap: 6px; padding: 10px 14px 0; border-bottom: 1px solid #eef0f2; }
+.notif-tabs--page { padding: 0; border-bottom: 0; }
+.notif-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #6b7280; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.notif-tab:hover { background: var(--mint, #eef6f1); color: var(--ink-strong, #14181d); }
+.notif-tab.is-active { background: var(--accent-deep, #4e7f6d); border-color: var(--accent-deep, #4e7f6d); color: #fff; font-weight: 600; }
+.notif-tab-badge { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: var(--danger, #c0564b); color: #fff; font-size: 10px; line-height: 17px; text-align: center; font-weight: 700; flex-shrink: 0; }
+.notif-tab-badge[hidden] { display: none !important; }
+.notif-page-filters { display: flex; flex-direction: column; gap: 10px; flex: 1 1 320px; }
+.notif-subfilters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notif-subfilter { border: 1px solid #e5e7eb; background: #fff; color: #374151; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.notif-subfilter:hover { background: #f9fafb; }
+.notif-subfilter.is-active { background: #111827; border-color: #111827; color: #fff; }
 .notif-list { max-height: 360px; overflow: auto; }
 .notif-item { display: flex; gap: 10px; padding: 12px 14px; text-decoration: none; color: inherit; border-bottom: 1px solid #f3f4f6; align-items: flex-start; }
 .notif-item:hover { background: #f9fafb; }

@@ -261,4 +261,14 @@
       });
     } catch (e) {}
   }
+  // Chọn đúng hội thoại khi mở từ thông báo (/admin/inbox?c=<conversationId>).
+  function openConversationFromQuery() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get('c') || params.get('conversation') || '';
+      if (id) loadConversation(id);
+    } catch (e) {}
+  }
+
+  openConversationFromQuery();
 })();

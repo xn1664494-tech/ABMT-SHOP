@@ -25,6 +25,44 @@ const buildTypeFilter = (type) => {
   return { $regex: '^' + escaped };
 };
 
+// Hai nhóm thông báo hiển thị trên chuông + trang thông báo.
+// Không đổi dữ liệu đã lưu: chỉ suy ra nhóm từ tiền tố của type.
+const NOTIFICATION_GROUPS = Object.freeze({
+  ORDERS: 'orders',
+  MESSAGES: 'messages',
+});
+
+const normalizeGroup = (value) => {
+  const raw = safeText(value, 20).toLowerCase();
+  if (raw === NOTIFICATION_GROUPS.ORDERS) return NOTIFICATION_GROUPS.ORDERS;
+  if (raw === NOTIFICATION_GROUPS.MESSAGES) return NOTIFICATION_GROUPS.MESSAGES;
+  return '';
+};
+
+const notificationGroupOf = (type) => {
+  const raw = safeText(type, 60).toLowerCase();
+  return raw.startsWith('chat') ? NOTIFICATION_GROUPS.MESSAGES : NOTIFICATION_GROUPS.ORDERS;
+};
+
+// type 'chat*' -> Tin nhắn, còn lại (order/return/stock/system...) -> Đơn hàng.
+const buildGroupFilter = (group) => {
+  const normalized = normalizeGroup(group);
+  if (!normalized) return null;
+  if (normalized === NOTIFICATION_GROUPS.MESSAGES) return { $regex: '^chat' };
+  return { $not: { $regex: '^chat' } };
+};
+
+const buildScopeFilter = ({ type = '', group = '' } = {}) => {
+  const conditions = [];
+  const typeFilter = buildTypeFilter(type);
+  if (typeFilter) conditions.push({ type: typeFilter });
+  const groupFilter = buildGroupFilter(group);
+  if (groupFilter) conditions.push({ type: groupFilter });
+  if (!conditions.length) return {};
+  if (conditions.length === 1) return conditions[0];
+  return { $and: conditions };
+};
+
 const canRoleAccessSection = (role, section) => {
   const perms = getRoleSections()[role];
   if (!perms) return false;
@@ -53,12 +91,27 @@ const pushRealtime = (userId, payload) => {
   }
 };
 
+// Link hiển thị cho thông báo chat:
+// - chat_reply (khách nhận) mở khung chat ngay trên trang chủ.
+// - các chat* khác của nhân viên mở đúng hội thoại trong hộp thư admin.
+// Chỉ đổi payload trả về, không sửa bản ghi đã lưu.
+const payloadLink = (doc) => {
+  const type = safeText(doc.type, 60).toLowerCase();
+  const data = doc.data && typeof doc.data === 'object' ? doc.data : {};
+  if (type === 'chat_reply') return '/?chat=open';
+  if (type.startsWith('chat')) {
+    const conversationId = safeText(data.conversationId, 80);
+    if (conversationId) return '/admin/inbox?c=' + encodeURIComponent(conversationId);
+  }
+  return doc.link || '';
+};
+
 const toPayload = (doc) => ({
   id: String(doc._id),
   type: doc.type,
   title: doc.title,
   body: doc.body || '',
-  link: doc.link || '',
+  link: payloadLink(doc),
   data: doc.data || {},
   readAt: doc.readAt || null,
   createdAt: doc.createdAt,
@@ -118,11 +171,10 @@ const notifyStaff = async ({ section, type, title, body = '', link = '', data = 
   }
 };
 
-const listForUser = async ({ userId, cursor, unreadOnly = false, type = '', limit = 20 }) => {
+const listForUser = async ({ userId, cursor, unreadOnly = false, type = '', group = '', limit = 20 }) => {
   const filter = { user: userId };
   if (unreadOnly) filter.readAt = null;
-  const typeFilter = buildTypeFilter(type);
-  if (typeFilter) filter.type = typeFilter;
+  Object.assign(filter, buildScopeFilter({ type, group }));
   if (cursor) {
     const d = new Date(cursor);
     if (!Number.isNaN(d.getTime())) filter.createdAt = { $lt: d };
@@ -136,6 +188,16 @@ const listForUser = async ({ userId, cursor, unreadOnly = false, type = '', limi
 
 const countUnread = async (userId) => Notification.countDocuments({ user: userId, readAt: null });
 
+const countUnreadGroups = async (userId) => {
+  const [orders, messages] = await Promise.all([
+    Notification.countDocuments({ user: userId, readAt: null, type: buildGroupFilter(NOTIFICATION_GROUPS.ORDERS) }),
+    Notification.countDocuments({ user: userId, readAt: null, type: buildGroupFilter(NOTIFICATION_GROUPS.MESSAGES) }),
+  ]);
+  const safeOrders = Number(orders) || 0;
+  const safeMessages = Number(messages) || 0;
+  return { orders: safeOrders, messages: safeMessages, total: safeOrders + safeMessages };
+};
+
 const markRead = async ({ userId, id }) => {
   const doc = await Notification.findOneAndUpdate(
     { _id: id, user: userId, readAt: null },
@@ -145,9 +207,13 @@ const markRead = async ({ userId, id }) => {
   return doc ? toPayload(doc) : null;
 };
 
-const markAllRead = async (userId) => {
-  const res = await Notification.updateMany({ user: userId, readAt: null }, { $set: { readAt: new Date() } });
-  return { modified: (res && (res.modifiedCount || res.nModified)) || 0 };
+const markAllRead = async (userId, group = '') => {
+  const filter = { user: userId, readAt: null };
+  const groupFilter = buildGroupFilter(group);
+  if (groupFilter) filter.type = groupFilter;
+  const res = await Notification.updateMany(filter, { $set: { readAt: new Date() } });
+  const counts = await countUnreadGroups(userId);
+  return { modified: (res && (res.modifiedCount || res.nModified)) || 0, ...counts };
 };
 
 // Đánh dấu đã đọc các thông báo tin nhắn (chat) khi người dùng mở khung chat.
@@ -170,11 +236,10 @@ const deleteOneForUser = async ({ userId, id }) => {
   return { deleted, unreadCount };
 };
 
-const deleteManyForUser = async ({ userId, scope = 'all', type = '' }) => {
+const deleteManyForUser = async ({ userId, scope = 'all', type = '', group = '' }) => {
   const filter = { user: userId };
   if (scope === 'read') filter.readAt = { $ne: null };
-  const typeFilter = buildTypeFilter(type);
-  if (typeFilter) filter.type = typeFilter;
+  Object.assign(filter, buildScopeFilter({ type, group }));
   const res = await Notification.deleteMany(filter);
   const deleted = (res && (res.deletedCount || 0)) || 0;
   const unreadCount = await countUnread(userId);
@@ -182,10 +247,14 @@ const deleteManyForUser = async ({ userId, scope = 'all', type = '' }) => {
 };
 
 module.exports = {
+  NOTIFICATION_GROUPS,
+  normalizeGroup,
+  notificationGroupOf,
   notify,
   notifyStaff,
   listForUser,
   countUnread,
+  countUnreadGroups,
   markRead,
   markAllRead,
   markChatReadForUser,

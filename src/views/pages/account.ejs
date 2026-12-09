@@ -320,11 +320,10 @@
               <%- include('../partials/notification-list', {
                 items: Array.isArray(L.notifications) ? L.notifications : [],
                 nextCursor: L.notificationNextCursor || '',
-                showStock: false,
+                group: L.notificationGroup || 'orders',
+                unreadGroups: L.notificationUnreadGroups || { orders: 0, messages: 0, total: 0 },
                 defaultLink: '/account?tab=notifications',
-                loadMoreClass: 'btn btn-outline',
-                emptyTitle: 'Chưa có thông báo',
-                emptyText: 'Khi có cập nhật về đơn hàng, hoàn trả hoặc tin nhắn, bạn sẽ thấy tại đây.'
+                loadMoreClass: 'btn btn-outline'
               }) %>
             </section>
           <% } %>

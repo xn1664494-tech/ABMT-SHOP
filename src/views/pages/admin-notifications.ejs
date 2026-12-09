@@ -17,11 +17,10 @@
     <%- include('../partials/notification-list', {
       items: items,
       nextCursor: nextCursor,
-      showStock: true,
+      group: L.group || 'orders',
+      unreadGroups: L.unreadGroups || { orders: 0, messages: 0, total: 0 },
       defaultLink: '/admin/notifications',
-      loadMoreClass: 'adm-btn adm-btn--ghost',
-      emptyTitle: 'Chưa có thông báo',
-      emptyText: 'Khi có đơn mới, yêu cầu hoàn trả hoặc cập nhật khác, bạn sẽ thấy tại đây.'
+      loadMoreClass: 'adm-btn adm-btn--ghost'
     }) %>
   </div>
 </section>

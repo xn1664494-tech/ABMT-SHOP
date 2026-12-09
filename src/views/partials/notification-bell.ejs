@@ -27,6 +27,16 @@
         <button type="button" class="notif-link-btn notif-link-btn--danger" data-notif-delete-all>Xóa tất cả</button>
       </div>
     </div>
+    <div class="notif-tabs" role="tablist" aria-label="Nhóm thông báo">
+      <button type="button" class="notif-tab is-active" role="tab" aria-selected="true" data-notif-tab="orders">
+        <span>Đơn hàng</span>
+        <span class="notif-tab-badge" data-notif-group-badge="orders" hidden>0</span>
+      </button>
+      <button type="button" class="notif-tab" role="tab" aria-selected="false" data-notif-tab="messages">
+        <span>Tin nhắn</span>
+        <span class="notif-tab-badge" data-notif-group-badge="messages" hidden>0</span>
+      </button>
+    </div>
     <div class="notif-list" data-notif-list>
       <p class="notif-empty">Đang tải...</p>
     </div>
