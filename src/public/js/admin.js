@@ -9,29 +9,32 @@
   /* === Sidebar === */
   function initSidebar() {
     var sidebar = document.getElementById('sb');
-    var toggle = document.getElementById('tg');
+    var toggle = document.getElementById('tg'); // nút hamburger mobile (header)
     var scrim = document.getElementById('scrim');
-    var sbToggle = document.getElementById('admSbToggle');
+    var sbToggle = document.getElementById('admSbToggle'); // nút thu gọn/mở rộng trong sidebar
     var resizeHandle = document.getElementById('admSbResize');
-    if (!sidebar || !toggle) return;
+    if (!sidebar) return;
 
     function openSidebarMobile() {
       sidebar.classList.add('is-open');
       if (scrim) scrim.classList.add('is-open');
       document.body.classList.add('no-scroll');
-      toggle.setAttribute('aria-expanded', 'true');
+      if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
     function closeSidebarMobile() {
       sidebar.classList.remove('is-open');
       if (scrim) scrim.classList.remove('is-open');
       document.body.classList.remove('no-scroll');
-      toggle.setAttribute('aria-expanded', 'false');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
     function isDesktop() { return window.innerWidth >= 901; }
     function setCollapsed(mode) {
       try { localStorage.setItem('admSbCollapsed', mode); } catch(e) {}
       document.documentElement.setAttribute('data-adm-collapsed', mode);
-      if (sbToggle) sbToggle.setAttribute('aria-label', mode === 'icon' ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+      if (sbToggle) {
+        sbToggle.setAttribute('aria-label', mode === 'icon' ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+        sbToggle.setAttribute('aria-expanded', mode === 'icon' ? 'false' : 'true');
+      }
     }
     function setWidth(px) {
       var w = Math.max(64, Math.min(360, px));
@@ -41,15 +44,19 @@
       setCollapsed('open');
     }
 
-    toggle.addEventListener('click', function () {
-      if (isDesktop()) {
-        var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
-        setCollapsed(cur === 'icon' ? 'open' : 'icon');
-      } else {
-        if (sidebar.classList.contains('is-open')) closeSidebarMobile(); else openSidebarMobile();
-      }
-    });
+    // Nút hamburger (mobile) - có thể vắng trên một số trang; không được chặn các bind bên dưới.
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        if (isDesktop()) {
+          var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
+          setCollapsed(cur === 'icon' ? 'open' : 'icon');
+        } else {
+          if (sidebar.classList.contains('is-open')) closeSidebarMobile(); else openSidebarMobile();
+        }
+      });
+    }
 
+    // Nút thu gọn/mở rộng trong sidebar - bind độc lập, không phụ thuộc #tg.
     if (sbToggle) {
       sbToggle.addEventListener('click', function () {
         var cur = document.documentElement.getAttribute('data-adm-collapsed') || 'open';
@@ -73,6 +80,7 @@
       if (event.target.closest('a')) closeSidebarMobile();
     });
 
+    // Kéo thay đổi độ rộng sidebar - bind độc lập.
     if (resizeHandle) {
       var dragging = false;
       resizeHandle.addEventListener('mousedown', function (e) {

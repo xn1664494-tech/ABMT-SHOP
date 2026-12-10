@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/shop.css') %>">
 </head>
 <body class="shop">
   <%- include('../partials/header') %>
@@ -135,9 +135,9 @@
     </div>
   </main>
   <%- include('../partials/footer') %>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/form-draft.js"></script>
-  <script src="/js/review-form.js"></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/form-draft.js') %>"></script>
+  <script src="<%= assetUrl('/js/review-form.js') %>"></script>
 </body>
 </html>

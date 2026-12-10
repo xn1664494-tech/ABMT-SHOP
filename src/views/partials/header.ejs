@@ -1,5 +1,5 @@
-<link rel="preload" href="/fonts/be-vietnam-pro-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<%= assetUrl('/fonts/be-vietnam-pro-latin-400.woff2') %>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<%= assetUrl('/fonts/be-vietnam-pro-vietnamese-400.woff2') %>" as="font" type="font/woff2" crossorigin>
 <%- include('./svg-sprite') %>
 <style nonce="<%= cspNonce %>">
   .header-actions {
@@ -465,5 +465,5 @@
     });
   })();
   </script>
-  <script src="/js/dialog.js" defer></script>
-  <script src="/js/back-nav.js" defer></script>
+  <script src="<%= assetUrl('/js/dialog.js') %>" defer></script>
+  <script src="<%= assetUrl('/js/back-nav.js') %>" defer></script>

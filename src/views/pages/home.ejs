@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
 </head>
 <body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
@@ -254,8 +254,8 @@
     <% } %>
   </main>
   <%- include('../partials/footer') %>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/home.js"></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/home.js') %>"></script>
 </body>
 </html>

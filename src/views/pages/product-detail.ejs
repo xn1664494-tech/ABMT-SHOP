@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
 </head>
 <body data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
@@ -251,9 +251,9 @@
   <%- include('../partials/footer') %>
   <script type="application/json" id="variants-data" nonce="<%= cspNonce %>"><%- JSON.stringify(vs).replace(/</g, '\\u003c') %></script>
   <script type="application/json" id="size-guide-data" nonce="<%= cspNonce %>"><%- JSON.stringify(guideData).replace(/</g, '\\u003c') %></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/product-detail.js"></script>
-  <script src="/js/product-reviews.js"></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/product-detail.js') %>"></script>
+  <script src="<%= assetUrl('/js/product-reviews.js') %>"></script>
 </body>
 </html>

@@ -94,7 +94,7 @@
         </section>
       <% } else { %>
         <section class="adm-pn" style="margin-top:16px;" aria-label="Danh sách đơn hàng" data-orders-list>
-          <div class="adm-tw" role="region" aria-label="Bảng đơn hàng" tabindex="0">
+          <div class="adm-tw adm-orders-wrap" role="region" aria-label="Bảng đơn hàng" tabindex="0">
             <table class="adm-table adm-table--orders">
               <colgroup>
                 <col class="col-ord-code">
@@ -175,8 +175,8 @@
                     </td>
                     <td class="adm-r adm-td-total"><span class="adm-cell-line"><%= order.totalLabel %></span></td>
                     <td class="adm-td-pay">
-                      <span class="adm-cell-line"><%= order.paymentMethodLabel %></span>
-                      <span class="adm-s2"><%= order.paymentStatusLabel %></span>
+                      <span class="adm-pay-method" title="<%= order.paymentMethodLabel %>"><%= order.paymentMethodLabel %></span>
+                      <span class="adm-pay-status"><%= order.paymentStatusLabel %></span>
                     </td>
                     <td class="adm-td-status"><span class="badge <%= badgeClass %> adm-status-badge" data-status-badge title="<%= badgeLabel %>"><%= badgeLabel %></span></td>
                     <td class="adm-td-date">

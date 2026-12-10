@@ -32,14 +32,14 @@
     }
   })();
   </script>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
-  <link rel="stylesheet" href="/css/admin.css">
-  <link rel="preload" href="/fonts/be-vietnam-pro-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
-  <script src="/js/form-draft.js"></script>
-  <script src="/js/dialog.js" defer></script>
-  <script src="/js/back-nav.js" defer></script>
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/shop.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/admin.css') %>">
+  <link rel="preload" href="<%= assetUrl('/fonts/be-vietnam-pro-latin-400.woff2') %>" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="<%= assetUrl('/fonts/be-vietnam-pro-vietnamese-400.woff2') %>" as="font" type="font/woff2" crossorigin>
+  <script src="<%= assetUrl('/js/form-draft.js') %>"></script>
+  <script src="<%= assetUrl('/js/dialog.js') %>" defer></script>
+  <script src="<%= assetUrl('/js/back-nav.js') %>" defer></script>
   <% if (typeof stylesFile !== 'undefined' && stylesFile) { %><%- include(stylesFile) %><% } %>
 </head>
 <body class="shop" data-user-id="<%= shellUser.id || '' %>">
