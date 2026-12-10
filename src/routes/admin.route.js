@@ -451,8 +451,20 @@ router.post(
 );
 
 /**
- * POST /api/admin/accounts/:userId/temp-password - Cấp mật khẩu tạm.
- * Cần token xác thực lại còn hiệu lực và chưa dùng; mật khẩu chỉ trả về một lần.
+ * POST /api/admin/accounts/:userId/set-password - ??t m?t kh?u m?i cho t?i kho?n.
+ * C?n token x?c th?c l?i c?n hi?u l?c v? ch?a d?ng (cookie HttpOnly, 2 ph?t, 1 l?n).
+ */
+router.post(
+  '/accounts/:userId/set-password',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  validate(setAdminUserPasswordSchema),
+  AdminUserController.setPassword,
+);
+
+/**
+ * POST /api/admin/accounts/:userId/temp-password - (T??ng th?ch c?) C?p m?t kh?u t?m.
  */
 router.post(
   '/accounts/:userId/temp-password',
@@ -878,6 +890,38 @@ router.patch(
       after: { action, succeededCount: succeeded.length, failedCount: failed.length },
     }));
     return res.status(200).json({ success: true, data: { succeeded, failed } });
+  }),
+);
+
+/**
+ * GET /api/admin/inventory/export
+ * Xuất Excel (.xlsx) theo bộ lọc hiện tại.
+ */
+router.get(
+  '/inventory/export',
+  authenticate,
+  requireSection('inventory'),
+  asyncHandler(async (req, res) => {
+    const source = req.query || {};
+    const data = await inventoryService.listInventory({
+      q: source.q,
+      category: source.category,
+      status: source.status,
+      sort: source.sort,
+      onlyActive: source.onlyActive,
+      page: 1,
+      limit: 10000,
+      all: 'true',
+    });
+    const buffer = await inventoryService.buildInventoryWorkbook(data.items || []);
+    const filename = inventoryService.buildInventoryExportFilename();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.send(buffer);
   }),
 );
 

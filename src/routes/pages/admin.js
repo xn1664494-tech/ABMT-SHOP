@@ -205,16 +205,17 @@ router.get('/admin/products/:id/edit', requirePageSection('products'), asyncHand
 
 router.get('/admin/inventory', requirePageSection('products'), asyncHandler(async (req, res, next) => {
   const categories = await Category.find({ isDeleted: false }).sort({ name: 1 }).lean();
+  const { LOW_STOCK_THRESHOLD } = require('../../services/inventoryService');
   res.render('pages/admin-inventory', {
     title: 'Quản lý tồn kho',
     flash: getFlash(req),
-    locals: { categories, flash: getFlash(req), LOW_STOCK_THRESHOLD: 5 },
+    locals: { categories, flash: getFlash(req), LOW_STOCK_THRESHOLD },
   });
 }));
 
 router.get('/admin/inventory/export.csv', requirePageSection('products'), asyncHandler(async (req, res, next) => {
   const inventoryService = require('../../services/inventoryService');
-  const data = await inventoryService.listInventory({ ...req.query, page: 1, limit: 10000, onlyActive: req.query.onlyActive || 'false' });
+  const data = await inventoryService.listInventory({ ...req.query, page: 1, limit: 10000, all: 'true', onlyActive: req.query.onlyActive || 'false' });
   const rows = [['Sản phẩm','SKU','Màu','Size','Tồn kho','Trạng thái','Giá']];
   const statusLabel = (s) => s === 'out_of_stock' ? 'Hết hàng' : (s === 'low_stock' ? 'Sắp hết' : 'Còn hàng');
   const csvEscape = (val) => {

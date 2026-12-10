@@ -5,13 +5,15 @@
     'confirm-order': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/confirm'; },
       title: 'Xác nhận đơn hàng',
-      message: 'Bạn có chắc muốn xác nhận đơn này?',
+      message: 'Bạn có chắc muốn xác nhận đơn này không?',
+      successMessage: 'Đã xác nhận đơn hàng. Vui lòng bàn giao vận chuyển.',
       fields: [],
     },
     'ship-order': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/ship'; },
       title: 'Bàn giao vận chuyển',
       message: 'Chọn đơn vị vận chuyển và kiểm tra mã vận đơn trước khi bàn giao.',
+      successMessage: 'Đã bàn giao đơn hàng cho đơn vị vận chuyển.',
       fields: ['carrier', 'trackingCode'],
       required: ['carrier', 'trackingCode'],
     },
@@ -19,101 +21,90 @@
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/cancel'; },
       title: 'Hủy đơn hàng',
       message: 'Hành động này sẽ hoàn kho sản phẩm. Vui lòng chọn lý do hủy đơn.',
+      successMessage: 'Đã hủy đơn hàng.',
       fields: ['reasonCode', 'cancelNote'],
     },
     'mark-paid': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/mark-paid'; },
       title: 'Xác nhận đã nhận tiền',
       message: 'Xác nhận đã nhận tiền chuyển khoản cho đơn này?',
+      successMessage: 'Đã xác nhận thanh toán.',
       fields: [],
     },
     'simulate-delivery': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/simulate-delivery'; },
       title: 'Xác nhận đã giao',
       message: 'Xác nhận đơn vị vận chuyển đã giao hàng thành công cho khách?',
+      successMessage: 'Đã cập nhật trạng thái giao hàng.',
       fields: [],
     },
     'return-approve': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Duyệt yêu cầu hoàn trả',
-      message: 'Duyệt yêu cầu và đặt hạn gửi hàng cho khách.',
-      fields: ['note'],
-      required: [],
+      message: 'Duyệt yêu cầu hoàn trả này?',
+      successMessage: 'Đã duyệt yêu cầu hoàn trả.',
+      fields: [],
       extraBody: { action: 'approve' },
-      successMessage: 'Đã duyệt yêu cầu hoàn trả',
     },
     'return-reject': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
-      title: 'Từ chối yêu cầu hoàn trả',
+      title: 'Từ chối hoàn trả',
       message: 'Nhập lý do từ chối (bắt buộc).',
+      successMessage: 'Đã từ chối yêu cầu hoàn trả.',
       fields: ['note'],
       required: ['note'],
       extraBody: { action: 'reject' },
-      successMessage: 'Đã từ chối yêu cầu hoàn trả',
     },
     'return-confirm-pickup': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Xác nhận lịch lấy hàng',
-      message: 'Nhập đơn vị vận chuyển, mã vận đơn và ngày lấy hàng.',
-      fields: ['carrier', 'trackingCode', 'date', 'note'],
-      required: ['carrier', 'trackingCode', 'date'],
+      message: 'Chọn ngày dự kiến lấy hàng.',
+      successMessage: 'Đã xác nhận lịch lấy hàng.',
+      fields: ['date'],
+      required: ['date'],
       extraBody: { action: 'confirm_pickup' },
-      successMessage: 'Đã xác nhận lịch lấy hàng',
     },
     'return-mark-shipping': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Shipper đã lấy hàng',
-      message: 'Xác nhận đơn vị vận chuyển và mã vận đơn khi shipper đã lấy hàng.',
-      fields: ['carrier', 'trackingCode', 'note'],
-      required: ['carrier', 'trackingCode'],
+      message: 'Xác nhận shipper đã lấy hàng và đang hoàn về.',
+      successMessage: 'Đã cập nhật trạng thái hoàn hàng.',
+      fields: [],
       extraBody: { action: 'mark_shipping' },
-      successMessage: 'Đã cập nhật trạng thái hoàn hàng',
     },
     'return-receive': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Đã nhận hàng hoàn',
-      message: 'Chọn kết quả kiểm tra và có nhập lại kho hay không.',
-      fields: ['inspection', 'restock', 'note'],
-      required: [],
+      message: 'Xác nhận đã nhận được hàng hoàn về kho.',
+      successMessage: 'Đã xác nhận nhận hàng hoàn.',
+      fields: ['inspection', 'restock'],
       extraBody: { action: 'receive' },
-      successMessage: 'Đã ghi nhận nhận hàng hoàn',
     },
     'return-refund': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Hoàn tiền',
-      message: 'Xác nhận hoàn tiền cho yêu cầu hoàn trả này.',
+      message: 'Xác nhận đã hoàn tiền cho khách.',
+      successMessage: 'Đã hoàn tiền cho khách.',
       fields: ['refundAmount', 'note'],
-      required: [],
       extraBody: { action: 'refund' },
-      successMessage: 'Đã hoàn tiền',
     },
     'return-reject-inspection': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Từ chối sau kiểm tra',
-      message: 'Nhập lý do từ chối sau kiểm tra (bắt buộc).',
-      fields: ['note'],
+      message: 'Từ chối hoàn trả sau kiểm tra (bắt buộc nhập lý do).',
+      successMessage: 'Đã từ chối hoàn trả sau kiểm tra.',
+      fields: ['note', 'restock'],
       required: ['note'],
       extraBody: { action: 'reject_after_inspection' },
-      successMessage: 'Đã từ chối sau kiểm tra',
     },
   };
-
-  var dialog = null;
-  var dialogForm = null;
-  var dialogTitle = null;
-  var dialogMessage = null;
-  var dialogError = null;
-  var confirmButton = null;
-  var cancelButton = null;
-  var pending = null;
-  var trackingManual = false;
 
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -124,8 +115,6 @@
       dialogError.textContent = message;
       dialogError.hidden = false;
     }
-    var t = toast();
-    if (t) t.error(message);
   }
 
   function closeDialog() {
@@ -162,91 +151,9 @@
       var prefix = String(code).toLowerCase().slice(0, 3) || 'exp';
       var digits = '';
       for (var i = 0; i < 14; i += 1) digits += String(Math.floor(Math.random() * 10));
-      tracking.value = prefix + '-' + digits;
+      tracking.value = prefix + digits;
       if (force) trackingManual = false;
     }
-  }
-
-  function openDialog(action, code) {
-    var config = ACTIONS[action];
-    if (!config || !code || !dialog) return;
-
-    pending = { action: action, code: code, config: config };
-    dialogTitle.textContent = config.title;
-    dialogMessage.textContent = config.message;
-    dialogError.hidden = true;
-    dialogError.textContent = '';
-    trackingManual = false;
-
-    Array.prototype.forEach.call(dialogForm.querySelectorAll('[data-dialog-field]'), function (field) {
-      var name = field.getAttribute('data-dialog-field');
-      field.hidden = config.fields.indexOf(name) === -1;
-    });
-    Array.prototype.forEach.call(dialogForm.querySelectorAll('input, select, textarea'), function (inp) {
-      if (inp.type === 'checkbox') inp.checked = inp.name === 'restock';
-      else if (inp.type === 'radio') inp.checked = inp.value === 'ok';
-      else if (inp.tagName === 'SELECT') inp.value = '';
-      else inp.value = '';
-    });
-
-    var required = config.required || [];
-    var noteLabel = dialogForm.querySelector('[data-note-label]');
-    if (noteLabel) {
-      var base = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
-      noteLabel.textContent = base;
-      // remove old star
-      var oldStar = noteLabel.querySelector('.adm-req');
-      if (oldStar) oldStar.remove();
-      if (required.indexOf('note') !== -1) {
-        var star = document.createElement('span');
-        star.className = 'adm-req';
-        star.setAttribute('aria-hidden', 'true');
-        star.textContent = ' *';
-        noteLabel.appendChild(star);
-      }
-    }
-    var noteInput = dialogForm.querySelector('[name="note"]');
-    if (noteInput) noteInput.placeholder = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Nhập lý do (bắt buộc)' : 'Nhập ghi chú (nếu có)';
-
-    toggleCancelNote();
-
-    // Luôn bật lại nút xác nhận khi mở dialog (tránh bị kẹt disabled từ lần lỗi trước).
-    if (confirmButton) {
-      confirmButton.disabled = false;
-      confirmButton.removeAttribute('aria-busy');
-    }
-
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
-
-    // Với hành động bàn giao: tự sinh mã vận đơn gợi ý để admin chỉ cần bấm Xác nhận.
-    if (action === 'ship-order') {
-      ensureTrackingForShip();
-    }
-  }
-
-  async function ensureTrackingForShip() {
-    var carrier = carrierField();
-    var tracking = trackingField();
-    if (!carrier || !tracking) return;
-    // Mặc định chọn hãng đầu tiên nếu chưa chọn (tránh nút bị hiểu nhầm là không bấm được).
-    if (!String(carrier.value || '').trim() && carrier.options && carrier.options.length > 1) {
-      carrier.value = carrier.options[1].value;
-    }
-    if (!String(tracking.value || '').trim()) {
-      try { await generateTracking(true); } catch (e) { /* admin có thể nhập tay */ }
-    }
-  }
-
-  function toggleCancelNote() {
-    var field = dialogForm.querySelector('[data-dialog-field="cancelNote"]');
-    var select = dialogForm.querySelector('[name="reasonCode"]');
-    var counter = dialogForm.querySelector('[data-cancel-note-counter]');
-    var note = dialogForm.querySelector('[name="cancelNote"]');
-    if (!field) return;
-    var isCancel = pending && pending.action === 'cancel-order';
-    field.hidden = !isCancel || !select || select.value !== 'other';
-    if (counter && note) counter.textContent = String(note.value || '').length + '/300';
   }
 
   function readCancelBody() {
