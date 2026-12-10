@@ -398,6 +398,49 @@
       </button>
     </form>
   </div>
+
+  <dialog id="asw-blocked-dialog" class="acc-add-dialog" aria-labelledby="aswBlockedTitle" style="max-width:560px;width:min(560px,calc(100vw - 32px));">
+    <div class="acc-add-head">
+      <div>
+        <p class="acc-add-eyebrow" style="color:#b42318;">Tài khoản bị khóa</p>
+        <h2 id="aswBlockedTitle" style="margin:0;font-size:1.35rem;">Không thể đăng nhập</h2>
+      </div>
+      <button type="button" class="acc-add-close" data-asw-blocked-close aria-label="??ng">?</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <p data-asw-blocked-reason style="margin:0 0 8px;font-weight:600;color:#8a1c1c;"></p>
+      <p data-asw-blocked-at class="auth-hint" style="margin:0 0 14px;"></p>
+      <div data-asw-unlock-status class="auth-error" hidden style="margin-bottom:12px;"></div>
+      <div style="display:grid;gap:14px;">
+        <section style="border:1px solid #eadfdf;border-radius:12px;padding:14px;background:#fff;">
+          <h3 style="margin:0 0 8px;font-size:1rem;">Gửi yêu cầu mở khóa</h3>
+          <form data-asw-unlock-form novalidate>
+            <div class="field" style="margin-bottom:10px;">
+              <label class="label">Email</label>
+              <input data-asw-unlock-email class="input" type="email" readonly style="background:#f7f7f7;">
+            </div>
+            <div class="field" data-asw-unlock-phone-wrap style="margin-bottom:10px;" hidden>
+              <label class="label">Số điện thoại đã đăng ký <span class="form-required-star">*</span></label>
+              <input data-asw-unlock-phone class="input" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại đã đăng ký">
+              <p class="field-error" data-asw-unlock-err="phone" hidden></p>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label class="label">Giải trình <span class="form-required-star">*</span></label>
+              <textarea data-asw-unlock-message class="input" rows="4" minlength="20" maxlength="500" placeholder="Mô tả ngắn lý do bạn cần mở khóa (20-500 ký tự)" required style="resize:vertical;min-height:96px;"></textarea>
+              <p class="field-error" data-asw-unlock-err="message" hidden></p>
+            </div>
+            <p class="auth-error" data-asw-unlock-error hidden></p>
+            <button type="submit" class="btn btn-primary">Gửi yêu cầu mở khóa</button>
+          </form>
+        </section>
+        <section style="border:1px solid #e6e6e6;border-radius:12px;padding:14px;background:#fafafa;">
+          <h3 style="margin:0 0 8px;font-size:1rem;">Chat với quản trị viên</h3>
+          <p class="auth-hint" style="margin:0 0 10px;">Bạn có thể chat để được hỗ trợ. Vui lòng cung cấp email tài khoản bị khóa.</p>
+          <button type="button" class="btn btn-secondary" data-asw-blocked-chat>Chat với admin</button>
+        </section>
+      </div>
+    </div>
+  </dialog>
 </header>
 
 <script nonce="<%= cspNonce %>">

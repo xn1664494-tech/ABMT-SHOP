@@ -205,40 +205,40 @@
 
 <dialog id="acc-password-dialog" class="adm-dialog" aria-labelledby="acc-password-title">
   <form data-draft="off" method="dialog" id="acc-password-form" autocomplete="off" novalidate>
-    <header><h3 id="acc-password-title">M?t kh?u t?i kho?n</h3></header>
+    <header><h3 id="acc-password-title">Mật khẩu tài khoản</h3></header>
     <div class="adm-dialog-body">
-      <p class="adm-hint">?? thao t?c m?t kh?u c?a <b data-acc-pw-name>t?i kho?n n?y</b>, h?y nh?p m?t kh?u c?a ch?nh b?n.</p>
+      <p class="adm-hint">Để thao tác mật khẩu của <b data-acc-pw-name>tài khoản này</b>, hãy nhập mật khẩu của chính bạn.</p>
 
       <div data-acc-pw-step="1">
-        <label class="adm-field"><span class="adm-label">M?t kh?u qu?n tr? c?a b?n <span class="adm-req">*</span></span>
+        <label class="adm-field"><span class="adm-label">Mật khẩu quản trị của bạn <span class="adm-req">*</span></span>
           <div class="adm-pass-wrap">
             <input class="adm-input" type="password" name="adminPassword" autocomplete="current-password" maxlength="128">
-            <button type="button" class="adm-pass-eye" data-acc-pw-toggle="adminPassword" aria-label="Hi?n m?t kh?u">Hi?n</button>
+            <button type="button" class="adm-pass-eye" data-acc-pw-toggle="adminPassword" aria-label="Hiện mật khẩu">Hiện</button>
           </div>
         </label>
         <p class="adm-field-error" data-acc-pw-field-error="adminPassword" hidden></p>
       </div>
 
       <div data-acc-pw-step="2" hidden>
-        <p class="adm-hint adm-hint--note">M?t kh?u hi?n t?i ???c m? h?a m?t chi?u n?n kh?ng th? xem l?i. B?n c? th? ??t m?t kh?u m?i b?n d??i.</p>
-        <label class="adm-field"><span class="adm-label">M?t kh?u m?i <span class="adm-req">*</span></span>
+        <p class="adm-hint adm-hint--note">Mật khẩu hiện tại được mã hóa một chiều nên không thể xem lại. Bạn có thể đặt mật khẩu mới bên dưới.</p>
+        <label class="adm-field"><span class="adm-label">Mật khẩu mới <span class="adm-req">*</span></span>
           <div class="adm-pass-wrap">
             <input class="adm-input" type="password" name="newPassword" autocomplete="new-password" maxlength="72">
-            <button type="button" class="adm-pass-eye" data-acc-pw-toggle="newPassword" aria-label="Hi?n m?t kh?u">Hi?n</button>
-            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-acc-pw-generate>T?o ng?u nhi?n</button>
+            <button type="button" class="adm-pass-eye" data-acc-pw-toggle="newPassword" aria-label="Hiện mật khẩu">Hiện</button>
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-acc-pw-generate>Tạo ngẫu nhiên</button>
           </div>
         </label>
-        <p class="adm-hint adm-hint--muted">G?i ?: t?i thi?u 8 k? t?, c? ch? c?i, ch? s? v? k? hi?u.</p>
+        <p class="adm-hint adm-hint--muted">Gợi ý: tối thiểu 8 ký tự, có chữ cái, chữ số và ký hiệu.</p>
         <p class="adm-field-error" data-acc-pw-field-error="newPassword" hidden></p>
-        <button type="button" class="adm-btn" data-acc-pw-save>L?u m?t kh?u</button>
+        <button type="button" class="adm-btn" data-acc-pw-save>Lưu mật khẩu</button>
       </div>
 
       <div data-acc-pw-step="3" hidden>
-        <p class="adm-hint adm-hint--note">?? ??t m?t kh?u m?i. H?y sao ch?p v? g?i cho ng??i d?ng ngay. M?t kh?u n?y ch? hi?n th? t?i ??y.</p>
-        <label class="adm-field"><span class="adm-label">M?t kh?u v?a ??t</span>
+        <p class="adm-hint adm-hint--note">Đã đặt mật khẩu mới. Hãy sao chép và gửi cho người dùng ngay. Mật khẩu này chỉ hiển thị tại đây.</p>
+        <label class="adm-field"><span class="adm-label">Mật khẩu vừa đặt</span>
           <div class="adm-pass-wrap">
             <input class="adm-input" type="text" id="acc-pw-result" readonly>
-            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-acc-pw-copy>K?t qu?: Sao ch?p</button>
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-acc-pw-copy>Sao chép</button>
           </div>
         </label>
         <p class="adm-hint" id="acc-pw-countdown"></p>
@@ -247,8 +247,41 @@
       <p class="adm-dialog-error" data-acc-pw-error hidden></p>
     </div>
     <footer>
-      <button type="button" class="adm-btn adm-btn--ghost" data-acc-pw-cancel>H?y</button>
-      <button type="submit" class="adm-btn" data-acc-pw-submit>X?c nh?n</button>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-pw-cancel">Đóng</button>
+      <button type="submit" class="adm-btn" data-acc-pw-submit>Xác nhận</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="acc-block-dialog" class="adm-dialog" aria-labelledby="acc-block-title">
+  <form data-draft="off" method="dialog" id="acc-block-form" novalidate>
+    <header><h3 id="acc-block-title">Kh?a t?i kho?n</h3></header>
+    <div class="adm-dialog-body">
+      <p class="adm-hint">Ch?n l? do kh?a t?i kho?n <b data-acc-block-name>n?y</b>. H?nh ??ng s? ???c ghi nh?n v?o nh?t k?.</p>
+      <label class="adm-field"><span class="adm-label">L? do kh?a <span class="adm-req">*</span></span>
+        <select class="adm-input" name="reasonCode" id="acc-block-reason" required>
+          <option value="">-- Ch?n l? do --</option>
+          <option value="community_violation">Vi ph?m ti?u chu?n c?ng ??ng</option>
+          <option value="spam_abuse">Spam ho?c l?m d?ng chat, ??nh gi?</option>
+          <option value="fraud_order_payment">Gian l?n ??n h?ng, thanh to?n</option>
+          <option value="unverified_account">Th?ng tin t?i kho?n kh?ng x?c th?c</option>
+          <option value="other">Kh?c</option>
+        </select>
+      </label>
+      <p class="adm-field-error" data-acc-block-err="reasonCode" hidden></p>
+      <label class="adm-field" data-acc-block-other-wrap hidden>
+        <span class="adm-label">M? t? l? do kh?c <span class="adm-req">*</span></span>
+        <textarea class="adm-input" name="reasonText" id="acc-block-reason-text" rows="3" maxlength="300" placeholder="Nh?p m? t? c? th? (10-300 k? t?)"></textarea>
+      </label>
+      <p class="adm-field-error" data-acc-block-err="reasonText" hidden></p>
+      <label class="adm-field"><span class="adm-label">Ghi ch? n?i b? (t?y ch?n)</span>
+        <textarea class="adm-input" name="note" id="acc-block-note" rows="2" maxlength="500" placeholder="Ch? hi?n th? n?i b? qu?n tr?"></textarea>
+      </label>
+      <p class="adm-dialog-error" data-acc-block-error hidden></p>
+    </div>
+    <footer>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-block-cancel>H?y</button>
+      <button type="submit" class="adm-btn adm-btn--danger" data-acc-block-submit>Kh?a t?i kho?n</button>
     </footer>
   </form>
 </dialog>

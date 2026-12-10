@@ -296,16 +296,44 @@
     }).catch(function () {});
   }
 
+    function applyUnlockMode() {
+    var mode = '';
+    var email = '';
+    try {
+      mode = sessionStorage.getItem('abmt_chat_mode') || '';
+      email = sessionStorage.getItem('abmt_chat_email') || '';
+    } catch (_) {}
+    if (mode === 'unlock') {
+      if (titleEl) titleEl.textContent = 'Y?u c?u m? kh?a t?i kho?n';
+      if (subEl) subEl.textContent = 'H?y g?i email t?i kho?n b? kh?a v? n?i dung b?n c?n h? tr?.';
+      if (input) input.placeholder = 'Nh?p email b? kh?a v? n?i dung c?n h? tr?...';
+    }
+    return { mode: mode, email: email };
+  }
+
+  window.ABMTChat = window.ABMTChat || {};
+  window.ABMTChat.open = function(opts){
+    opts = opts || {};
+    try {
+      if (opts.mode === 'unlock') {
+        sessionStorage.setItem('abmt_chat_mode','unlock');
+        sessionStorage.setItem('abmt_chat_email', opts.email || '');
+      }
+    } catch(_){}
+    openPanel();
+  };
+
   function openPanel() {
     panel.hidden = false;
     fabMenu.hidden = true;
     fab.setAttribute('aria-expanded', 'true');
+    applyUnlockMode();
     if (!loaded) loadConversation();
     markChatRead();
     loadDraft();
-    setTimeout(function () { input.focus(); }, 50);
+    setTimeout(function () { if (input) input.focus(); }, 50);
   }
-  function closePanel() {
+function closePanel() {
     panel.hidden = true;
     fab.setAttribute('aria-expanded', 'false');
   }

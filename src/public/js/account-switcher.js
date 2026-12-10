@@ -95,6 +95,53 @@
     else dialog.removeAttribute('open');
   }
 
+  
+  function aswFmtDate(v){ if(!v) return '?'; var d=new Date(v); return isNaN(d.getTime())?'?':d.toLocaleString('vi-VN'); }
+  function closeAswBlockedModal(){ var d=document.getElementById('asw-blocked-dialog'); if(d && d.open) d.close(); }
+  function openAswBlockedModal(info){
+    var d=document.getElementById('asw-blocked-dialog'); if(!d){ toast((info&&info.reasonText)||'T?i kho?n ?? b? kh?a.','error'); return; }
+    d.dataset.email=info.email||''; d.dataset.password=info.password||''; d.dataset.hasPhone=info.hasPhone?'1':'0';
+    var r=d.querySelector('[data-asw-blocked-reason]'); if(r) r.textContent=info.reasonText||'T?i kho?n c?a b?n ?? b? kh?a.';
+    var at=d.querySelector('[data-asw-blocked-at]'); if(at) at.textContent=info.blockedAt?('Th?i gian kh?a: '+aswFmtDate(info.blockedAt)) : '';
+    var em=d.querySelector('[data-asw-unlock-email]'); if(em) em.value=info.email||'';
+    var pw=d.querySelector('[data-asw-unlock-phone-wrap]'); if(pw) pw.hidden=!info.hasPhone;
+    var ph=d.querySelector('[data-asw-unlock-phone]'); if(ph){ ph.value=''; ph.required=!!info.hasPhone; }
+    var msg=d.querySelector('[data-asw-unlock-message]'); if(msg) msg.value='';
+    var sb=d.querySelector('[data-asw-unlock-status]'); if(sb){ sb.hidden=!info.unlockRequest; if(info.unlockRequest){ var st=info.unlockRequest.status; sb.textContent = st==='pending' ? 'Y?u c?u m? kh?a c?a b?n ?ang ch? qu?n tr? vi?n x?t duy?t.' : (st==='rejected' ? ('Y?u c?u m? kh?a tr??c ?? ?? b? t? ch?i.' + (info.unlockRequest.adminNote ? (' L? do: '+info.unlockRequest.adminNote):'')) : (st==='approved' ? 'Y?u c?u m? kh?a ?? ???c duy?t. Vui l?ng th? ??ng nh?p l?i.' : '')); sb.style.display='block'; sb.style.background = st==='pending' ? '#fff8e6' : (st==='rejected' ? '#fff1f1' : '#f0fbf3'); }}
+    var ge=d.querySelector('[data-asw-unlock-error]'); if(ge){ ge.hidden=true; ge.textContent=''; ge.style.display='none'; }
+    d.querySelectorAll('[data-asw-unlock-err]').forEach(function(el){ el.hidden=true; el.textContent=''; });
+    if(typeof d.showModal==='function') d.showModal(); else d.setAttribute('open','');
+  }
+  function initAswBlockedModal(){
+    var d=document.getElementById('asw-blocked-dialog'); if(!d) return;
+    var closeBtn=d.querySelector('[data-asw-blocked-close]'); if(closeBtn) closeBtn.addEventListener('click', closeAswBlockedModal);
+    d.addEventListener('click', function(e){ if(e.target===d) closeAswBlockedModal(); });
+    var chatBtn=d.querySelector('[data-asw-blocked-chat]');
+    if(chatBtn) chatBtn.addEventListener('click', function(){
+      closeAswBlockedModal();
+      try { if(window.ABMTChat && typeof window.ABMTChat.open==='function'){ window.ABMTChat.open({mode:'unlock', email:d.dataset.email||''}); } else { var t=document.querySelector('[data-chat-toggle],#chatWidgetToggle,.chat-widget-toggle'); if(t) t.click(); sessionStorage.setItem('abmt_chat_mode','unlock'); sessionStorage.setItem('abmt_chat_email', d.dataset.email||''); } } catch(_) {}
+    });
+    var form=d.querySelector('[data-asw-unlock-form]'); if(!form) return;
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var client=api(); if(!client) return;
+      var email=d.dataset.email||''; var password=d.dataset.password||'';
+      var phone=((d.querySelector('[data-asw-unlock-phone]')||{}).value||'').trim();
+      var message=((d.querySelector('[data-asw-unlock-message]')||{}).value||'').trim();
+      var hasPhone=d.dataset.hasPhone==='1';
+      var ge=d.querySelector('[data-asw-unlock-error]'); if(ge){ ge.hidden=true; ge.textContent=''; ge.style.display='none'; }
+      d.querySelectorAll('[data-asw-unlock-err]').forEach(function(el){ el.hidden=true; el.textContent=''; });
+      var hasErr=false;
+      if(hasPhone && !phone){ var pe=d.querySelector('[data-asw-unlock-err="phone"]'); if(pe){pe.textContent='Vui l?ng nh?p s? ?i?n tho?i ?? ??ng k?.'; pe.hidden=false;} hasErr=true; }
+      if(message.length < 20){ var me=d.querySelector('[data-asw-unlock-err="message"]'); if(me){me.textContent='Vui l?ng nh?p gi?i tr?nh ?t nh?t 20 k? t?.'; me.hidden=false;} hasErr=true; }
+      if(hasErr) return;
+      var btn=form.querySelector('[type="submit"]'); if(btn) btn.disabled=true;
+      client.post('/api/auth/unlock-requests', { email:email, password:password, phone:phone, message:message })
+        .then(function(res){ var sb=d.querySelector('[data-asw-unlock-status]'); if(sb){ sb.hidden=false; sb.style.display='block'; sb.style.background='#f0fbf3'; sb.textContent=(res&&res.message)||'?? g?i y?u c?u m? kh?a. Vui l?ng ch? qu?n tr? vi?n x?t duy?t.'; } if(btn) btn.disabled=false; })
+        .catch(function(err){ var msg=(err&&err.message)||'Kh?ng th? g?i y?u c?u m? kh?a.'; var errs=err&&(err.errors||err.details||[]); if(Array.isArray(errs)&&errs.length){ errs.forEach(function(it){ var el=d.querySelector('[data-asw-unlock-err="'+(it.field||'')+'"]'); if(el){ el.textContent=it.message||msg; el.hidden=false; } else if(ge){ ge.hidden=false; ge.style.display='block'; ge.textContent=it.message||msg; } }); } else if(ge){ ge.hidden=false; ge.style.display='block'; ge.textContent=msg; } if(btn) btn.disabled=false; });
+    });
+  }
+
   function initAddDialog(context) {
     const dialog = getAddDialog();
     const form = document.getElementById('asw-add-form');

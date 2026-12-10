@@ -11,6 +11,8 @@ const AUDIT_ACTIONS = Object.freeze({
   ADMIN_USER_RESTORED: 'admin.user.restored',
   ADMIN_USER_PURGED: 'admin.user.purged',
   ADMIN_USER_PASSWORD_RESET: 'admin.user.password_reset',
+  USER_UNLOCK_REQUEST_CREATE: 'user.unlock_request.create',
+  USER_UNLOCK_REQUEST_REVIEW: 'user.unlock_request.review',
   ADMIN_USER_REVEALED: 'user.reveal',
   ADMIN_ROLE_PERMISSIONS_UPDATED: 'admin.role_permissions.updated',
   ADMIN_ORDER_STATUS_CHANGED: 'admin.order.status.changed',

@@ -40,3 +40,7 @@ src/public/js/*.min.js
 
 # uploaded return evidence images (runtime data)
 src/public/uploads/returns/
+
+# Product source images (heavy originals)
+/data-source/Ảnh sản phẩm/anh-san-pham/
+

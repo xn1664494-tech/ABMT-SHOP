@@ -63,32 +63,30 @@ const updatePermissionsMatrixSchema = z
 
 const verifyAdminPasswordSchema = z
   .object({
-    // Ch? x?c th?c m?t kh?u hi?n t?i c?a admin: ch?p nh?n ??ng chu?i ?? ??t (k? c? m?t kh?u c? ng?n),
-    // KH?NG trim, KH?NG ?p lu?t ?? m?nh. Lu?t ?? m?nh ch? d?ng cho m?t kh?u m?i.
+    // Chỉ xác thực mật khẩu hiện tại của admin: chấp nhận đúng chuỗi đã đặt (kể cả mật khẩu cũ ngắn),
+    // KHÔNG trim, KHÔNG áp luật độ mạnh. Luật độ mạnh chỉ dùng cho mật khẩu mới.
     password: z
-      .string({ error: 'M?t kh?u ph?i l? chu?i' })
-      .min(1, 'Vui l?ng nh?p m?t kh?u qu?n tr? c?a b?n')
-      .max(128, 'M?t kh?u t?i ?a 128 k? t?'),
+      .string({ error: 'Mật khẩu phải là chuỗi' })
+      .min(1, 'Vui lòng nhập mật khẩu quản trị của bạn')
+      .max(128, 'Mật khẩu tối đa 128 ký tự'),
     targetUserId: z
-      .string({ error: 'Thi?u t?i kho?n c?n thao t?c' })
-      .regex(/^[a-f\d]{24}$/i, 'Id ng??i d?ng kh?ng h?p l?'),
+      .string({ error: 'Thiếu tài khoản cần thao tác' })
+      .regex(/^[a-f\d]{24}$/i, 'Id người dùng không hợp lệ'),
   })
-  .strict('D? li?u kh?ng h?p l?');
+  .strict('Dữ liệu không hợp lệ');
 
 const setAdminUserPasswordSchema = z
   .object({
-    targetUserId: z
-      .string({ error: 'Thi?u t?i kho?n c?n thao t?c' })
-      .regex(/^[a-f\d]{24}$/i, 'Id ng??i d?ng kh?ng h?p l?'),
+    // targetUserId lấy từ params; body chỉ cần mật khẩu mới.
     newPassword: z
-      .string({ error: 'M?t kh?u m?i ph?i l? chu?i' })
-      .min(8, 'M?t kh?u m?i ph?i c? ?t nh?t 8 k? t?')
-      .max(72, 'M?t kh?u m?i t?i ?a 72 k? t?')
-      .regex(/[A-Za-z]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 ch? c?i')
-      .regex(/[0-9]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 ch? s?')
-      .regex(/[^A-Za-z0-9]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 k? hi?u'),
+      .string({ error: 'Mật khẩu mới phải là chuỗi' })
+      .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự')
+      .max(72, 'Mật khẩu mới tối đa 72 ký tự')
+      .regex(/[A-Za-z]/, 'Mật khẩu mới phải có ít nhất 1 chữ cái')
+      .regex(/[0-9]/, 'Mật khẩu mới phải có ít nhất 1 chữ số')
+      .regex(/[^A-Za-z0-9]/, 'Mật khẩu mới phải có ít nhất 1 ký hiệu'),
   })
-  .strict('D? li?u kh?ng h?p l?');
+  .strict('Dữ liệu không hợp lệ');
 
 module.exports = {
   USER_ROLES,
@@ -101,5 +99,6 @@ module.exports = {
   updateUserSchema,
   updatePermissionsMatrixSchema,
   verifyAdminPasswordSchema,
+  setAdminUserPasswordSchema,
 };
 

@@ -69,15 +69,27 @@ const loginUser = async ({ email, password }) => {
     throw new ErrorResponse('Email hoac mat khau khong chinh xac', 401);
   }
 
-  if (user.status !== 'active') {
-    const reasonText = user.blockedReasonText || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ.';
-    throw new ErrorResponse('Tài khoản của bạn đã bị khóa.', 403, {
+    if (user.status === 'blocked') {
+    const reasonText = user.blockedReasonText || 'T?i kho?n c?a b?n ?? b? kh?a. Vui l?ng li?n h? h? tr?.';
+    let latestRequest = null;
+    try {
+      latestRequest = await UnlockRequest.findOne({ user: user._id }).sort({ createdAt: -1 }).lean();
+    } catch (_) {}
+    throw new ErrorResponse('T?i kho?n c?a b?n ?? b? kh?a.', 403, {
       code: 'ACCOUNT_BLOCKED',
       data: {
         code: 'ACCOUNT_BLOCKED',
         reasonCode: user.blockedReasonCode || '',
         reasonText,
         blockedAt: user.blockedAt || null,
+        email: user.email,
+        hasPhone: Boolean(user.phone),
+        unlockRequest: latestRequest ? {
+          status: latestRequest.status,
+          adminNote: latestRequest.adminNote || '',
+          createdAt: latestRequest.createdAt,
+          handledAt: latestRequest.handledAt || null,
+        } : null,
       },
     });
   }

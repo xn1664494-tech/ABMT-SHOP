@@ -49,7 +49,8 @@
     "evidence:query-optimization": "node --require ./scripts/dns-fix.js scripts/query-optimization-evidence.js",
     "evidence:category-cache": "node --require ./scripts/dns-fix.js scripts/category-cache-evidence.js",
     "seed:images": "node scripts/seed-product-images.js",
-    "prestart": "npm run build:assets"
+    "prestart": "npm run build:assets",
+    "import:images": "node scripts/import-product-images.js"
   },
   "keywords": [],
   "author": "",

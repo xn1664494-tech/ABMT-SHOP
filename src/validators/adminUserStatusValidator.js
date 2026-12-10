@@ -1,33 +1,33 @@
 const { z } = require('zod');
 
 const BLOCK_REASONS = [
-  { code: 'community_violation', label: 'Vi phạm tiêu chuẩn cộng đồng' },
-  { code: 'spam_abuse', label: 'Spam / lạm dụng chat hoặc đánh giá' },
-  { code: 'fraud_order_payment', label: 'Gian lận đơn hàng / thanh toán' },
-  { code: 'unverified_account', label: 'Thông tin tài khoản không xác thực' },
-  { code: 'other', label: 'Khác' },
+  { code: 'community_violation', label: 'Vi ph?m ti?u chu?n c?ng ??ng' },
+  { code: 'spam_abuse', label: 'Spam ho?c l?m d?ng chat, ??nh gi?' },
+  { code: 'fraud_order_payment', label: 'Gian l?n ??n h?ng, thanh to?n' },
+  { code: 'unverified_account', label: 'Th?ng tin t?i kho?n kh?ng x?c th?c' },
+  { code: 'other', label: 'Kh?c' },
 ];
 const BLOCK_REASON_CODES = BLOCK_REASONS.map((r) => r.code);
 
 const updateUserStatusSchema = z
   .object({
     status: z.enum(['active', 'blocked'], {
-      error: 'Trạng thái không hợp lệ',
+      error: 'Tr?ng th?i kh?ng h?p l?',
     }),
     reasonCode: z.enum(BLOCK_REASON_CODES).optional(),
-    reasonText: z.string().trim().max(300, 'Mô tả lý do tối đa 300 ký tự').optional(),
-    note: z.string().trim().max(500, 'Ghi chú nội bộ tối đa 500 ký tự').optional(),
+    reasonText: z.string().trim().max(300, 'M? t? l? do t?i ?a 300 k? t?').optional(),
+    note: z.string().trim().max(500, 'Ghi ch? n?i b? t?i ?a 500 k? t?').optional(),
   })
-  .strict('Chỉ được cập nhật trạng thái tài khoản')
+  .strict('Ch? ???c c?p nh?t tr?ng th?i t?i kho?n')
   .superRefine((data, ctx) => {
     if (data.status === 'blocked') {
       if (!data.reasonCode) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reasonCode'], message: 'Vui lòng chọn lý do khóa tài khoản' });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reasonCode'], message: 'Vui l?ng ch?n l? do kh?a t?i kho?n' });
       }
       if (data.reasonCode === 'other') {
         const text = (data.reasonText || '').trim();
         if (text.length < 10) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reasonText'], message: 'Vui lòng nhập mô tả lý do (tối thiểu 10 ký tự)' });
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reasonText'], message: 'Vui l?ng nh?p m? t? l? do kh?c (10-300 k? t?)' });
         }
       }
     }

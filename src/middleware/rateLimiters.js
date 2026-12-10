@@ -106,3 +106,23 @@ module.exports = {
   returnImageLimiter,
   adminPasswordLimiter,
 };
+
+
+/**
+ * Gi?i h?n g?i y?u c?u m? kh?a theo IP + email.
+ */
+const unlockRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = req.body && typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : (req.query && req.query.email ? String(req.query.email).trim().toLowerCase() : '');
+    return ipKeyGenerator(req.ip) + ':' + email;
+  },
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: 'B?n g?i y?u c?u qu? nhi?u l?n, vui l?ng th? l?i sau.',
+    }),
+});

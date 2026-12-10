@@ -19,6 +19,8 @@ const {
 const { dashboardQuerySchema } = require('../validators/dashboardValidator');
 const AdminUserController = require('../controllers/adminUserController');
 const AdminOrderController = require('../controllers/adminOrderController');
+const { adminListUnlockRequests, adminReviewUnlockRequest } = require('../controllers/unlockRequestController');
+const { unlockReviewSchema } = require('../validators/unlockRequestValidator');
 const Product = require('../model/Products');
 const ErrorResponse = require('../utils/appError');
 const {
@@ -37,6 +39,7 @@ const {
   updateUserSchema,
   updatePermissionsMatrixSchema,
   verifyAdminPasswordSchema,
+  setAdminUserPasswordSchema,
 } = require('../validators/adminUserValidator');
 const { updateUserStatusSchema } = require('../validators/adminUserStatusValidator');
 const { adminPasswordLimiter } = require('../middleware/rateLimiters');
@@ -328,6 +331,28 @@ router.get(
 /**
  * GET /api/admin/users/counts - So dem theo tab tai khoan.
  */
+
+/**
+ * GET /api/admin/unlock-requests - Danh s?ch y?u c?u m? kh?a (admin).
+ */
+router.get(
+  '/unlock-requests',
+  authenticate,
+  requireSection('accounts'),
+  adminListUnlockRequests,
+);
+
+/**
+ * PATCH /api/admin/unlock-requests/:id/review - Duy?t/t? ch?i y?u c?u m? kh?a.
+ */
+router.patch(
+  '/unlock-requests/:id/review',
+  authenticate,
+  authorize('admin'),
+  csrfProtection,
+  validate(unlockReviewSchema),
+  adminReviewUnlockRequest,
+);
 router.get(
   '/users/counts',
   authenticate,

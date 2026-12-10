@@ -929,3 +929,13 @@ html[data-adm-collapsed="icon"] .shop .adm-sb .adm-logout { justify-content: cen
 .shop .adm-load-more-end { text-align: center; padding: 12px; color: var(--muted); font-size: 13px; }
 .shop .adm-skel-row { height: 44px; background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%); background-size: 200% 100%; animation: admSkel 1.2s infinite; border-radius: 8px; margin: 8px 16px; }
 @keyframes admSkel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.adm-req{color:var(--danger,#d64545);margin-left:2px}
+.adm-pass-wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.adm-pass-wrap .adm-input{flex:1 1 180px;min-width:0}
+.adm-pass-eye{border:1px solid var(--line,#e7ddd7);background:#fff;color:var(--ink,#2a211d);border-radius:10px;padding:10px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.adm-pass-eye:hover{background:#faf7f5}
+.adm-btn--sm{padding:9px 12px;font-size:12px}
+.adm-field-error{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--danger,#d64545)}
+.adm-hint--note{background:#fff8f3;border:1px solid #f0dfd5;padding:10px 12px;border-radius:10px;color:var(--ink,#2a211d)}
+.adm-hint--muted{color:var(--muted,#7a6f69);font-size:12px}

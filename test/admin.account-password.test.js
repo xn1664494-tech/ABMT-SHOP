@@ -105,7 +105,7 @@ test('verify-admin-password: sai quá 5 lần/15 phút bị chặn 429', async (
   assert.match(blocked.body.error, /quá nhiều/i);
 });
 
-test('temp-password: cấp mật khẩu 10 ký tự một lần, tăng tokenVersion, audit không chứa mật khẩu', async () => {
+test('temp-password: cấp mật khẩu mạnh một lần, tăng tokenVersion, audit không chứa mật khẩu', async () => {
   const admin = await seedUser({ role: 'admin' });
   const target = await seedUser({ role: 'customer' });
   const beforeHash = target.password;
@@ -121,7 +121,10 @@ test('temp-password: cấp mật khẩu 10 ký tự một lần, tăng tokenVers
 
   assert.equal(issued.status, 200);
   const tempPassword = issued.body.data.tempPassword;
-  assert.match(tempPassword, /^[A-Za-z0-9]{10}$/);
+  assert.equal(tempPassword.length, 12);
+  assert.match(tempPassword, /[A-Za-z]/);
+  assert.match(tempPassword, /[0-9]/);
+  assert.match(tempPassword, /[^A-Za-z0-9]/);
   assert.notEqual(target.password, beforeHash);
   assert.equal(await bcrypt.compare(tempPassword, target.password), true);
   assert.equal(target.tokenVersion, 1);

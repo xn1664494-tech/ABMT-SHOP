@@ -141,12 +141,12 @@ const AdminUserController = {
     const cookieOptions = adminReauthToken.cookieOptions();
     delete cookieOptions.maxAge;
     res.clearCookie(adminReauthToken.TOKEN_COOKIE, cookieOptions);
-    return sendResponse(res, 200, true, '?? c?p m?t kh?u t?m', data);
+    return sendResponse(res, 200, true, 'Đã cấp mật khẩu tạm', data);
   }),
 
   /**
    * POST /api/admin/accounts/:userId/set-password
-   * ??t m?t kh?u m?i sau khi x?c th?c l?i admin; token ng?n h?n d?ng 1 l?n.
+   * Đặt mật khẩu mới sau khi xác thực lại admin; token ngắn hạn dùng 1 lần.
    */
   setPassword: asyncHandler(async (req, res) => {
     const token = req.cookies ? req.cookies[adminReauthToken.TOKEN_COOKIE] : null;
@@ -159,7 +159,7 @@ const AdminUserController = {
     const cookieOptions = adminReauthToken.cookieOptions();
     delete cookieOptions.maxAge;
     res.clearCookie(adminReauthToken.TOKEN_COOKIE, cookieOptions);
-    return sendResponse(res, 200, true, '?? ??t m?t kh?u m?i cho t?i kho?n', data);
+    return sendResponse(res, 200, true, 'Đã đặt mật khẩu mới cho tài khoản', data);
   }),
 
 };
