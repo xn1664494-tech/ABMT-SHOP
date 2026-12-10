@@ -91,9 +91,12 @@ const AdminUserController = {
     const data = await adminUserService.setStatus({
       targetUserId: req.params.userId,
       status: req.body.status,
+      reasonCode: req.body.reasonCode,
+      reasonText: req.body.reasonText,
+      note: req.body.note,
       actor: req.user,
     });
-    return sendResponse(res, 200, true, 'Cap nhat trang thai nguoi dung thanh cong', data);
+    return sendResponse(res, 200, true, data.changed ? 'Cập nhật trạng thái tài khoản thành công' : 'Trạng thái tài khoản không thay đổi', data);
   }),
 
   createStaff: asyncHandler(async (req, res) => {
@@ -138,8 +141,27 @@ const AdminUserController = {
     const cookieOptions = adminReauthToken.cookieOptions();
     delete cookieOptions.maxAge;
     res.clearCookie(adminReauthToken.TOKEN_COOKIE, cookieOptions);
-    return sendResponse(res, 200, true, 'Đã cấp mật khẩu tạm', data);
+    return sendResponse(res, 200, true, '?? c?p m?t kh?u t?m', data);
   }),
+
+  /**
+   * POST /api/admin/accounts/:userId/set-password
+   * ??t m?t kh?u m?i sau khi x?c th?c l?i admin; token ng?n h?n d?ng 1 l?n.
+   */
+  setPassword: asyncHandler(async (req, res) => {
+    const token = req.cookies ? req.cookies[adminReauthToken.TOKEN_COOKIE] : null;
+    const data = await adminUserService.setUserPassword({
+      targetUserId: req.params.userId,
+      actor: req.user,
+      reauthToken: token,
+      newPassword: req.body.newPassword,
+    });
+    const cookieOptions = adminReauthToken.cookieOptions();
+    delete cookieOptions.maxAge;
+    res.clearCookie(adminReauthToken.TOKEN_COOKIE, cookieOptions);
+    return sendResponse(res, 200, true, '?? ??t m?t kh?u m?i cho t?i kho?n', data);
+  }),
+
 };
 
 module.exports = AdminUserController;

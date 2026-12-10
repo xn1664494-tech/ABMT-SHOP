@@ -1,69 +1,177 @@
-<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Tồn kho'] }) %>
+<%- include('../partials/admin/shell-start', { title: title, crumbs: ['Quản trị', 'Tồn kho'], stylesFile: 'styles-inventory' }) %>
   <%
     var L = (locals && locals.locals) ? locals.locals : (locals || {});
     var categories = Array.isArray(L.categories) ? L.categories : [];
-    var LOW_STOCK_THRESHOLD = L.LOW_STOCK_THRESHOLD || 5;
+    var LOW_STOCK_THRESHOLD = Number(L.LOW_STOCK_THRESHOLD) || 5;
   %>
       <div class="adm-ph">
         <div>
           <h1>Quản lý tồn kho</h1>
-          <p class="adm-subtext">Điều chỉnh tồn kho theo từng biến thể (SKU)</p>
+          <p class="adm-subtext">Theo dõi tồn kho theo sản phẩm và từng biến thể Màu × Size</p>
         </div>
-        <a class="adm-btn adm-btn--outline" href="/admin/inventory/export.csv">Xuất CSV</a>
+        <div class="adm-inv-head-actions">
+          <a class="adm-btn adm-btn--outline" id="invExportBtn" href="/api/admin/inventory/export" download>Xuất Excel</a>
+        </div>
       </div>
 
-      <section class="adm-pn" aria-label="Tổng quan tồn kho">
-        <div class="adm-bd" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
-          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="all" style="justify-content:space-between;text-align:left;">Tổng SKU <b id="inv-total">-</b></button>
-          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="in_stock" style="justify-content:space-between;text-align:left;">Còn hàng <b id="inv-in">-</b></button>
-          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="low" style="justify-content:space-between;text-align:left;">Sắp hết (tối đa <%= LOW_STOCK_THRESHOLD %>) <b id="inv-low">-</b></button>
-          <button type="button" class="adm-btn adm-btn--ghost" data-inv-status="out" style="justify-content:space-between;text-align:left;">Hết hàng <b id="inv-out">-</b></button>
+      <section class="adm-pn adm-inv-stats-panel" aria-label="Thống kê tồn kho">
+        <div class="adm-inv-stats" id="invStats">
+          <button type="button" class="adm-inv-stat is-active" data-inv-status="all" aria-pressed="true">
+            <span class="adm-inv-stat-label">Sản phẩm</span>
+            <b class="adm-inv-stat-value" id="inv-total-products">-</b>
+            <span class="adm-inv-stat-sub"><span id="inv-total-variants">-</span> biến thể</span>
+          </button>
+          <button type="button" class="adm-inv-stat adm-inv-stat--in" data-inv-status="in_stock" aria-pressed="false">
+            <span class="adm-inv-stat-label">Còn hàng</span>
+            <b class="adm-inv-stat-value" id="inv-in-products">-</b>
+            <span class="adm-inv-stat-sub"><span id="inv-in">-</span> biến thể</span>
+          </button>
+          <button type="button" class="adm-inv-stat adm-inv-stat--low" data-inv-status="low" aria-pressed="false">
+            <span class="adm-inv-stat-label">Sắp hết (1–<%= LOW_STOCK_THRESHOLD %>)</span>
+            <b class="adm-inv-stat-value" id="inv-low-products">-</b>
+            <span class="adm-inv-stat-sub"><span id="inv-low">-</span> biến thể</span>
+          </button>
+          <button type="button" class="adm-inv-stat adm-inv-stat--out" data-inv-status="out" aria-pressed="false">
+            <span class="adm-inv-stat-label">Hết hàng</span>
+            <b class="adm-inv-stat-value" id="inv-out-products">-</b>
+            <span class="adm-inv-stat-sub"><span id="inv-out">-</span> biến thể</span>
+          </button>
+          <div class="adm-inv-stat adm-inv-stat--total">
+            <span class="adm-inv-stat-label">Tổng tồn</span>
+            <b class="adm-inv-stat-value" id="inv-total-stock">-</b>
+            <span class="adm-inv-stat-sub">tổng số lượng tồn</span>
+          </div>
         </div>
       </section>
 
-      <section class="adm-pn" style="margin-top:16px;">
+      <section class="adm-pn adm-inv-filter-panel" aria-label="Bộ lọc tồn kho">
         <div class="adm-bd">
-          <form data-draft="off" class="adm-filter" id="invFilterForm">
-            <label class="adm-field"><span class="adm-label">Tìm tên/SKU</span><input class="adm-input" type="search" id="invQ" placeholder="Từ khóa..."></label>
-            <label class="adm-field"><span class="adm-label">Danh mục</span><select class="adm-select" id="invCategory"><option value="">Tất cả</option><% categories.forEach(function(c){ %><option value="<%= String(c._id) %>"><%= c.name %></option><% }) %></select></label>
-            <label class="adm-field"><span class="adm-label">Trạng thái</span><select class="adm-select" id="invStatus"><option value="all">Tất cả</option><option value="low">Sắp hết</option><option value="out">Hết hàng</option></select></label>
-            <label class="adm-field"><span class="adm-label">Chỉ đang bán</span><select class="adm-select" id="invOnlyActive"><option value="false">Không</option><option value="true">Có</option></select></label>
-            <button class="adm-btn" type="button" id="invApplyBtn">Lọc</button>
+          <form class="adm-inv-filter" id="invFilterForm" data-draft="off" autocomplete="off">
+            <label class="adm-field adm-inv-filter-q">
+              <span class="adm-label">Tìm tên/SKU</span>
+              <input class="adm-input" type="search" id="invQ" name="q" maxlength="100" placeholder="Nhập tên sản phẩm hoặc SKU">
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Danh mục</span>
+              <select class="adm-select" id="invCategory" name="category">
+                <option value="">Tất cả</option>
+                <% categories.forEach(function (c) { %>
+                  <option value="<%= String(c._id) %>"><%= c.name %></option>
+                <% }) %>
+              </select>
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Trạng thái</span>
+              <select class="adm-select" id="invStatus" name="status">
+                <option value="all">Tất cả</option>
+                <option value="in_stock">Còn hàng</option>
+                <option value="low">Sắp hết</option>
+                <option value="out">Hết hàng</option>
+              </select>
+            </label>
+            <div class="adm-inv-filter-actions">
+              <button class="adm-btn" type="submit" id="invApplyBtn">Lọc</button>
+              <button class="adm-btn adm-btn--ghost" type="button" id="invResetBtn">Đặt lại</button>
+            </div>
           </form>
         </div>
       </section>
 
-      <section class="adm-pn" style="margin-top:16px;">
-        <div class="adm-tw" role="region" tabindex="0">
-          <table class="adm-table">
-            <thead><tr><th>Sản phẩm</th><th>SKU</th><th>Màu</th><th>Size</th><th class="adm-r">Tồn</th><th>Trạng thái</th><th class="adm-r">Giá</th><th class="adm-r">Thao tác</th></tr></thead>
-            <tbody id="invBody"><tr><td colspan="8" class="adm-empty-item">Đang tải...</td></tr></tbody>
+      <section class="adm-pn adm-inv-table-panel" aria-label="Danh sách tồn kho">
+        <header class="adm-inv-table-head">
+          <div>
+            <h3>Danh sách tồn kho</h3>
+            <p class="adm-hint" id="inv-result-info">Đang tải dữ liệu…</p>
+          </div>
+          <button type="button" class="adm-btn adm-btn--sm adm-btn--outline" id="invToggleAll" aria-expanded="false">Mở rộng tất cả</button>
+        </header>
+        <div class="adm-tw">
+          <table class="adm-table adm-table--inventory">
+            <thead>
+              <tr>
+                <th class="col-inv-expand"><span class="adm-sr-only">Mở rộng</span></th>
+                <th>Sản phẩm</th>
+                <th class="col-inv-cat">Danh mục</th>
+                <th class="adm-r col-inv-total">Tổng tồn</th>
+                <th class="adm-c col-inv-count">Biến thể</th>
+                <th class="col-inv-status">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="invBody">
+              <tr><td colspan="6" class="adm-empty-item">Đang tải…</td></tr>
+            </tbody>
           </table>
         </div>
         <div class="adm-pagination" id="invPagination"></div>
       </section>
 
-      <dialog id="inv-dialog" class="adm-dialog">
-        <form data-draft-key="admin-inventory-dialog" method="dialog" id="inv-dialog-form">
-          <header><h3 id="inv-dialog-title">Điều chỉnh tồn kho</h3></header>
+      <dialog id="inv-dialog" class="adm-dialog" aria-labelledby="inv-dialog-title">
+        <form data-draft="off" method="dialog" id="inv-dialog-form" autocomplete="off">
+          <header>
+            <h3 id="inv-dialog-title">Nhập kho</h3>
+            <p class="adm-dialog-sub" id="inv-dialog-product"></p>
+          </header>
           <div class="adm-dialog-body">
-            <p id="inv-dialog-info" class="adm-dialog-message"></p>
-            <label class="adm-field"><span class="adm-label">Số lượng</span><input class="adm-input" name="quantity" type="number" min="0" max="100000" value="1" required></label>
-            <label class="adm-field"><span class="adm-label">Lý do</span>
-              <select class="adm-select" name="reason" required>
-                <option value="Nhập hàng mới">Nhập hàng mới</option>
-                <option value="Kiểm kê">Kiểm kê</option>
-                <option value="Hàng lỗi/hỏng">Hàng lỗi/hỏng</option>
-                <option value="Thất thoát">Thất thoát</option>
-                <option value="Khác">Khác</option>
+            <p class="adm-dialog-message" id="inv-dialog-info"></p>
+            <div class="adm-inv-dialog-stats">
+              <div class="adm-inv-dialog-stat">
+                <span>Tồn hiện tại</span>
+                <b id="inv-dialog-before">0</b>
+              </div>
+              <div class="adm-inv-dialog-stat adm-inv-dialog-stat--after">
+                <span id="inv-dialog-after-label">Tồn sau khi nhập</span>
+                <b id="inv-dialog-after">0</b>
+              </div>
+            </div>
+            <label class="adm-field">
+              <span class="adm-label" id="inv-dialog-qty-label">Số lượng nhập thêm *</span>
+              <input class="adm-input" id="inv-dialog-qty" name="quantity" type="number" min="1" max="100000" step="1" value="1" required>
+            </label>
+            <label class="adm-field">
+              <span class="adm-label">Lý do *</span>
+              <select class="adm-select" id="inv-dialog-reason" name="reason" required>
+                <optgroup label="Nhập kho">
+                  <option value="Nhập hàng mới">Nhập hàng mới</option>
+                  <option value="Khách trả hàng">Khách trả hàng</option>
+                  <option value="Kiểm kê">Kiểm kê</option>
+                </optgroup>
+                <optgroup label="Xuất kho">
+                  <option value="Bán hàng">Bán hàng</option>
+                  <option value="Hàng lỗi/hỏng">Hàng lỗi/hỏng</option>
+                  <option value="Thất thoát">Thất thoát</option>
+                </optgroup>
+                <optgroup label="Khác">
+                  <option value="Khác">Khác</option>
+                </optgroup>
               </select>
             </label>
-            <label class="adm-field"><span class="adm-label">Ghi chú</span><input class="adm-input" name="note" maxlength="500" placeholder="Tuỳ chọn"></label>
+            <label class="adm-field">
+              <span class="adm-label">Ghi chú</span>
+              <input class="adm-input" id="inv-dialog-note" name="note" maxlength="500" placeholder="Tuỳ chọn">
+            </label>
             <p class="adm-dialog-error" id="inv-dialog-error" hidden></p>
           </div>
           <footer>
             <button type="button" class="adm-btn adm-btn--ghost" id="inv-dialog-cancel">Hủy</button>
             <button type="button" class="adm-btn" id="inv-dialog-confirm">Xác nhận</button>
+          </footer>
+        </form>
+      </dialog>
+
+      <dialog id="inv-history-dialog" class="adm-dialog adm-dialog--wide" aria-labelledby="inv-history-title">
+        <form data-draft="off" method="dialog">
+          <header>
+            <h3 id="inv-history-title">Lịch sử điều chỉnh tồn kho</h3>
+            <p class="adm-dialog-sub" id="inv-history-sub"></p>
+          </header>
+          <div class="adm-dialog-body">
+            <p class="adm-dialog-error" id="inv-history-error" hidden></p>
+            <ul class="adm-inv-history" id="inv-history-list">
+              <li class="adm-inv-history-empty">Đang tải…</li>
+            </ul>
+          </div>
+          <footer>
+            <button type="button" class="adm-btn adm-btn--ghost" id="inv-history-close">Đóng</button>
           </footer>
         </form>
       </dialog>

@@ -29,7 +29,7 @@
   var uploading = false;
   var submitted = false;
 
-  var MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  var MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
   function notify(message, type) {
     var t = window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
@@ -113,7 +113,11 @@
     }
 
     var valid = Boolean(reasonCode) && descriptionOk && imagesOk && !uploading;
-    if (submitButton) submitButton.disabled = !valid;
+    if (submitButton) {
+      submitButton.disabled = !!uploading || !!submitted;
+      submitButton.setAttribute('aria-disabled', valid ? 'false' : 'true');
+      submitButton.classList.toggle('is-incomplete', !valid);
+    }
     return valid;
   }
 
@@ -255,7 +259,7 @@
       for (var i = 0; i < queue.length; i += 1) {
         var file = queue[i];
         if (MIME_TYPES.indexOf(file.type) === -1) {
-          showFieldError(imagesError, 'Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP.');
+          showFieldError(imagesError, 'Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.');
           continue;
         }
         if (file.size > maxBytes) {

@@ -101,6 +101,10 @@ const errorHandler = (err, req, res, next) => {
   if (error && error.code) {
     body.code = error.code;
   }
+  if (error && error.data && typeof error.data === 'object') {
+    body.data = error.data;
+    if (!body.code && error.data.code) body.code = error.data.code;
+  }
   if (error && error.field) {
     body.field = error.field;
   }

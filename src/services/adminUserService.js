@@ -288,21 +288,40 @@ const updateUserRole = async ({ targetUserId, role, actor }) => {
   return { user: toAdminUser(updated), changed: true };
 };
 
-const updateUserStatus = async ({ targetUserId, status, actor }) => {
-  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id nguoi dung khong hop le', 400);
+const updateUserStatus = async ({ targetUserId, status, actor, reasonCode, reasonText, note }) => {
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id người dùng không hợp lệ', 400);
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
   const isSelf = actorId === String(targetUserId).trim().toLowerCase();
-  if (isSelf) throw new ErrorResponse('Khong the tu khoa chinh minh', 403);
+  if (isSelf) throw new ErrorResponse('Không thể tự khóa chính mình', 403);
 
   const existing = await getUserById(targetUserId, { includeDeleted: true });
-  if (existing.isDeleted) throw new ErrorResponse('Khong the doi trang thai tai khoan da xoa', 400);
+  if (existing.isDeleted) throw new ErrorResponse('Không thể đổi trạng thái tài khoản đã xóa', 400);
   if (existing.role === 'admin' && status === 'blocked') {
     await ensureNotLastActiveAdmin(existing, { changingStatus: status });
   }
   if (existing.status === status) return { user: toAdminUser(existing), changed: false };
 
-  const updated = await User.findByIdAndUpdate(targetUserId, { $set: { status } }, { new: true, runValidators: true });
-  if (!updated) throw new ErrorResponse('Nguoi dung khong ton tai', 404);
+  const { BLOCK_REASONS } = require('../validators/adminUserStatusValidator');
+  const reasonMap = new Map(BLOCK_REASONS.map((r) => [r.code, r.label]));
+  const update = { status };
+  if (status === 'blocked') {
+    const code = reasonCode || 'other';
+    const label = reasonMap.get(code) || 'Khác';
+    const text = (code === 'other' ? String(reasonText || '').trim() : label) || label;
+    update.blockedReasonCode = code;
+    update.blockedReasonText = text;
+    update.blockedAt = new Date();
+    update.blockedBy = actor._id || actor.id || null;
+  } else {
+    // Mở khóa: xóa lý do khóa
+    update.blockedReasonCode = null;
+    update.blockedReasonText = null;
+    update.blockedAt = null;
+    update.blockedBy = null;
+  }
+
+  const updated = await User.findByIdAndUpdate(targetUserId, { $set: update }, { new: true, runValidators: true });
+  if (!updated) throw new ErrorResponse('Người dùng không tồn tại', 404);
 
   await publishAuditEvent(
     buildAuditEvent({
@@ -311,8 +330,8 @@ const updateUserStatus = async ({ targetUserId, status, actor }) => {
       action: AUDIT_ACTIONS.ADMIN_USER_STATUS_CHANGED,
       targetType: TARGET_TYPES.USER,
       targetId: targetUserId,
-      before: { status: existing.status },
-      after: { status },
+      before: { status: existing.status, blockedReasonCode: existing.blockedReasonCode || null, blockedReasonText: existing.blockedReasonText || null },
+      after: { status, blockedReasonCode: updated.blockedReasonCode || null, blockedReasonText: updated.blockedReasonText || null, note: note || '' },
     }),
   );
   return { user: toAdminUser(updated), changed: true };
@@ -601,48 +620,60 @@ const resetUserPassword = async ({ targetUserId, actor }) => {
  * chỉ tài khoản khách hàng/nhân sự đang tồn tại, không phải admin và không phải chính mình.
  */
 const assertPasswordTarget = async ({ targetUserId, actor }) => {
-  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id người dùng không hợp lệ', 400);
+  if (!isObjectId(targetUserId)) throw new ErrorResponse('Id ng??i d?ng kh?ng h?p l?', 400);
   if (!actor || actor.role !== 'admin') {
-    throw new ErrorResponse('Chỉ quản trị viên mới được thực hiện thao tác này', 403);
+    throw new ErrorResponse('Ch? qu?n tr? vi?n m?i ???c th?c hi?n thao t?c n?y', 403);
   }
   const actorId = String(actor._id || actor.id).trim().toLowerCase();
   if (actorId === String(targetUserId).trim().toLowerCase()) {
-    throw new ErrorResponse('Không thể thao tác mật khẩu trên chính tài khoản đang đăng nhập', 403);
+    throw new ErrorResponse('Kh?ng th? thao t?c m?t kh?u tr?n ch?nh t?i kho?n ?ang ??ng nh?p', 403);
   }
   const target = await getUserById(targetUserId, { includeDeleted: true });
   if (target.isDeleted) {
-    throw new ErrorResponse('Không thể thao tác mật khẩu trên tài khoản đã xóa', 400);
+    throw new ErrorResponse('Kh?ng th? thao t?c m?t kh?u tr?n t?i kho?n ?? x?a', 400);
   }
   if (target.role === 'admin') {
-    throw new ErrorResponse('Không áp dụng cho tài khoản quản trị viên', 403);
+    throw new ErrorResponse('Kh?ng ?p d?ng cho t?i kho?n qu?n tr? vi?n', 403);
   }
   return target;
 };
 
 /**
- * Xác thực lại bằng mật khẩu của chính admin. Thành công trả về token ngắn hạn
- * (2 phút, dùng một lần) đã gắn với admin và tài khoản đích.
+ * X?c th?c l?i b?ng m?t kh?u c?a ch?nh admin ?ang ??ng nh?p.
+ * Th?nh c?ng tr? v? token ng?n h?n (2 ph?t, d?ng 1 l?n) g?n v?i admin v? t?i kho?n ??ch.
  */
 const verifyAdminPassword = async ({ actor, password, targetUserId }) => {
   await assertPasswordTarget({ targetUserId, actor });
   const adminId = actor._id || actor.id;
   const admin = await User.findById(adminId).select('+password');
   if (!admin || !admin.password) {
-    throw new ErrorResponse('Không tìm thấy tài khoản quản trị', 404);
+    throw new ErrorResponse('Kh?ng t?m th?y t?i kho?n qu?n tr?', 404);
   }
-  const matched = await bcrypt.compare(String(password || ''), admin.password);
+  // So s?nh ??ng chu?i ng??i d?ng nh?p (kh?ng trim) v?i hash c?a ch?nh admin ?ang ??ng nh?p.
+  const matched = await bcrypt.compare(String(password ?? ''), admin.password);
   if (!matched) {
-    throw new ErrorResponse('Mật khẩu quản trị không đúng', 401);
+    throw new ErrorResponse('M?t kh?u qu?n tr? kh?ng ??ng', 401);
   }
   const issued = issueAdminReauthToken({ adminId, targetUserId });
   return { verified: true, expiresIn: issued.expiresIn, token: issued.token };
 };
 
+const validateNewPasswordStrength = (password) => {
+  const value = String(password ?? '');
+  if (value.length < 8) throw new ErrorResponse('M?t kh?u m?i ph?i c? ?t nh?t 8 k? t?', 400);
+  if (value.length > 72) throw new ErrorResponse('M?t kh?u m?i t?i ?a 72 k? t?', 400);
+  if (!/[A-Za-z]/.test(value)) throw new ErrorResponse('M?t kh?u m?i ph?i c? ?t nh?t 1 ch? c?i', 400);
+  if (!/[0-9]/.test(value)) throw new ErrorResponse('M?t kh?u m?i ph?i c? ?t nh?t 1 ch? s?', 400);
+  if (!/[^A-Za-z0-9]/.test(value)) throw new ErrorResponse('M?t kh?u m?i ph?i c? ?t nh?t 1 k? hi?u', 400);
+  return value;
+};
+
 /**
- * Cấp mật khẩu tạm sau khi đã xác thực lại. Mật khẩu thô chỉ trả về đúng một
- * lần trong response; DB chỉ lưu hash và tokenVersion tăng để buộc đăng nhập lại.
+ * ??t m?t kh?u m?i cho t?i kho?n ??ch sau khi ?? x?c th?c l?i admin.
+ * Token x?c th?c ng?n h?n ch? d?ng 1 l?n. M?t kh?u ???c hash; DB kh?ng l?u b?n r?.
+ * tokenVersion t?ng ?? bu?c ??ng nh?p l?i.
  */
-const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
+const setUserPassword = async ({ targetUserId, actor, reauthToken, newPassword }) => {
   await assertPasswordTarget({ targetUserId, actor });
   consumeAdminReauthToken({
     token: reauthToken,
@@ -650,8 +681,8 @@ const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
     targetUserId,
   });
 
-  const tempPassword = generateSecureTempPassword(10);
-  const passwordHash = await bcrypt.hash(tempPassword, 10);
+  const plainPassword = validateNewPasswordStrength(newPassword);
+  const passwordHash = await bcrypt.hash(plainPassword, 10);
   const updated = await User.findByIdAndUpdate(
     targetUserId,
     {
@@ -661,10 +692,9 @@ const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
     },
     { new: true },
   );
-  if (!updated) throw new ErrorResponse('Người dùng không tồn tại', 404);
+  if (!updated) throw new ErrorResponse('Ng??i d?ng kh?ng t?n t?i', 404);
 
-  // Audit chỉ ghi ai/khi nào/tài khoản nào (actorId, targetId, createdAt do
-  // AuditLog thêm) và tokenVersion; tuyệt đối không ghi mật khẩu.
+  // Audit ch? ghi ai/khi n?o/t?i kho?n n?o v? tokenVersion; tuy?t ??i kh?ng ghi m?t kh?u.
   await publishAuditEvent(
     buildAuditEvent({
       actorId: actor._id || actor.id,
@@ -679,9 +709,17 @@ const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
 
   return {
     user: toAdminUser(updated),
+    changed: true,
+  };
+};
+
+// Gi? t??ng th?ch t?n c?.
+const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
+  const tempPassword = generateSecureTempPassword(12);
+  return {
+    ...(await setUserPassword({ targetUserId, actor, reauthToken, newPassword: tempPassword })),
     tempPassword,
     expiresInSeconds: 60,
-    changed: true,
   };
 };
 

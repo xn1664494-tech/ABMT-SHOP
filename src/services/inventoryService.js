@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const ExcelJS = require('exceljs');
 const Product = require('../model/Products');
 const ErrorResponse = require('../utils/appError');
 const {
@@ -11,26 +12,86 @@ const { listAuditLogs } = require('./auditLogService');
 
 const LOW_STOCK_THRESHOLD = 5;
 
+const STATUS_LABELS = {
+  in_stock: 'Còn hàng',
+  low_stock: 'Sắp hết',
+  out_of_stock: 'Hết hàng',
+};
+
+const STATUS_RANK = {
+  out_of_stock: 0,
+  low_stock: 1,
+  in_stock: 2,
+};
+
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+/** Trạng thái của một biến thể theo ngưỡng tồn thấp. */
+function variantStatus(stock, threshold = LOW_STOCK_THRESHOLD) {
+  const value = Number(stock) || 0;
+  if (value <= 0) return 'out_of_stock';
+  if (value <= threshold) return 'low_stock';
+  return 'in_stock';
+}
+
+/**
+ * Trạng thái tổng hợp của sản phẩm = mức xấu nhất trong các biến thể.
+ * Thứ tự xấu dần: Hết hàng > Sắp hết > Còn hàng.
+ */
+function aggregateStatus(stocks, threshold = LOW_STOCK_THRESHOLD) {
+  const list = Array.isArray(stocks) ? stocks : [];
+  if (list.length === 0) return 'out_of_stock';
+  const statuses = list.map((stock) => variantStatus(stock, threshold));
+  if (statuses.indexOf('out_of_stock') !== -1) return 'out_of_stock';
+  if (statuses.indexOf('low_stock') !== -1) return 'low_stock';
+  return 'in_stock';
+}
+
+function statusLabel(status) {
+  return STATUS_LABELS[status] || STATUS_LABELS.in_stock;
+}
 
 function normalizeVariantRow(product, v) {
   const stock = Number(v.stock) || 0;
-  let status = 'in_stock';
-  if (stock <= 0) status = 'out_of_stock';
-  else if (stock <= LOW_STOCK_THRESHOLD) status = 'low_stock';
+  const category = product.category;
+  const categoryId = category && category._id ? String(category._id) : (category ? String(category) : '');
+  const categoryName = category && typeof category === 'object' && category.name ? category.name : '';
   return {
     productId: String(product._id),
     productName: product.name || '',
     productSlug: product.slug || '',
     image: Array.isArray(product.images) && product.images[0] ? product.images[0] : '',
-    categoryId: product.category ? String(product.category) : '',
+    categoryId,
+    categoryName,
     sku: v.sku || '',
     size: v.size || '',
     color: v.color || '',
     stock,
     price: v.price != null ? v.price : product.basePrice || 0,
-    status,
+    status: variantStatus(stock),
     updatedAt: product.updatedAt || product.createdAt || null,
+  };
+}
+
+/** Gom biến thể theo sản phẩm + tính tổng tồn, số biến thể, trạng thái tổng hợp. */
+function buildProductGroup(product) {
+  const variants = (product.variants || []).map((v) => normalizeVariantRow(product, v));
+  const totalStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+  const category = product.category;
+  return {
+    productId: String(product._id),
+    productName: product.name || '',
+    productSlug: product.slug || '',
+    image: Array.isArray(product.images) && product.images[0] ? product.images[0] : '',
+    categoryId: category && category._id ? String(category._id) : (category ? String(category) : ''),
+    categoryName: category && typeof category === 'object' && category.name ? category.name : '',
+    isActive: product.isActive !== false,
+    totalStock,
+    variantCount: variants.length,
+    outVariants: variants.filter((v) => v.status === 'out_of_stock').length,
+    lowVariants: variants.filter((v) => v.status === 'low_stock').length,
+    status: aggregateStatus(variants.map((v) => v.stock)),
+    variants,
   };
 }
 
@@ -41,8 +102,11 @@ async function listInventory(query = {}) {
   const onlyActive = query.onlyActive === 'true' || query.onlyActive === true;
   const productId = typeof query.product === 'string' ? query.product.trim() : (typeof query.productId === 'string' ? query.productId.trim() : '');
   const sort = query.sort || 'stock_asc';
+  const grouped = query.view === 'product' || query.group === 'product';
   const page = Math.max(1, parseInt(query.page, 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
+  // Export cần toàn bộ dữ liệu; API thường vẫn giới hạn 100 để tránh tải nặng.
+  const limitCap = query.all === 'true' || query.all === true ? 10000 : 100;
+  const limit = Math.min(limitCap, Math.max(1, parseInt(query.limit, 10) || 20));
 
   const filter = { isDeleted: false };
   if (onlyActive) filter.isActive = true;
@@ -54,7 +118,11 @@ async function listInventory(query = {}) {
     filter.$or = [{ name: pattern }, { 'variants.sku': pattern }];
   }
 
-  const products = await Product.find(filter).select('name slug images category variants basePrice isActive updatedAt createdAt').lean();
+  const products = await Product.find(filter)
+    .select('name slug images category variants basePrice isActive updatedAt createdAt')
+    .populate('category', 'name')
+    .lean();
+
   let rows = [];
   for (const p of products) {
     for (const v of (p.variants || [])) {
@@ -62,39 +130,78 @@ async function listInventory(query = {}) {
     }
   }
 
-  // search by SKU already in db query for some cases, but also filter by q in rows if needed
+  // Dòng khớp tìm kiếm: DB đã lọc theo tên/SKU, lọc lại ở mức dòng để chế độ phẳng chỉ trả biến thể khớp.
+  let matchedRows = rows;
   if (q) {
     const lower = q.toLowerCase();
-    rows = rows.filter((r) => (r.productName || '').toLowerCase().includes(lower) || (r.sku || '').toLowerCase().includes(lower));
+    matchedRows = rows.filter((r) => (r.productName || '').toLowerCase().includes(lower) || (r.sku || '').toLowerCase().includes(lower));
   }
 
-  if (status === 'low') rows = rows.filter((r) => r.stock > 0 && r.stock <= LOW_STOCK_THRESHOLD);
-  else if (status === 'out') rows = rows.filter((r) => r.stock <= 0);
-
-  if (sort === 'name') rows.sort((a, b) => String(a.productName).localeCompare(String(b.productName), 'vi'));
-  else rows.sort((a, b) => a.stock - b.stock || String(a.productName).localeCompare(String(b.productName), 'vi'));
-
-  const total = rows.length;
-  const start = (page - 1) * limit;
-  const items = rows.slice(start, start + limit);
-
-  // summary counts (over all matching products/variants before status filter for quick stats)
-  const allRows = [];
-  for (const p of products) {
-    for (const v of (p.variants || [])) {
-      allRows.push(normalizeVariantRow(p, v));
-    }
-  }
+  // Số liệu tổng hợp trên toàn bộ sản phẩm khớp bộ lọc tìm kiếm/danh mục (chưa lọc trạng thái).
+  // Chế độ theo sản phẩm hiển thị đủ biến thể của sản phẩm, nên thống kê cũng tính trên đủ biến thể.
+  const groups = products.map(buildProductGroup);
+  const summaryRows = grouped ? rows : matchedRows;
   const summary = {
-    totalSkus: allRows.length,
-    inStock: allRows.filter((r) => r.stock > 0 && r.stock > LOW_STOCK_THRESHOLD).length,
-    lowStock: allRows.filter((r) => r.stock > 0 && r.stock <= LOW_STOCK_THRESHOLD).length,
-    outOfStock: allRows.filter((r) => r.stock <= 0).length,
+    totalSkus: summaryRows.length,
+    inStock: summaryRows.filter((r) => r.stock > LOW_STOCK_THRESHOLD).length,
+    lowStock: summaryRows.filter((r) => r.stock > 0 && r.stock <= LOW_STOCK_THRESHOLD).length,
+    outOfStock: summaryRows.filter((r) => r.stock <= 0).length,
+    totalProducts: groups.length,
+    inStockProducts: groups.filter((g) => g.status === 'in_stock').length,
+    lowStockProducts: groups.filter((g) => g.status === 'low_stock').length,
+    outOfStockProducts: groups.filter((g) => g.status === 'out_of_stock').length,
+    totalStock: groups.reduce((sum, g) => sum + g.totalStock, 0),
   };
 
+  let filteredRows = matchedRows;
+  if (status === 'low') filteredRows = matchedRows.filter((r) => r.stock > 0 && r.stock <= LOW_STOCK_THRESHOLD);
+  else if (status === 'out') filteredRows = matchedRows.filter((r) => r.stock <= 0);
+  else if (status === 'in_stock') filteredRows = matchedRows.filter((r) => r.stock > LOW_STOCK_THRESHOLD);
+
+  filteredRows = filteredRows.slice();
+  if (sort === 'name') filteredRows.sort((a, b) => String(a.productName).localeCompare(String(b.productName), 'vi'));
+  else filteredRows.sort((a, b) => a.stock - b.stock || String(a.productName).localeCompare(String(b.productName), 'vi'));
+
+  if (!grouped) {
+    const total = filteredRows.length;
+    const start = (page - 1) * limit;
+    const items = filteredRows.slice(start, start + limit);
+    return {
+      items,
+      products: [],
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
+      summary,
+      LOW_STOCK_THRESHOLD,
+    };
+  }
+
+  // Lọc theo trạng thái tổng hợp của sản phẩm, sau đó phân trang theo sản phẩm.
+  let productGroups = groups;
+  if (status === 'low') productGroups = groups.filter((g) => g.status === 'low_stock');
+  else if (status === 'out') productGroups = groups.filter((g) => g.status === 'out_of_stock');
+  else if (status === 'in_stock') productGroups = groups.filter((g) => g.status === 'in_stock');
+  else productGroups = groups.slice();
+
+  if (sort === 'name') {
+    productGroups.sort((a, b) => String(a.productName).localeCompare(String(b.productName), 'vi'));
+  } else {
+    productGroups.sort((a, b) =>
+      (STATUS_RANK[a.status] - STATUS_RANK[b.status])
+      || (a.totalStock - b.totalStock)
+      || String(a.productName).localeCompare(String(b.productName), 'vi'));
+  }
+
+  const totalGroups = productGroups.length;
+  const totalPages = Math.ceil(totalGroups / limit) || 1;
+  // Trang vượt quá tổng số trang (ví dụ từ URL cũ) được kéo về trang cuối.
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * limit;
+  const pageGroups = productGroups.slice(start, start + limit);
+
   return {
-    items,
-    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
+    items: pageGroups.reduce((acc, group) => acc.concat(group.variants), []),
+    products: pageGroups,
+    pagination: { page: safePage, limit, total: totalGroups, totalPages },
     summary,
     LOW_STOCK_THRESHOLD,
   };
@@ -162,4 +269,98 @@ async function getVariantHistory({ productId, sku }) {
   return items.slice(0, 20);
 }
 
-module.exports = { listInventory, adjustStock, getVariantHistory, LOW_STOCK_THRESHOLD };
+/* ------------------------------ Excel export ------------------------------ */
+
+const STATUS_CELL_STYLE = {
+  out_of_stock: { fill: 'FFFDE2E1', font: 'FF9C1C1C' },
+  low_stock: { fill: 'FFFFF3CD', font: 'FF8A6100' },
+  in_stock: { fill: 'FFD9F2E3', font: 'FF1E6B3A' },
+};
+
+function buildInventoryExportFilename(date = new Date()) {
+  const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `inventory-${y}${m}${day}.xlsx`;
+}
+
+/** Tạo workbook .xlsx (sheet "Tồn kho") từ danh sách biến thể. */
+async function buildInventoryWorkbook(rows = []) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'ABMT Shop';
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet('Tồn kho', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+    properties: { defaultRowHeight: 19 },
+  });
+
+  sheet.columns = [
+    { header: 'Sản phẩm', key: 'productName', width: 34 },
+    { header: 'Danh mục', key: 'categoryName', width: 20 },
+    { header: 'SKU', key: 'sku', width: 26 },
+    { header: 'Màu', key: 'color', width: 14 },
+    { header: 'Size', key: 'size', width: 9 },
+    { header: 'Tồn', key: 'stock', width: 10 },
+    { header: 'Trạng thái', key: 'status', width: 16 },
+    { header: 'Giá', key: 'price', width: 18 },
+  ];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.height = 24;
+  headerRow.font = { bold: true, color: { argb: 'FF1F2937' }, size: 12 };
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } };
+  headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+  (Array.isArray(rows) ? rows : []).forEach((row) => {
+    const stock = Number(row.stock) || 0;
+    const status = row.status || variantStatus(stock);
+    const added = sheet.addRow({
+      productName: row.productName || '',
+      categoryName: row.categoryName || '',
+      sku: row.sku || '',
+      color: row.color || '',
+      size: row.size || '',
+      stock,
+      status: statusLabel(status),
+      price: Number(row.price) || 0,
+    });
+
+    added.getCell('stock').alignment = { horizontal: 'center', vertical: 'middle' };
+    added.getCell('price').numFmt = '#,##0" ₫"';
+    added.getCell('price').alignment = { horizontal: 'right', vertical: 'middle' };
+
+    const statusCell = added.getCell('status');
+    const style = STATUS_CELL_STYLE[status] || STATUS_CELL_STYLE.in_stock;
+    statusCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: style.fill } };
+    statusCell.font = { bold: true, color: { argb: style.font } };
+    statusCell.alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+
+  const thinBorder = { style: 'thin', color: { argb: 'FFE5E7EB' } };
+  sheet.eachRow((row) => {
+    row.eachCell((cell) => {
+      cell.border = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+    });
+  });
+
+  sheet.autoFilter = { from: 'A1', to: 'H1' };
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+module.exports = {
+  listInventory,
+  adjustStock,
+  getVariantHistory,
+  variantStatus,
+  aggregateStatus,
+  statusLabel,
+  buildProductGroup,
+  buildInventoryExportFilename,
+  buildInventoryWorkbook,
+  LOW_STOCK_THRESHOLD,
+  STATUS_LABELS,
+};

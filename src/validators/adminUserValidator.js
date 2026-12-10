@@ -63,15 +63,32 @@ const updatePermissionsMatrixSchema = z
 
 const verifyAdminPasswordSchema = z
   .object({
+    // Ch? x?c th?c m?t kh?u hi?n t?i c?a admin: ch?p nh?n ??ng chu?i ?? ??t (k? c? m?t kh?u c? ng?n),
+    // KH?NG trim, KH?NG ?p lu?t ?? m?nh. Lu?t ?? m?nh ch? d?ng cho m?t kh?u m?i.
     password: z
-      .string({ error: 'Mật khẩu phải là chuỗi' })
-      .min(1, 'Vui lòng nhập mật khẩu quản trị')
-      .max(200, 'Mật khẩu tối đa 200 ký tự'),
+      .string({ error: 'M?t kh?u ph?i l? chu?i' })
+      .min(1, 'Vui l?ng nh?p m?t kh?u qu?n tr? c?a b?n')
+      .max(128, 'M?t kh?u t?i ?a 128 k? t?'),
     targetUserId: z
-      .string({ error: 'Thiếu tài khoản cần thao tác' })
-      .regex(/^[a-f\d]{24}$/i, 'Id người dùng không hợp lệ'),
+      .string({ error: 'Thi?u t?i kho?n c?n thao t?c' })
+      .regex(/^[a-f\d]{24}$/i, 'Id ng??i d?ng kh?ng h?p l?'),
   })
-  .strict('Dữ liệu không hợp lệ');
+  .strict('D? li?u kh?ng h?p l?');
+
+const setAdminUserPasswordSchema = z
+  .object({
+    targetUserId: z
+      .string({ error: 'Thi?u t?i kho?n c?n thao t?c' })
+      .regex(/^[a-f\d]{24}$/i, 'Id ng??i d?ng kh?ng h?p l?'),
+    newPassword: z
+      .string({ error: 'M?t kh?u m?i ph?i l? chu?i' })
+      .min(8, 'M?t kh?u m?i ph?i c? ?t nh?t 8 k? t?')
+      .max(72, 'M?t kh?u m?i t?i ?a 72 k? t?')
+      .regex(/[A-Za-z]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 ch? c?i')
+      .regex(/[0-9]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 ch? s?')
+      .regex(/[^A-Za-z0-9]/, 'M?t kh?u m?i ph?i c? ?t nh?t 1 k? hi?u'),
+  })
+  .strict('D? li?u kh?ng h?p l?');
 
 module.exports = {
   USER_ROLES,

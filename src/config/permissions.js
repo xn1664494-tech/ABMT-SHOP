@@ -53,6 +53,8 @@ const ROLE_LABELS = {
 
 const SECTION_ALIASES = {
   accounts: ['accounts.customers', 'accounts.staff'],
+  // Trang/API tồn kho nằm trong nhóm quyền sản phẩm.
+  inventory: ['products'],
 };
 
 const SECTION_LABELS = {
