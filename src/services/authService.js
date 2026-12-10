@@ -70,7 +70,16 @@ const loginUser = async ({ email, password }) => {
   }
 
   if (user.status !== 'active') {
-    throw new ErrorResponse('Tai khoan da bi khoa', 403);
+    const reasonText = user.blockedReasonText || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ.';
+    throw new ErrorResponse('Tài khoản của bạn đã bị khóa.', 403, {
+      code: 'ACCOUNT_BLOCKED',
+      data: {
+        code: 'ACCOUNT_BLOCKED',
+        reasonCode: user.blockedReasonCode || '',
+        reasonText,
+        blockedAt: user.blockedAt || null,
+      },
+    });
   }
 
   await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});

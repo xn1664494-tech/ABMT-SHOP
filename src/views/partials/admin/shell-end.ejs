@@ -6,15 +6,15 @@
       <% if (src === 'chart.js') { %>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
       <% } else { %>
-        <script src="<%= src %>"></script>
+        <script src="<%= typeof assetUrl === 'function' ? assetUrl(src) : src %>"></script>
       <% } %>
     <% }) %>
-    <script src="/js/image-fallback.js" defer></script>
-    <script src="/js/form-draft.js"></script>
-    <script src="/js/account-switcher.js"></script>
-    <script src="/js/notifications.js"></script>
+    <script src="<%= assetUrl('/js/image-fallback.js') %>" defer></script>
+    <script src="<%= assetUrl('/js/form-draft.js') %>"></script>
+    <script src="<%= assetUrl('/js/account-switcher.js') %>"></script>
+    <script src="<%= assetUrl('/js/notifications.js') %>"></script>
     <%- include('../scroll-top') %>
-    <script src="/js/scroll-top.js"></script>
+    <script src="<%= assetUrl('/js/scroll-top.js') %>"></script>
   </main>
 </div>
 </body>

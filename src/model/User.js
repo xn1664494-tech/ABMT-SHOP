@@ -95,13 +95,15 @@ const userSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: {
-        values: ['active', 'blocked'],
-        message: 'Trang thai tai khoan khong hop le',
-      },
+      enum: ['active', 'blocked'],
       default: 'active',
+      index: true,
     },
-    // Tăng mỗi lần refresh/logout để thu hồi toàn bộ refresh token cũ.
+    // Lý do khóa tài khoản (admin đặt khi khóa; xóa khi mở khóa)
+    blockedReasonCode: { type: String, trim: true, maxlength: 60, default: null },
+    blockedReasonText: { type: String, trim: true, maxlength: 300, default: null },
+    blockedAt: { type: Date, default: null },
+    blockedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     tokenVersion: {
       type: Number,
       default: 0,

@@ -194,6 +194,9 @@
     if (noteLabel) {
       var base = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
       noteLabel.textContent = base;
+      // remove old star
+      var oldStar = noteLabel.querySelector('.adm-req');
+      if (oldStar) oldStar.remove();
       if (required.indexOf('note') !== -1) {
         var star = document.createElement('span');
         star.className = 'adm-req';
@@ -207,8 +210,32 @@
 
     toggleCancelNote();
 
+    // Luôn bật lại nút xác nhận khi mở dialog (tránh bị kẹt disabled từ lần lỗi trước).
+    if (confirmButton) {
+      confirmButton.disabled = false;
+      confirmButton.removeAttribute('aria-busy');
+    }
+
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+
+    // Với hành động bàn giao: tự sinh mã vận đơn gợi ý để admin chỉ cần bấm Xác nhận.
+    if (action === 'ship-order') {
+      ensureTrackingForShip();
+    }
+  }
+
+  async function ensureTrackingForShip() {
+    var carrier = carrierField();
+    var tracking = trackingField();
+    if (!carrier || !tracking) return;
+    // Mặc định chọn hãng đầu tiên nếu chưa chọn (tránh nút bị hiểu nhầm là không bấm được).
+    if (!String(carrier.value || '').trim() && carrier.options && carrier.options.length > 1) {
+      carrier.value = carrier.options[1].value;
+    }
+    if (!String(tracking.value || '').trim()) {
+      try { await generateTracking(true); } catch (e) { /* admin có thể nhập tay */ }
+    }
   }
 
   function toggleCancelNote() {
@@ -332,7 +359,7 @@
     try {
       body = action === 'cancel-order' ? readCancelBody() : readBody();
     } catch (error) {
-      showError(error.message);
+      showError(error && error.message ? error.message : 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.');
       return;
     }
 
@@ -340,6 +367,7 @@
 
     if (confirmButton.disabled) return;
     confirmButton.disabled = true;
+    confirmButton.setAttribute('aria-busy', 'true');
 
     try {
       var method = config.method || 'POST';
@@ -349,22 +377,32 @@
         await window.ABMT.api.post(config.endpoint(code), body);
       }
       var t = toast();
-      if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công');
+      if (t) t.success(config.successMessage || 'Cập nhật đơn hàng thành công.');
       if (window.FormDraft && dialogForm) { try { window.FormDraft.clearForm(dialogForm); } catch (e) {} }
       closeDialog();
       await refreshCurrentView();
-      // Bàn giao ngay sau khi xác nhận thành công.
-      if (action === 'confirm-order') openDialog('ship-order', code);
+      // Sau khi xác nhận đơn pending thành công -> mở hộp thoại bàn giao ngay.
+      // Nếu người dùng hủy/đóng hoặc bàn giao lỗi, đơn vẫn ở trạng thái "Đã xác nhận"
+      // và hàng đó sẽ hiển thị nút "Bàn giao" sau khi làm mới danh sách.
+      if (action === 'confirm-order') {
+        openDialog('ship-order', code);
+      }
     } catch (error) {
-      dialogError.hidden = false;
-      dialogError.textContent = error && error.message ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.';
+      var msg = error && error.message ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.';
+      showError(msg);
       var t2 = toast();
       if (t2) t2.fromError(error);
+      // Đồng bộ lại dữ liệu khi trạng thái đã thay đổi (409) hoặc sau lỗi bất kỳ.
       if (error && error.status === 409) {
-        dialogMessage.textContent = 'Trạng thái đơn đã thay đổi. Dữ liệu sẽ được cập nhật.';
-        await refreshCurrentView();
+        dialogMessage.textContent = 'Trạng thái đơn đã thay đổi. Dữ liệu đã được làm mới.';
       }
-      confirmButton.disabled = false;
+      await refreshCurrentView();
+    } finally {
+      // Luôn bật lại nút để không bị kẹt disabled (kể cả khi đóng/mở dialog bất thường).
+      if (confirmButton) {
+        confirmButton.disabled = false;
+        confirmButton.removeAttribute('aria-busy');
+      }
     }
   }
 

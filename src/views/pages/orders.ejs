@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
   <style nonce="<%= cspNonce %>">
     .orders-table th, .orders-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--line); }
     .orders-table th { color: var(--ink-strong); font-weight: 600; white-space: nowrap; }
@@ -151,8 +151,8 @@
     </form>
   </dialog>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/orders.js"></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/orders.js') %>"></script>
 </body>
 </html>

@@ -53,6 +53,9 @@ configureTrustProxy(app);
 app.use((req, res, next) => {
   res.locals.escapeHtml = htmlSafety.escapeHtml;
   res.locals.safeHref = htmlSafety.safeHref;
+  // Cache-busting cho asset admin/shop: đổi file => đổi URL ?v=mtime.
+  const { assetUrl } = require('./utils/assetUrl');
+  res.locals.assetUrl = assetUrl;
   next();
 });
 

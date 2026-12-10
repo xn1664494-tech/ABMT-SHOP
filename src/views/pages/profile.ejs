@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/shop.css') %>">
   <style nonce="<%= cspNonce %>">
     .profile-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: stretch; }
     .profile-card--summary { grid-column: 1 / -1; }
@@ -151,11 +151,11 @@
   </main>
   <%- include('../partials/footer') %>
   <%- include('../partials/phone-verify-modal') %>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/password-toggle.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/profile.js"></script>
-  <script src="/js/phone-verify.js" defer></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/password-toggle.js') %>"></script>
+  <script src="<%= assetUrl('/js/account.js') %>"></script>
+  <script src="<%= assetUrl('/js/profile.js') %>"></script>
+  <script src="<%= assetUrl('/js/phone-verify.js') %>" defer></script>
 </body>
 </html>

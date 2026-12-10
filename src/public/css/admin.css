@@ -559,29 +559,62 @@
 .shop .adm-table--orders th,
 .shop .adm-table--orders td {
   padding: 12px 10px;
-  line-height: 1.4;
+  line-height: 1.45;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .shop .adm-table--orders th:first-child,
 .shop .adm-table--orders td:first-child { padding-left: 16px; }
 .shop .adm-table--orders th:last-child,
 .shop .adm-table--orders td:last-child { padding-right: 16px; }
-.shop .adm-table--orders .col-ord-code { width: 16%; }
-.shop .adm-table--orders .col-ord-date { width: 10%; }
-.shop .adm-table--orders .col-ord-recipient { width: 14%; }
-.shop .adm-table--orders .col-ord-items { width: 7%; }
-.shop .adm-table--orders .col-ord-payment { width: 12%; }
-.shop .adm-table--orders .col-ord-total { width: 10%; }
-.shop .adm-table--orders .col-ord-status { width: 12%; }
-.shop .adm-table--orders .col-ord-actions { width: 19%; }
-.shop .adm-table--orders .adm-td-code,
-.shop .adm-table--orders .adm-td-date,
-.shop .adm-table--orders .adm-td-pay,
-.shop .adm-table--orders .adm-td-total { overflow: visible; text-overflow: clip; }
-.shop .adm-code--full { white-space: nowrap; display: inline-block; overflow: visible; text-overflow: clip; max-width: none; }
+.shop .adm-table--orders .col-ord-code { width: 200px; }
+.shop .adm-table--orders .col-ord-customer { width: 190px; }
+.shop .adm-table--orders .col-ord-items { width: 110px; }
+.shop .adm-table--orders .col-ord-total { width: 120px; }
+.shop .adm-table--orders .col-ord-payment { width: 190px; }
+.shop .adm-table--orders .col-ord-status { width: 130px; }
+.shop .adm-table--orders .col-ord-date { width: 110px; }
+.shop .adm-table--orders .col-ord-actions { width: 160px; }
+.shop .adm-table--orders .adm-td-code { overflow: hidden; }
+.shop .adm-code--full {
+  display: block;
+  max-width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shop .adm-td-customer { white-space: normal; overflow: hidden; }
+.shop .adm-td-customer .adm-cell-main {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  font-weight: 600;
+  color: var(--ink-strong);
+  line-height: 1.35;
+  word-break: break-word;
+}
+.shop .adm-td-customer .adm-s2 { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop .adm-cell-line { display: block; white-space: nowrap; line-height: 1.4; }
-.shop .adm-td-date .adm-s2,
-.shop .adm-td-pay .adm-s2 { display: block; white-space: nowrap; line-height: 1.4; margin-top: 2px; overflow: visible; text-overflow: clip; }
+.shop .adm-td-date .adm-s2 { display: block; white-space: nowrap; line-height: 1.4; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.shop .adm-td-pay { white-space: normal; overflow: hidden; }
+.shop .adm-td-pay .adm-pay-method { display:block; font-size:13px; line-height:1.35; color:var(--ink-strong); white-space:normal; overflow-wrap:anywhere; word-break:break-word; }
+.shop .adm-td-pay .adm-pay-status { display:block; margin-top:3px; font-size:12px; color:var(--muted); white-space:normal; overflow-wrap:anywhere; }
+.shop .adm-td-status { white-space: nowrap; overflow: visible; }
+.shop .adm-table--orders .adm-status-badge {
+  position: static; transform: none;
+  display: inline-flex; align-items: center; max-width: 100%;
+  min-height: 24px; padding: 4px 10px; font-size: 12px; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+}
+.shop .adm-td-actions { white-space: nowrap; overflow: visible; text-align: right; }
+.shop .adm-row-actions--nowrap { display:inline-flex; align-items:center; justify-content:flex-end; flex-wrap:nowrap; gap:6px; white-space:nowrap; }
 
 .shop .adm-table--accounts {
   table-layout: fixed;

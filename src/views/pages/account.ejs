@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/shop.css') %>">
 </head>
 <body class="shop"
   data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>"
@@ -468,12 +468,12 @@
   </main>
   <%- include('../partials/footer') %>
   <%- include('../partials/phone-verify-modal') %>
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/address.js"></script>
-  <script src="/js/account.js"></script>
-  <script src="/js/account-page.js"></script>
-  <script src="/js/order-actions.js"></script>
-  <script src="/js/phone-verify.js" defer></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/address.js') %>"></script>
+  <script src="<%= assetUrl('/js/account.js') %>"></script>
+  <script src="<%= assetUrl('/js/account-page.js') %>"></script>
+  <script src="<%= assetUrl('/js/order-actions.js') %>"></script>
+  <script src="<%= assetUrl('/js/phone-verify.js') %>" defer></script>
 </body>
 </html>

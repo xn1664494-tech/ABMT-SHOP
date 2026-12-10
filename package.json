@@ -48,7 +48,8 @@
     "benchmark:product-list": "node scripts/benchmark-product-list.js",
     "evidence:query-optimization": "node --require ./scripts/dns-fix.js scripts/query-optimization-evidence.js",
     "evidence:category-cache": "node --require ./scripts/dns-fix.js scripts/category-cache-evidence.js",
-    "seed:images": "node scripts/seed-product-images.js"
+    "seed:images": "node scripts/seed-product-images.js",
+    "prestart": "npm run build:assets"
   },
   "keywords": [],
   "author": "",

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
-  <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/shop.css">
+  <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
+  <link rel="stylesheet" href="<%= assetUrl('/css/shop.css') %>">
 </head>
 <body class="shop" data-user-id="<%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id || currentUser._id)) ? (currentUser.id || currentUser._id) : '' %>">
   <%- include('../partials/header') %>
@@ -73,7 +73,7 @@
 
         <section class="return-section" aria-labelledby="return-reason-title">
           <header class="return-section-head">
-            <h2 id="return-reason-title">Lý do hoàn trả</h2>
+            <h2 id="return-reason-title">Lý do hoàn trả <span class="form-required-star" aria-hidden="true">*</span></h2>
             <span class="return-section-meta">Chọn 1 lý do</span>
           </header>
           <div class="return-reasons" role="radiogroup" aria-labelledby="return-reason-title">
@@ -110,10 +110,10 @@
 
         <section class="return-section" aria-labelledby="return-description-title">
           <header class="return-section-head">
-            <h2 id="return-description-title">Mô tả chi tiết</h2>
+            <h2 id="return-description-title">Mô tả chi tiết <span class="form-required-star" aria-hidden="true">*</span></h2>
             <span class="return-section-meta">Tối thiểu 10 ký tự</span>
           </header>
-          <label class="sr-only" for="return-description">Mô tả chi tiết</label>
+          <label class="sr-only" for="return-description">Mô tả chi tiết (bắt buộc)</label>
           <textarea
             id="return-description"
             class="input return-textarea"
@@ -131,7 +131,7 @@
 
         <section class="return-section" aria-labelledby="return-images-title">
           <header class="return-section-head">
-            <h2 id="return-images-title">Hình ảnh bằng chứng</h2>
+            <h2 id="return-images-title">Hình ảnh bằng chứng <span class="form-required-star" aria-hidden="true">*</span></h2>
             <span class="return-section-meta">Bắt buộc · 1–<%= maxImages %> ảnh</span>
           </header>
           <p class="return-hint">Chụp rõ sản phẩm, lỗi hoặc tình trạng thực tế. Mỗi ảnh tối đa <%= maxMegabytes %>MB (JPG, PNG, GIF, WEBP). Không hỗ trợ video.</p>
@@ -183,9 +183,9 @@
     </figure>
   </template>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/ui.js"></script>
-  <script src="/js/image-lightbox.js"></script>
-  <script src="/js/order-return.js"></script>
+  <script src="<%= assetUrl('/js/api.js') %>"></script>
+  <script src="<%= assetUrl('/js/ui.js') %>"></script>
+  <script src="<%= assetUrl('/js/image-lightbox.js') %>"></script>
+  <script src="<%= assetUrl('/js/order-return.js') %>"></script>
 </body>
 </html>
