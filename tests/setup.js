@@ -8,7 +8,9 @@ dotenv.config({ path: path.resolve(__dirname, "../.env.test"), quiet: true });
 process.env.NODE_ENV = "test";
 
 const LEGACY_URI = process.env.TEST_MONGODB_URI;
-const uri = process.env.MONGODB_URI_TEST || LEGACY_URI;
+const configuredUri = process.env.MONGODB_URI_TEST || LEGACY_URI;
+// Không cấu hình URI test thì dựng MongoDB in-memory cho tiện chạy local.
+let memoryServer = null;
 
 if (!process.env.MONGODB_URI_TEST && LEGACY_URI) {
   console.warn(
@@ -23,23 +25,30 @@ const getDbName = (connectionString) => {
 };
 
 // 2) Chốt chặn an toàn TRƯỚC khi kết nối (tránh xóa nhầm dữ liệu thật)
-if (!uri) {
-  throw new Error("Thiếu MONGODB_URI_TEST. Hãy tạo file .env.test từ .env.test.example.");
-}
-if (!/test/i.test(getDbName(uri))) {
-  throw new Error(
-    `Tên database trong MONGODB_URI_TEST phải chứa "test" (hiện tại: "${getDbName(uri) || "(trống)"}"). Dừng để tránh xóa nhầm dữ liệu thật.`,
-  );
-}
-if (process.env.MONGODB_URI && process.env.MONGODB_URI === uri) {
-  throw new Error("MONGODB_URI_TEST không được trùng MONGODB_URI (CSDL dev/production).");
-}
+if (configuredUri) {
+  if (!/test/i.test(getDbName(configuredUri))) {
+    throw new Error(
+      `Tên database trong MONGODB_URI_TEST phải chứa "test" (hiện tại: "${getDbName(configuredUri) || "(trống)"}"). Dừng để tránh xóa nhầm dữ liệu thật.`,
+    );
+  }
+  if (process.env.MONGODB_URI && process.env.MONGODB_URI === configuredUri) {
+    throw new Error("MONGODB_URI_TEST không được trùng MONGODB_URI (CSDL dev/production).");
+  }
 
-// Nếu code trong src/ gọi connectDB() (đọc MONGODB_URI) thì cũng trỏ về CSDL test.
-process.env.MONGODB_URI = uri;
+  // Nếu code trong src/ gọi connectDB() (đọc MONGODB_URI) thì cũng trỏ về CSDL test.
+  process.env.MONGODB_URI = configuredUri;
+}
 
 // 3) Kết nối trước khi chạy test
 beforeAll(async () => {
+  let uri = configuredUri;
+  if (!uri) {
+    const { MongoMemoryServer } = require("mongodb-memory-server");
+    memoryServer = await MongoMemoryServer.create();
+    uri = memoryServer.getUri("abmt_shop_jest_test");
+    process.env.MONGODB_URI = uri;
+  }
+
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   if (!/test/i.test(mongoose.connection.name)) {
     await mongoose.disconnect();
@@ -58,4 +67,5 @@ afterEach(async () => {
 // 5) Đóng kết nối khi xong
 afterAll(async () => {
   await mongoose.disconnect();
+  if (memoryServer) await memoryServer.stop();
 });

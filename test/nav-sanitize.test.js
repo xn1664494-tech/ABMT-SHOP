@@ -10,6 +10,7 @@ const path = require('node:path');
 const ejs = require('ejs');
 
 const { escapeHtml, safeHref } = require('../src/utils/htmlSafety');
+const { assetUrl } = require('../src/utils/assetUrl');
 
 const VIEWS_DIR = path.join(__dirname, '..', 'src', 'views');
 const HEADER = path.join(VIEWS_DIR, 'partials', 'header.ejs');
@@ -18,7 +19,7 @@ const renderHeader = (navCategories) =>
   new Promise((resolve, reject) => {
     ejs.renderFile(
       HEADER,
-      { cspNonce: 'nonce-test', navCategories, escapeHtml, safeHref },
+      { cspNonce: 'nonce-test', navCategories, escapeHtml, safeHref, assetUrl },
       (err, html) => (err ? reject(err) : resolve(html))
     );
   });

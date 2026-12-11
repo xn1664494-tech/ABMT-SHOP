@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const newman = require('newman');
 const app = require('../src/server');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me-at-least-32-chars';
 process.env.JWT_SECRET = JWT_SECRET;
 const ISSUER = 'abmt-shop';
 const AUDIENCE = 'abmt-shop-client';

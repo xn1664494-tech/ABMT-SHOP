@@ -37,6 +37,7 @@ const {
   updateUserSchema,
   updatePermissionsMatrixSchema,
   verifyAdminPasswordSchema,
+  setAdminUserPasswordSchema,
 } = require('../validators/adminUserValidator');
 const { updateUserStatusSchema } = require('../validators/adminUserStatusValidator');
 const { adminPasswordLimiter } = require('../middleware/rateLimiters');
@@ -451,8 +452,8 @@ router.post(
 );
 
 /**
- * POST /api/admin/accounts/:userId/set-password - ??t m?t kh?u m?i cho t?i kho?n.
- * C?n token x?c th?c l?i c?n hi?u l?c v? ch?a d?ng (cookie HttpOnly, 2 ph?t, 1 l?n).
+ * POST /api/admin/accounts/:userId/set-password - Đặt mật khẩu mới cho tài khoản.
+ * Cần token xác thực lại còn hiệu lực và chưa dùng (cookie HttpOnly, 2 phút, 1 lần).
  */
 router.post(
   '/accounts/:userId/set-password',
@@ -464,7 +465,7 @@ router.post(
 );
 
 /**
- * POST /api/admin/accounts/:userId/temp-password - (T??ng th?ch c?) C?p m?t kh?u t?m.
+ * POST /api/admin/accounts/:userId/temp-password - (Tương thích cũ) Cấp mật khẩu tạm.
  */
 router.post(
   '/accounts/:userId/temp-password',

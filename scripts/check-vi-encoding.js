@@ -1,137 +1,118 @@
+/**
+ * Kiểm tra lỗi encoding tiếng Việt trong src/, test/ và tests/:
+ * - UTF-8 BOM (cảnh báo, không chặn)
+ * - U+FFFD - ký tự thay thế (chặn)
+ * - '?' bị thay cho ký tự có dấu, vd "m?t kh?u" (chặn)
+ *
+ * Cách dùng: node scripts/check-vi-encoding.js
+ */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SCAN_DIRS = ['src', 'test'];
+const SCAN_DIRS = ['src', 'test', 'tests'];
 const TEXT_EXT = new Set(['.js', '.ejs', '.css', '.html', '.json', '.md']);
 const IGNORE_FILE_RE = /\.min\.(js|css)$/i;
+const LETTER = /[A-Za-zÀ-ỹ]/;
+// Từ tiếng Anh dùng '?' như regex tuỳ chọn: jpe?g, woff2?, webp?, ...
+const REGEX_WORD = /^(?:jpe?g|webp?|woff2?|avif?|tiff?)$/i;
 
-function walk(dir, out = []) {
+const walk = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'uploads') continue;
-      walk(full, out);
+      if (entry.name !== 'node_modules' && entry.name !== '.git' && entry.name !== 'uploads') {
+        walk(full, out);
+      }
     } else if (TEXT_EXT.has(path.extname(entry.name).toLowerCase()) && !IGNORE_FILE_RE.test(entry.name)) {
       out.push(full);
     }
   }
   return out;
-}
+};
 
-function isUrlQueryContext(line, index) {
-  const before = line.slice(0, index);
+// '?' của query string: /login?next=..., ?tab=orders
+const isQueryString = (line, index) => {
   const after = line.slice(index + 1);
-  // ignore URL/query patterns like ?tab=, ?next=, ?page=
-  if (/[?&][A-Za-z0-9_-]*$/.test(before)) return true;
-  if (/https?:\/\/\S*$/.test(before)) return true;
-  // ? followed by query key= (e.g. ?tab=orders, ?q=khong-ton-tai)
-  if (/^[A-Za-z0-9_-]+=/.test(after)) return true;
-  // inside quoted URL/path string containing /
-  if (/['"`][^'"`]*\/[^'"`]*$/.test(before)) return true;
-  return false;
-}
+  const before = line.slice(0, index);
+  return /^[A-Za-z0-9_%.-]+=/.test(after) || /[?&][A-Za-z0-9_%.-]*$/.test(before);
+};
 
-function isTernaryOrJsOperator(line, index) {
-  const next = line[index + 1] || '';
+// '?' là toán tử JS: ?. , ?? (nullish), ternary có khoảng trắng hai bên.
+const isJsOperator = (line, index) => {
   const prev = line[index - 1] || '';
-  if (next === '?' || prev === '?') return true; // ??
-  if (next === '.') return true; // ?.
-  // ternary: likely " ... ? expr : expr" (JS source)
-  // Heuristic: if there is a ':' after this '?' on the same line and the line looks like code, skip.
-  const after = line.slice(index + 1);
-  if (/^\s*[A-Za-z0-9_$'"\(`\[{!]/.test(after) && /[^:]:[^:]/.test(after)) return true;
-  return false;
-}
+  const next = line[index + 1] || '';
+  if (next === '.') return true;
+  if (next === '?' && !LETTER.test(line[index + 2] || '')) return true;
+  return /\s/.test(prev) && /\s/.test(next) && line.slice(index + 1).includes(':');
+};
 
-function isRegexLike(line, index) {
-  // very rough: skip if inside /...?/ looking pattern
-  const before = line.slice(0, index);
-  const after = line.slice(index + 1);
-  if (/\/[^\/]*$/.test(before) && /^[^\/]*\//.test(after)) return true;
-  return false;
-}
+// '?' là regex tuỳ chọn: (foo)?, [^/]?, a*, \/?, jpe?g, woff2?
+const isRegexOptional = (line, index) => {
+  const prev = line[index - 1] || '';
+  const next = line[index + 1] || '';
+  if ('/|)$*'.includes(next) || /[)\]|*]/.test(prev)) return true;
+  const head = (line.slice(0, index).match(/[A-Za-z0-9]+$/) || [''])[0];
+  const tail = (line.slice(index + 1).match(/^[A-Za-z0-9]+/) || [''])[0];
+  return REGEX_WORD.test(head + tail);
+};
 
-function scanFile(file) {
+// Dấu hiệu mất dấu: '?' nằm giữa hai chữ cái ("m?t") hoặc "??" + chữ cái ("??t").
+const isCorrupt = (line, index) => {
+  const prev = line[index - 1] || '';
+  const next = line[index + 1] || '';
+  if (next === '?' && LETTER.test(line[index + 2] || '')) return true;
+  return LETTER.test(prev) && LETTER.test(next);
+};
+
+const scanFile = (file) => {
   const buf = fs.readFileSync(file);
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   const issues = [];
-  const hasBOM = buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf;
-  if (hasBOM) issues.push({ line: 1, col: 1, type: 'BOM', text: 'UTF-8 BOM' });
 
-  const content = buf.toString('utf8');
-  if (content.includes('\uFFFD')) {
-    const lines = content.split(/\r?\n/);
-    lines.forEach((l, i) => {
-      let col = l.indexOf('\uFFFD');
-      while (col !== -1) {
-        issues.push({ line: i + 1, col: col + 1, type: 'FFFD', text: l.trim().slice(0, 140) });
-        col = l.indexOf('\uFFFD', col + 1);
-      }
-    });
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    issues.push({ line: 1, col: 1, type: 'BOM', text: 'UTF-8 BOM' });
   }
 
-  const lines = content.split(/\r?\n/);
+  const lines = buf.toString('utf8').split(/\r?\n/);
   lines.forEach((line, i) => {
-    for (let j = 0; j < line.length; j++) {
+    let col = line.indexOf('\uFFFD');
+    while (col !== -1) {
+      issues.push({ line: i + 1, col: col + 1, type: 'FFFD', text: line.trim().slice(0, 160) });
+      col = line.indexOf('\uFFFD', col + 1);
+    }
+
+    for (let j = 0; j < line.length; j += 1) {
       if (line[j] !== '?') continue;
-      const prev = line[j - 1] || '';
-      const next = line[j + 1] || '';
-      const prevIsLetter = /\p{L}/u.test(prev);
-      const nextIsLetter = /\p{L}/u.test(next);
-      const nextIsQuestion = next === '?';
-      if (!prevIsLetter) continue;
-      if (!(nextIsLetter || nextIsQuestion || (next === ' ' && /\p{L}/u.test(line[j + 2] || '')))) continue;
-      if (isUrlQueryContext(line, j)) continue;
-      if (isTernaryOrJsOperator(line, j)) continue;
-      if (isRegexLike(line, j)) continue;
-
-      // Likely real sentence/question punctuation: "này? Sản", "không? Hành" (space + capital letter) or end quote.
-      if (next === ' ' && /\p{Lu}/u.test(line[j + 2] || '')) continue;
-      if ((next === "'" || next === '"' || next === '`' || next === ')' || next === '<') && prevIsLetter) continue;
-
-      // Corruption heuristic: ? inside a word (letter?letter), repeated ??, or ? before lowercase letter.
-      const looksCorrupt = nextIsQuestion || (nextIsLetter && /\p{Ll}/u.test(next)) || (nextIsLetter && /\p{Ll}/u.test(prev)) || (next === ' ' && /\p{Ll}/u.test(line[j + 2] || ''));
-      if (!looksCorrupt) continue;
-
-      // Skip likely English question marks in code comments (e.g. "threshold? tricky;")
-      const trimmed = line.trim();
-      if ((trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) && !nextIsQuestion && !(/[À-ỹ]/.test(line))) continue;
-
+      if (isQueryString(line, j) || isJsOperator(line, j) || isRegexOptional(line, j)) continue;
+      if (!isCorrupt(line, j)) continue;
       issues.push({ line: i + 1, col: j + 1, type: 'QUESTION_MARK', text: line.trim().slice(0, 160) });
     }
   });
 
   return { file: rel, issues };
-}
+};
 
-function main() {
-  const files = SCAN_DIRS.flatMap((d) => walk(path.join(ROOT, d))).sort();
-  const results = files.map(scanFile).filter((r) => r.issues.length > 0);
-  const total = results.reduce((n, r) => n + r.issues.length, 0);
-  const bom = results.reduce((n, r) => n + r.issues.filter((i) => i.type === 'BOM').length, 0);
-  const fffd = results.reduce((n, r) => n + r.issues.filter((i) => i.type === 'FFFD').length, 0);
-  const q = results.reduce((n, r) => n + r.issues.filter((i) => i.type === 'QUESTION_MARK').length, 0);
+const files = SCAN_DIRS.flatMap((dir) => walk(path.join(ROOT, dir))).sort();
+const results = files.map(scanFile).filter((r) => r.issues.length > 0);
+const count = (type) => results.reduce((n, r) => n + r.issues.filter((i) => i.type === type).length, 0);
+const bom = count('BOM');
+const fffd = count('FFFD');
+const questionMarks = count('QUESTION_MARK');
 
-  if (results.length === 0) {
-    console.log('[check:encoding] OK - no BOM/FFFD/suspicious question marks found in src/ and test/.');
-    process.exit(0);
-  }
-
-  console.log(`[check:encoding] Found ${total} issue(s): BOM=${bom}, FFFD=${fffd}, QUESTION_MARK=${q}`);
-  for (const r of results) {
-    for (const issue of r.issues) {
-      console.log(`- ${r.file}:${issue.line}:${issue.col} [${issue.type}] ${issue.text}`);
-    }
-  }
-  console.log('[check:encoding] Review QUESTION_MARK hits manually; some may be false positives (ternary/regex/URL).');
-
-  // Fail on likely corruption (FFFD or suspicious question marks). BOM is reported but non-blocking.
-  const blocking = fffd + q;
-  if (blocking > 0) process.exit(1);
-  console.log('[check:encoding] Only BOM warnings found (non-blocking).');
+if (!results.length) {
+  console.log('[check:encoding] OK - khong thay BOM/FFFD/dau ? bat thuong trong src/ va test/.');
   process.exit(0);
 }
 
-main();
+console.log(`[check:encoding] Found ${bom + fffd + questionMarks} issue(s): BOM=${bom}, FFFD=${fffd}, QUESTION_MARK=${questionMarks}`);
+for (const result of results) {
+  for (const issue of result.issues) {
+    console.log(`- ${result.file}:${issue.line}:${issue.col} [${issue.type}] ${issue.text}`);
+  }
+}
+
+// Secret/code hỏng thì phải chặn; BOM chỉ cảnh báo.
+if (fffd + questionMarks > 0) process.exit(1);
+console.log('[check:encoding] Only BOM warnings found (non-blocking).');

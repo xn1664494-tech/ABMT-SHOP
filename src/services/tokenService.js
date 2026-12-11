@@ -1,18 +1,11 @@
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../config/jwtSecret');
 
 const ISSUER = 'abmt-shop';
 const AUDIENCE = 'abmt-shop-client';
 
 const ACCESS_COOKIE = 'accessToken';
 const REFRESH_COOKIE = 'refreshToken';
-
-const getSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error('Thieu JWT_SECRET trong bien moi truong');
-  }
-  return secret;
-};
 
 const accessTokenTtl = () => process.env.JWT_ACCESS_EXPIRES_IN || '15m';
 const refreshTokenTtl = () => process.env.JWT_REFRESH_EXPIRES_IN || '7d';
@@ -35,7 +28,7 @@ const ttlToMs = (ttl) => {
 const signAccessToken = (user) =>
   jwt.sign(
     { sub: String(user._id || user.id), role: user.role, ver: user.tokenVersion || 0 },
-    getSecret(),
+    getJwtSecret(),
     {
       expiresIn: accessTokenTtl(),
       issuer: ISSUER,
@@ -46,7 +39,7 @@ const signAccessToken = (user) =>
 const signRefreshToken = (user, tokenVersion = 0) =>
   jwt.sign(
     { sub: String(user._id || user.id), ver: tokenVersion, type: 'refresh' },
-    getSecret(),
+    getJwtSecret(),
     {
       expiresIn: refreshTokenTtl(),
       issuer: ISSUER,
@@ -55,7 +48,7 @@ const signRefreshToken = (user, tokenVersion = 0) =>
   );
 
 const verifyToken = (token) =>
-  jwt.verify(token, getSecret(), { issuer: ISSUER, audience: AUDIENCE });
+  jwt.verify(token, getJwtSecret(), { issuer: ISSUER, audience: AUDIENCE });
 
 /**
  * Cookie access token: HttpOnly, SameSite=Strict, Secure bật ở production.

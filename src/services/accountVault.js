@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { getJwtSecret } = require('../config/jwtSecret');
 const {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
@@ -26,11 +27,7 @@ const getVaultKey = () => {
     return crypto.createHash('sha256').update(secret).digest();
   }
 
-  const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret) {
-    throw new Error('Thieu JWT_SECRET trong bien moi truong');
-  }
-  return crypto.createHash('sha256').update(`account-vault:${jwtSecret}`).digest();
+  return crypto.createHash('sha256').update(`account-vault:${getJwtSecret()}`).digest();
 };
 
 const encode = (value) => Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
@@ -56,13 +53,13 @@ const decrypt = (raw) => {
   if (parts.length !== 3) return [];
 
   try {
-    getVaultKey();
+    const key = getVaultKey();
     const iv = Buffer.from(parts[0], 'base64url');
     const tag = Buffer.from(parts[1], 'base64url');
     const ciphertext = Buffer.from(parts[2], 'base64url');
     if (iv.length !== IV_LENGTH) return [];
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, getVaultKey(), iv);
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
     decipher.setAuthTag(tag);
     const plain = Buffer.concat([
       decipher.update(ciphertext),

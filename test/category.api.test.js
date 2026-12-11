@@ -14,7 +14,7 @@ const User = require('../src/model/User');
 
 const agent = request.agent(app);
 
-const JWT_SECRET = 'test-secret';
+const JWT_SECRET = 'test-jwt-secret-at-least-32-characters-long';
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
 const ISSUER = 'abmt-shop';
