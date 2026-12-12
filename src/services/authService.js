@@ -6,6 +6,12 @@ const { maskPhone } = require('../utils/maskPhone');
 
 const BCRYPT_ROUNDS = 10;
 
+// Hash giả cố định: khi email không tồn tại ta vẫn chạy một phép bcrypt.compare
+// tương đương email có thật, tránh lộ tài khoản qua thời gian phản hồi
+// (user enumeration). Giá trị này không gắn với bất kỳ mật khẩu thật nào.
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$iAWbBqQXRhKRa0jWjFq7teXR4PKrr.7Ak/mm2djImO.kkN4rMup.e';
+
 /**
  * Chuẩn hóa dữ liệu user trả về client: tuyệt đối không lộ passwordHash.
  */
@@ -61,6 +67,8 @@ const loginUser = async ({ email, password }) => {
   }).select('+password');
 
   if (!user) {
+    // Cân bằng thời gian với nhánh email tồn tại (bcrypt.compare bên dưới).
+    await bcrypt.compare(password, DUMMY_PASSWORD_HASH).catch(() => false);
     throw new ErrorResponse('Email hoac mat khau khong chinh xac', 401);
   }
 

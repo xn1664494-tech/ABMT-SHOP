@@ -88,14 +88,34 @@ const ensureCategoryValid = async (categoryId) => {
  * Trừ kho điều kiện cho danh sách dòng hàng.
  * items: Array<{ productId, variantSku, qty }>
  * CAS trên đúng (_id, sku) với stock >= qty để tránh oversell.
- * Tự hoàn các dòng đã trừ nếu có dòng lỗi, rồi ném ErrorResponse.
+ *
+ * - `session`: chạy trong transaction (multi-document, cần replica set) để
+ *   toàn bộ các dòng trừ kho là một khối nguyên tử.
+ * - `skipNotifications`: hoãn cảnh báo tồn kho cho tới sau khi transaction commit
+ *   (đọc bên ngoài transaction sẽ không thấy thay đổi chưa commit).
+ * - Khi KHÔNG có transaction, vẫn tự hoàn các dòng đã trừ nếu có dòng lỗi; mỗi
+ *   dòng được hoàn độc lập để một lỗi không chặn các dòng còn lại.
  */
-async function decrementStock(items) {
+async function decrementStock(items, { session = null, skipNotifications = false } = {}) {
   const deducted = [];
+  const queryOptions = session ? { session } : undefined;
+
+  const rollback = async () => {
+    for (const line of deducted) {
+      try {
+        await restoreStock([line], { session });
+      } catch (error) {
+        console.error(
+          '[stock] hoan kho that bai qty=' + line.qty
+            + ' loi=' + ((error && error.name) || 'Error'),
+        );
+      }
+    }
+  };
 
   for (const item of items || []) {
     if (!Number.isInteger(item.qty) || item.qty <= 0) {
-      await restoreStock(deducted);
+      await rollback();
       throw new ErrorResponse('Số lượng đặt hàng không hợp lệ', 400);
     }
 
@@ -106,11 +126,12 @@ async function decrementStock(items) {
         'variants.stock': { $gte: item.qty },
         isDeleted: false,
       },
-      { $inc: { 'variants.$.stock': -item.qty } }
+      { $inc: { 'variants.$.stock': -item.qty } },
+      queryOptions
     );
 
     if (updateResult.modifiedCount === 0) {
-      await restoreStock(deducted);
+      await rollback();
       throw new ErrorResponse(
         `Không đủ tồn kho cho SKU ${item.variantSku}`,
         409
@@ -120,8 +141,10 @@ async function decrementStock(items) {
     deducted.push({ ...item });
   }
 
-  try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed:', (e && e.name) || 'Error'); }
-  return { ok: true };
+  if (!skipNotifications) {
+    try { await notifyLowStockForItems(deducted); } catch (e) { console.warn('[notification] low stock hook failed:', (e && e.name) || 'Error'); }
+  }
+  return { ok: true, deducted };
 }
 
 async function notifyLowStockForItems(items) {
@@ -163,9 +186,10 @@ async function notifyLowStockForItems(items) {
  * Dùng khi hủy đơn hoặc rollback tạo đơn thất bại.
  * Caller phải chặn double-restore bằng Order.stockRestoredAt (xem T6-1-3).
  */
-async function restoreStock(items) {
+async function restoreStock(items, { session = null } = {}) {
   const restored = [];
   const skipped = [];
+  const queryOptions = session ? { session } : undefined;
 
   for (const item of items || []) {
     if (
@@ -191,14 +215,17 @@ async function restoreStock(items) {
       update.$addToSet = { restockMarkers: key };
     }
 
-    const result = await Product.updateOne(filter, update);
+    const result = await Product.updateOne(filter, update, queryOptions);
     if (result.modifiedCount !== 1) {
       if (key) {
-        const alreadyRestored = await Product.exists({
-          _id: item.productId,
-          'variants.sku': item.variantSku,
-          restockMarkers: key,
-        });
+        const alreadyRestored = await Product.exists(
+          {
+            _id: item.productId,
+            'variants.sku': item.variantSku,
+            restockMarkers: key,
+          },
+          queryOptions
+        );
         if (alreadyRestored) {
           skipped.push({ key, reason: 'already_restored' });
           continue;
@@ -354,4 +381,5 @@ module.exports = {
 
   decrementStock,
   restoreStock,
+  notifyLowStockForItems,
 };
