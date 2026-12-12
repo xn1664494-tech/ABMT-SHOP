@@ -61,19 +61,20 @@
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Xác nhận lịch lấy hàng',
-      message: 'Chọn ngày dự kiến lấy hàng.',
+      message: 'Chọn đơn vị vận chuyển, mã vận đơn và ngày lấy hàng.',
       successMessage: 'Đã xác nhận lịch lấy hàng.',
-      fields: ['date'],
-      required: ['date'],
+      fields: ['carrier', 'trackingCode', 'date', 'note'],
+      required: ['carrier', 'trackingCode', 'date'],
       extraBody: { action: 'confirm_pickup' },
     },
     'return-mark-shipping': {
       endpoint: function (code) { return '/api/admin/orders/' + encodeURIComponent(code) + '/return/process'; },
       method: 'PATCH',
       title: 'Shipper đã lấy hàng',
-      message: 'Xác nhận shipper đã lấy hàng và đang hoàn về.',
+      message: 'Xác nhận đơn vị vận chuyển và mã vận đơn khi shipper đã lấy hàng.',
       successMessage: 'Đã cập nhật trạng thái hoàn hàng.',
-      fields: [],
+      fields: ['carrier', 'trackingCode', 'note'],
+      required: ['carrier', 'trackingCode'],
       extraBody: { action: 'mark_shipping' },
     },
     'return-receive': {
@@ -218,8 +219,12 @@
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
 
-    // Với hành động bàn giao: tự sinh mã vận đơn gợi ý để admin chỉ cần bấm Xác nhận.
-    if (action === 'ship-order') {
+    // Với hành động cần vận chuyển (bàn giao / hoàn hàng): tự sinh mã vận đơn gợi ý
+    // để admin chỉ cần bấm Xác nhận. Trước đây các action hoàn hàng thiếu bước này
+    // nên dialog không có ô nhập đơn vị vận chuyển/mã vận đơn.
+    var needsShipping = (config.fields || []).indexOf('carrier') !== -1
+      && (config.fields || []).indexOf('trackingCode') !== -1;
+    if (action === 'ship-order' || needsShipping) {
       ensureTrackingForShip();
     }
   }
