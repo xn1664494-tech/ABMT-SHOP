@@ -2,6 +2,7 @@
 node_modules/
 
 # environment
+.env
 .env.*
 !.env.example
 !.env.test.example

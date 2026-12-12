@@ -106,6 +106,16 @@
     },
   };
 
+  var dialog = null;
+  var dialogForm = null;
+  var dialogTitle = null;
+  var dialogMessage = null;
+  var dialogError = null;
+  var confirmButton = null;
+  var cancelButton = null;
+  var pending = null;
+  var trackingManual = false;
+
   function toast() {
     return window.ABMT && window.ABMT.toast ? window.ABMT.toast : null;
   }
@@ -154,6 +164,88 @@
       tracking.value = prefix + digits;
       if (force) trackingManual = false;
     }
+  }
+
+  function openDialog(action, code) {
+    var config = ACTIONS[action];
+    if (!config || !code || !dialog) return;
+
+    pending = { action: action, code: code, config: config };
+    dialogTitle.textContent = config.title;
+    dialogMessage.textContent = config.message;
+    dialogError.hidden = true;
+    dialogError.textContent = '';
+    trackingManual = false;
+
+    Array.prototype.forEach.call(dialogForm.querySelectorAll('[data-dialog-field]'), function (field) {
+      var name = field.getAttribute('data-dialog-field');
+      field.hidden = config.fields.indexOf(name) === -1;
+    });
+    Array.prototype.forEach.call(dialogForm.querySelectorAll('input, select, textarea'), function (inp) {
+      if (inp.type === 'checkbox') inp.checked = inp.name === 'restock';
+      else if (inp.type === 'radio') inp.checked = inp.value === 'ok';
+      else if (inp.tagName === 'SELECT') inp.value = '';
+      else inp.value = '';
+    });
+
+    var required = config.required || [];
+    var noteLabel = dialogForm.querySelector('[data-note-label]');
+    if (noteLabel) {
+      var base = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Ghi chú / Lý do' : 'Ghi chú';
+      noteLabel.textContent = base;
+      // remove old star
+      var oldStar = noteLabel.querySelector('.adm-req');
+      if (oldStar) oldStar.remove();
+      if (required.indexOf('note') !== -1) {
+        var star = document.createElement('span');
+        star.className = 'adm-req';
+        star.setAttribute('aria-hidden', 'true');
+        star.textContent = ' *';
+        noteLabel.appendChild(star);
+      }
+    }
+    var noteInput = dialogForm.querySelector('[name="note"]');
+    if (noteInput) noteInput.placeholder = (action === 'return-reject' || action === 'return-reject-inspection') ? 'Nhập lý do (bắt buộc)' : 'Nhập ghi chú (nếu có)';
+
+    toggleCancelNote();
+
+    // Luôn bật lại nút xác nhận khi mở dialog (tránh bị kẹt disabled từ lần lỗi trước).
+    if (confirmButton) {
+      confirmButton.disabled = false;
+      confirmButton.removeAttribute('aria-busy');
+    }
+
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+
+    // Với hành động bàn giao: tự sinh mã vận đơn gợi ý để admin chỉ cần bấm Xác nhận.
+    if (action === 'ship-order') {
+      ensureTrackingForShip();
+    }
+  }
+
+  async function ensureTrackingForShip() {
+    var carrier = carrierField();
+    var tracking = trackingField();
+    if (!carrier || !tracking) return;
+    // Mặc định chọn hãng đầu tiên nếu chưa chọn (tránh nút bị hiểu nhầm là không bấm được).
+    if (!String(carrier.value || '').trim() && carrier.options && carrier.options.length > 1) {
+      carrier.value = carrier.options[1].value;
+    }
+    if (!String(tracking.value || '').trim()) {
+      try { await generateTracking(true); } catch (e) { /* admin có thể nhập tay */ }
+    }
+  }
+
+  function toggleCancelNote() {
+    var field = dialogForm.querySelector('[data-dialog-field="cancelNote"]');
+    var select = dialogForm.querySelector('[name="reasonCode"]');
+    var counter = dialogForm.querySelector('[data-cancel-note-counter]');
+    var note = dialogForm.querySelector('[name="cancelNote"]');
+    if (!field) return;
+    var isCancel = pending && pending.action === 'cancel-order';
+    field.hidden = !isCancel || !select || select.value !== 'other';
+    if (counter && note) counter.textContent = String(note.value || '').length + '/300';
   }
 
   function readCancelBody() {
