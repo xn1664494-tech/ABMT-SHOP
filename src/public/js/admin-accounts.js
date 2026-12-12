@@ -104,7 +104,7 @@
   }
 
   function renderDetail(user, revealed, summary) {
-    if (!user) { if (detailBody) detailBody.innerHTML = '<p class="adm-empty-item">Kh?ng t?m th?y t?i kho?n.</p>'; return; }
+    if (!user) { if (detailBody) detailBody.innerHTML = '<p class="adm-empty-item">Không thấy tài khoản.</p>'; return; }
     var isSelf = String(user.id) === String(PAGE.currentUserId);
     var isDeleted = Boolean(user.isDeleted);
     var statusLabel = isDeleted ? '?? x?a' : (user.status === 'active' ? 'Ho?t ??ng' : 'B? kh?a');
@@ -301,9 +301,9 @@
         openBlockDialog(user);
         return;
       }
-      if (!(await confirmDialog('M? kh?a t?i kho?n ' + (user.name || user.email) + '?'))) return;
+      if (!(await confirmDialog('Mở khóa tài khoản ' + (user.name || user.email) + '?'))) return;
       client.patch('/api/admin/users/' + encodeURIComponent(user.id) + '/status', { status: nextStatus })
-        .then(function () { toast('?? m? kh?a t?i kho?n.', 'success'); window.location.reload(); })
+        .then(function () { toast('Đã mở khóa tài khoản.', 'success'); window.location.reload(); })
         .catch(function (err) { toast((err && err.message) || 'Kh?ng th? c?p nh?t tr?ng th?i.', 'error'); });
       return;
     }
@@ -519,17 +519,6 @@ if (action === 'delete') {
     });
   }
 
-  function setPasswordStep(step) {
-    var dialog = document.getElementById('acc-password-dialog');
-    if (!dialog) return;
-    var step2 = dialog.querySelector('[data-acc-pw-step2]');
-    var input = dialog.querySelector('input[name="adminPassword"]');
-    var submit = dialog.querySelector('[data-acc-pw-submit]');
-    if (step2) step2.hidden = step !== 2;
-    if (input) input.disabled = step === 2;
-    if (submit) submit.hidden = step === 2;
-  }
-
   var pwCountdownTimer = null;
   var pwVerified = false;
 
@@ -650,7 +639,7 @@ var blockTarget = null;
     if (!d || !form) return;
     form.reset();
     var name = form.querySelector('[data-acc-block-name]');
-    if (name) name.textContent = user.name || user.email || 't?i kho?n n?y';
+    if (name) name.textContent = user.name || user.email || 'tài khoản này';
     var otherWrap = form.querySelector('[data-acc-block-other-wrap]');
     if (otherWrap) otherWrap.hidden = true;
     form.querySelectorAll('[data-acc-block-err]').forEach(function(el){ el.hidden=true; el.textContent=''; });
@@ -676,20 +665,20 @@ var blockTarget = null;
       form.querySelectorAll('[data-acc-block-err]').forEach(function(el){ el.hidden=true; el.textContent=''; });
       var general = form.querySelector('[data-acc-block-error]'); if(general){ general.hidden=true; general.textContent=''; }
       var hasErr=false;
-      if(!reasonCode){ var e1=form.querySelector('[data-acc-block-err="reasonCode"]'); if(e1){e1.textContent='Vui l?ng ch?n l? do kh?a.'; e1.hidden=false;} hasErr=true; }
-      if(reasonCode==='other' && reasonText.length < 10){ var e2=form.querySelector('[data-acc-block-err="reasonText"]'); if(e2){e2.textContent='Vui l?ng nh?p m? t? l? do kh?c (10-300 k? t?).'; e2.hidden=false;} hasErr=true; }
+      if(!reasonCode){ var e1=form.querySelector('[data-acc-block-err="reasonCode"]'); if(e1){e1.textContent='Vui lòng chọn lý do khóa.'; e1.hidden=false;} hasErr=true; }
+      if(reasonCode==='other' && reasonText.length < 10){ var e2=form.querySelector('[data-acc-block-err="reasonText"]'); if(e2){e2.textContent='Vui lòng nhập mô tả lý do khác (10-300 ký tự).'; e2.hidden=false;} hasErr=true; }
       if(hasErr) return;
       var submit = form.querySelector('[data-acc-block-submit]'); if(submit) submit.disabled=true;
       client.patch('/api/admin/users/' + encodeURIComponent(blockTarget.id) + '/status', { status:'blocked', reasonCode:reasonCode, reasonText:reasonText, note:note })
         .then(function(){
-          toast('?? kh?a t?i kho?n.', 'success');
+          toast('Đã khóa tài khoản.', 'success');
           closeDialog('acc-block-dialog');
           var id = blockTarget.id;
           blockTarget = null;
           window.location.reload(); // id, false);
         })
         .catch(function(err){
-          var msg = (err && err.message) || 'Kh?ng th? kh?a t?i kho?n.';
+          var msg = (err && err.message) || 'Không thể khóa tài khoản.';
           var details = err && (err.errors || err.details);
           if(Array.isArray(details) && details.length){
             details.forEach(function(it){

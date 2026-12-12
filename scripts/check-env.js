@@ -1,11 +1,17 @@
 /**
- * Kiem tra bien moi truong bat buoc ma KHONG in gia tri bi mat.
- * Cach dung: node scripts/check-env.js
+ * Kiểm tra biến môi trường bắt buộc mà KHÔNG in giá trị bí mật.
+ * Cách dùng: node scripts/check-env.js
  */
 require('dotenv').config();
+const { MIN_JWT_SECRET_LENGTH } = require('../src/config/jwtSecret');
 
-const required = ['MONGODB_URI', 'JWT_SECRET'];
-const optional = [
+// minLength > 0 nghĩa là giá trị phải đủ mạnh, không chỉ "có mặt".
+const REQUIRED = [
+  { name: 'MONGODB_URI' },
+  { name: 'JWT_SECRET', minLength: MIN_JWT_SECRET_LENGTH },
+];
+
+const OPTIONAL = [
   'NODE_ENV',
   'PORT',
   'DB_MAX_RETRIES',
@@ -17,31 +23,32 @@ const optional = [
   'AUTH_RATE_LIMIT_MAX',
 ];
 
-const status = (name) => {
-  const value = process.env[name];
-  if (!value || !String(value).trim()) return 'MISSING';
-  return `SET (${String(value).length} ky tu)`;
-};
-
 let failed = false;
 
+const report = (name, minLength = 0) => {
+  const value = String(process.env[name] || '').trim();
+  if (!value) {
+    failed = true;
+    console.log(`- ${name}: MISSING`);
+    return;
+  }
+  const tooShort = minLength > 0 && value.length < minLength;
+  if (tooShort) failed = true;
+  const note = tooShort ? ` - can toi thieu ${minLength}` : '';
+  console.log(`- ${name}: SET (${value.length} ky tu)${note}`);
+};
+
 console.log('Bien moi truong bat buoc:');
-for (const name of required) {
-  const state = status(name);
-  if (state === 'MISSING') failed = true;
-  console.log(`- ${name}: ${state}`);
-}
+REQUIRED.forEach(({ name, minLength }) => report(name, minLength));
 
 console.log('\nBien moi truong tuy chon:');
-for (const name of optional) {
-  console.log(`- ${name}: ${status(name)}`);
-}
+OPTIONAL.forEach((name) => report(name));
 
-if (process.env.MONGODB_URI && /^mongodb(\+srv)?:\/\//.test(process.env.MONGODB_URI)) {
-  const withoutParams = process.env.MONGODB_URI.split('?')[0];
-  const scheme = withoutParams.startsWith('mongodb+srv://') ? 'mongodb+srv' : 'mongodb';
+const uri = process.env.MONGODB_URI;
+if (uri && /^mongodb(\+srv)?:\/\//.test(uri)) {
+  const scheme = uri.startsWith('mongodb+srv://') ? 'mongodb+srv' : 'mongodb';
   console.log(`\nMONGODB_URI: scheme=${scheme}, dinh dang hop le`);
-} else if (process.env.MONGODB_URI) {
+} else if (uri) {
   failed = true;
   console.log('\nMONGODB_URI: SAI DINH DANG');
 }

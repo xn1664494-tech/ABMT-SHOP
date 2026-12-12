@@ -1,6 +1,15 @@
 require('dotenv').config();
-const express = require('express');
-const path = require('path');
+
+// Một số mạng nội bộ không phân giải được SRV của MongoDB Atlas; chỉ đổi DNS
+// khi cấu hình tường minh, vd DNS_SERVERS=1.1.1.1,8.8.8.8.
+const dnsServers = String(process.env.DNS_SERVERS || '')
+  .split(',')
+  .map((server) => server.trim())
+  .filter(Boolean);
+if (dnsServers.length) {
+  require('node:dns/promises').setServers(dnsServers);
+}
+
 const app = require('./app');
 const connectDB = require('./config/db');
 const { startAutoCompleteOrders } = require('./jobs/autoCompleteOrders');

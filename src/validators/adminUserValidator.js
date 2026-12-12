@@ -77,7 +77,7 @@ const verifyAdminPasswordSchema = z
 
 const setAdminUserPasswordSchema = z
   .object({
-    // targetUserId lấy từ params; body chỉ cần mật khẩu mới.
+    // Tài khoản cần đặt mật khẩu lấy từ route param (:userId), không lấy từ body.
     newPassword: z
       .string({ error: 'Mật khẩu mới phải là chuỗi' })
       .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự')

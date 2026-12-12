@@ -18,6 +18,7 @@ const notFound = require('../src/middleware/404');
 const errorHandler = require('../src/middleware/errorHandler');
 const securityHeaders = require('../src/middleware/securityHeaders');
 const htmlSafety = require('../src/utils/htmlSafety');
+const { assetUrl } = require('../src/utils/assetUrl');
 
 const seedUser = () =>
   fakeUserModel.create({
@@ -152,6 +153,7 @@ test('T5: loi 500 production (HTML) khong lo error.message hoac stack trace', as
     mini.use((req, res, next) => {
       res.locals.escapeHtml = htmlSafety.escapeHtml;
       res.locals.safeHref = htmlSafety.safeHref;
+      res.locals.assetUrl = assetUrl;
       next();
     });
     mini.get('/boom', () => {

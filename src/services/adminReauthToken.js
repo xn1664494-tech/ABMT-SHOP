@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const ErrorResponse = require('../utils/appError');
+const { getJwtSecret } = require('../config/jwtSecret');
 
 /**
  * Token ngắn hạn (2 phút) chứng minh admin vừa nhập đúng mật khẩu của chính mình.
@@ -16,12 +17,6 @@ const TOKEN_COOKIE = 'adminReauthToken';
 const MAX_TRACKED = 5000;
 
 const usedTokens = new Map(); // jti -> thời điểm hết hạn (ms)
-
-const getSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error('Thiếu JWT_SECRET trong biến môi trường');
-  return secret;
-};
 
 const pruneUsedTokens = (now = Date.now()) => {
   for (const [jti, expiresAt] of usedTokens) {
@@ -51,7 +46,7 @@ const issueAdminReauthToken = ({ adminId, targetUserId }) => {
       purpose: PURPOSE,
       jti,
     },
-    getSecret(),
+    getJwtSecret(),
     { expiresIn: TTL_SECONDS, issuer: ISSUER, audience: AUDIENCE },
   );
   return { token, jti, expiresIn: TTL_SECONDS };
@@ -64,7 +59,7 @@ const consumeAdminReauthToken = ({ token, adminId, targetUserId }) => {
 
   let payload;
   try {
-    payload = jwt.verify(token, getSecret(), { issuer: ISSUER, audience: AUDIENCE });
+    payload = jwt.verify(token, getJwtSecret(), { issuer: ISSUER, audience: AUDIENCE });
   } catch (error) {
     throw new ErrorResponse('Phiên xác thực đã hết hạn, vui lòng xác thực lại', 403);
   }

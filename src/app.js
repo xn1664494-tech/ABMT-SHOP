@@ -82,6 +82,11 @@ app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(nosqlSanitize);
 app.use(cookieParser());
 
+// Smoke check: server còn sống (khai báo trước routes để không bị catch-all chặn).
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 // Routes — API chỉ mount dưới /api, trang HTML mount dưới /
 app.use('/api', apiRoutes);
 // Middleware nhận biết người dùng hiện tại chỉ cho route trang (EJS), không áp cho /api
@@ -89,11 +94,6 @@ app.use(currentUser);
 app.use(require('./middleware/navCategories').navCategories);
 app.use(require('./middleware/backNavigation').backNavigation);
 app.use('/', routes);
-
-// Smoke check: server còn sống
-app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok" });
-});
 
 // 404 cho route không khớp — sau toàn bộ routes
 app.use(notFound);

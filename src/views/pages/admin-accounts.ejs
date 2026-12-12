@@ -255,33 +255,33 @@
 
 <dialog id="acc-block-dialog" class="adm-dialog" aria-labelledby="acc-block-title">
   <form data-draft="off" method="dialog" id="acc-block-form" novalidate>
-    <header><h3 id="acc-block-title">Kh?a t?i kho?n</h3></header>
+    <header><h3 id="acc-block-title">Khóa tài khoản</h3></header>
     <div class="adm-dialog-body">
-      <p class="adm-hint">Ch?n l? do kh?a t?i kho?n <b data-acc-block-name>n?y</b>. H?nh ??ng s? ???c ghi nh?n v?o nh?t k?.</p>
-      <label class="adm-field"><span class="adm-label">L? do kh?a <span class="adm-req">*</span></span>
+      <p class="adm-hint">Chọn lý do khóa tài khoản <b data-acc-block-name>này</b>. Hành động sẽ được ghi nhận vào nhật ký.</p>
+      <label class="adm-field"><span class="adm-label">Lý do khóa <span class="adm-req">*</span></span>
         <select class="adm-input" name="reasonCode" id="acc-block-reason" required>
-          <option value="">-- Ch?n l? do --</option>
-          <option value="community_violation">Vi ph?m ti?u chu?n c?ng ??ng</option>
-          <option value="spam_abuse">Spam ho?c l?m d?ng chat, ??nh gi?</option>
-          <option value="fraud_order_payment">Gian l?n ??n h?ng, thanh to?n</option>
-          <option value="unverified_account">Th?ng tin t?i kho?n kh?ng x?c th?c</option>
-          <option value="other">Kh?c</option>
+          <option value="">-- Chọn lý do --</option>
+          <option value="community_violation">Vi phạm tiêu chuẩn cộng đồng</option>
+          <option value="spam_abuse">Spam hoặc lạm dụng chat, đánh giá</option>
+          <option value="fraud_order_payment">Gian lận đơn hàng, thanh toán</option>
+          <option value="unverified_account">Thông tin tài khoản không xác thực</option>
+          <option value="other">Khác</option>
         </select>
       </label>
       <p class="adm-field-error" data-acc-block-err="reasonCode" hidden></p>
       <label class="adm-field" data-acc-block-other-wrap hidden>
-        <span class="adm-label">M? t? l? do kh?c <span class="adm-req">*</span></span>
-        <textarea class="adm-input" name="reasonText" id="acc-block-reason-text" rows="3" maxlength="300" placeholder="Nh?p m? t? c? th? (10-300 k? t?)"></textarea>
+        <span class="adm-label">Mô tả lý do khác <span class="adm-req">*</span></span>
+        <textarea class="adm-input" name="reasonText" id="acc-block-reason-text" rows="3" maxlength="300" placeholder="Nhập mô tả cụ thể (10-300 ký tự)"></textarea>
       </label>
       <p class="adm-field-error" data-acc-block-err="reasonText" hidden></p>
-      <label class="adm-field"><span class="adm-label">Ghi ch? n?i b? (t?y ch?n)</span>
-        <textarea class="adm-input" name="note" id="acc-block-note" rows="2" maxlength="500" placeholder="Ch? hi?n th? n?i b? qu?n tr?"></textarea>
+      <label class="adm-field"><span class="adm-label">Ghi chú nội bộ (tùy chọn)</span>
+        <textarea class="adm-input" name="note" id="acc-block-note" rows="2" maxlength="500" placeholder="Chỉ hiển thị nội bộ quản trị"></textarea>
       </label>
       <p class="adm-dialog-error" data-acc-block-error hidden></p>
     </div>
     <footer>
-      <button type="button" class="adm-btn adm-btn--ghost" data-acc-block-cancel>H?y</button>
-      <button type="submit" class="adm-btn adm-btn--danger" data-acc-block-submit>Kh?a t?i kho?n</button>
+      <button type="button" class="adm-btn adm-btn--ghost" data-acc-block-cancel>Hủy</button>
+      <button type="submit" class="adm-btn adm-btn--danger" data-acc-block-submit>Khóa tài khoản</button>
     </footer>
   </form>
 </dialog>

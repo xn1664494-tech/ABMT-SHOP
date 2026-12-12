@@ -20,7 +20,11 @@ const base = (overrides = {}) => ({
   name: 'Áo Thun Basic',
   category: CATEGORY_ID,
   basePrice: 199000,
-  images: ['https://cdn.example.com/ao.jpg'],
+  images: [
+    'https://cdn.example.com/ao-1.jpg',
+    'https://cdn.example.com/ao-2.jpg',
+    'https://cdn.example.com/ao-3.jpg',
+  ],
   variants: [variant()],
   ...overrides,
 });
@@ -50,7 +54,7 @@ test('T3-2-2: validate create chuan hoa du lieu hop le', () => {
   );
 
   assert.equal(data.name, 'Áo Thun Basic');
-  assert.equal(data.images.length, 1);
+  assert.equal(data.images.length, 3);
   assert.equal(data.variants[0].size, 'M');
   assert.equal(data.variants[0].sku, 'SP-AO-901-M-DEN');
   assert.equal(data.variants[0].stock, 0);

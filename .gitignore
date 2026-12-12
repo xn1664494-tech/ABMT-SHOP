@@ -2,7 +2,6 @@
 node_modules/
 
 # environment
-.env
 .env.*
 !.env.example
 !.env.test.example
@@ -38,9 +37,8 @@ build/
 src/public/css/*.min.css
 src/public/js/*.min.js
 
-# uploaded return evidence images (runtime data)
-src/public/uploads/returns/
+# uploaded evidence / return / review images (runtime data, khong commit)
+src/public/uploads/
 
 # Product source images (heavy originals)
 /data-source/Ảnh sản phẩm/anh-san-pham/
-

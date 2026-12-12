@@ -82,8 +82,8 @@ const generateTempPassword = () => {
 };
 
 /**
- * Mật khẩu tạm 10 ký tự cho luồng "Mật khẩu" đã xác thực lại: chỉ gồm chữ
- * hoa, chữ thường và chữ số, đảm bảo có đủ cả ba nhóm.
+ * Mật khẩu tạm 12 ký tự cho luồng "Mật khẩu" đã xác thực lại: gồm chữ
+ * hoa, chữ thường, chữ số và ký hiệu, đảm bảo có đủ cả bốn nhóm.
  */
 const generateSecureTempPassword = (length = 12) => {
   const groups = [
@@ -673,16 +673,9 @@ const validateNewPasswordStrength = (password) => {
  * Đặt mật khẩu mới cho tài khoản đích sau khi đã xác thực lại admin.
  * Token xác thực ngắn hạn chỉ dùng 1 lần. Mật khẩu được hash; DB không lưu bản rõ.
  * tokenVersion tăng để buộc đăng nhập lại.
+ * Audit chỉ ghi ai/khi nào/tài khoản nào và tokenVersion; tuyệt đối không ghi mật khẩu.
  */
-const setUserPassword = async ({ targetUserId, actor, reauthToken, newPassword }) => {
-  await assertPasswordTarget({ targetUserId, actor });
-  consumeAdminReauthToken({
-    token: reauthToken,
-    adminId: actor._id || actor.id,
-    targetUserId,
-  });
-
-  const plainPassword = validateNewPasswordStrength(newPassword);
+const applyNewPassword = async ({ targetUserId, actor, plainPassword }) => {
   const passwordHash = await bcrypt.hash(plainPassword, 10);
   const updated = await User.findByIdAndUpdate(
     targetUserId,
@@ -714,11 +707,36 @@ const setUserPassword = async ({ targetUserId, actor, reauthToken, newPassword }
   };
 };
 
-// Gi? t??ng th?ch t?n c?.
+/**
+ * Chặn thao tác mật khẩu khi: không phải admin, nhắm chính mình/tài khoản admin,
+ * tài khoản đã xoá, hoặc thiếu/hết hạn/sai token xác thực lại (dùng 1 lần).
+ */
+const assertPasswordChangeAllowed = async ({ targetUserId, actor, reauthToken }) => {
+  await assertPasswordTarget({ targetUserId, actor });
+  consumeAdminReauthToken({
+    token: reauthToken,
+    adminId: actor._id || actor.id,
+    targetUserId,
+  });
+};
+
+/**
+ * Đặt mật khẩu mới cho tài khoản đích sau khi đã xác thực lại admin.
+ * Token xác thực ngắn hạn chỉ dùng 1 lần. Mật khẩu được hash; DB không lưu bản rõ.
+ */
+const setUserPassword = async ({ targetUserId, actor, reauthToken, newPassword }) => {
+  await assertPasswordChangeAllowed({ targetUserId, actor, reauthToken });
+  const plainPassword = validateNewPasswordStrength(newPassword);
+  return applyNewPassword({ targetUserId, actor, plainPassword });
+};
+
+// Giữ tương thích tên cũ: cấp mật khẩu tạm 12 ký tự để người dùng đăng nhập rồi đổi lại.
+// Mật khẩu tạm không đi qua validateNewPasswordStrength (không yêu cầu ký hiệu đặc biệt).
 const issueTempPassword = async ({ targetUserId, actor, reauthToken }) => {
+  await assertPasswordChangeAllowed({ targetUserId, actor, reauthToken });
   const tempPassword = generateSecureTempPassword(12);
   return {
-    ...(await setUserPassword({ targetUserId, actor, reauthToken, newPassword: tempPassword })),
+    ...(await applyNewPassword({ targetUserId, actor, plainPassword: tempPassword })),
     tempPassword,
     expiresInSeconds: 60,
   };
@@ -748,5 +766,6 @@ module.exports = {
   resetUserPassword,
   setUserPassword,
   verifyAdminPassword,
+  setUserPassword,
   issueTempPassword,
 };

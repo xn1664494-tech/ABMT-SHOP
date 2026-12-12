@@ -97,7 +97,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['active', 'blocked'],
       default: 'active',
-      index: true,
     },
     // Lý do khóa tài khoản (admin đặt khi khóa; xóa khi mở khóa)
     blockedReasonCode: { type: String, trim: true, maxlength: 60, default: null },

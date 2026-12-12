@@ -9,7 +9,11 @@ function basePayload(overrides) {
     category: '507f1f77bcf86cd799439011',
     basePrice: 200000,
     description: '',
-    images: [],
+    images: [
+      'https://cdn.example.com/sp-1.jpg',
+      'https://cdn.example.com/sp-2.jpg',
+      'https://cdn.example.com/sp-3.jpg',
+    ],
     variants: [
       { size: 'M', color: 'Den', sku: 'SP-AO-001-M-DEN', price: 150000, stock: 10 },
     ],
