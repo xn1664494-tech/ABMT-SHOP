@@ -17,7 +17,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const User = require('../src/model/User');
+const User = require('../model/User');
 const { assertSeedAllowed } = require('../utils/seedGuard');
 
 const STAFF = [
