@@ -38,6 +38,32 @@
     return csrfPromise;
   }
 
+  // Refresh phiên: dùng chung 1 promise để nhiều request 401 không xoay vòng token liên tiếp.
+  let refreshPromise = null;
+  const AUTH_ENDPOINT_RE = /\/api\/auth\/(login|register|refresh|logout)/;
+
+  function refreshSession() {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = getCsrfToken()
+      .then((token) => {
+        const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+        if (token) headers[CSRF_HEADER] = token;
+        return fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers,
+          body: '{}',
+        });
+      })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .then((ok) => {
+        refreshPromise = null;
+        return ok;
+      });
+    return refreshPromise;
+  }
+
   /** ApiError class */
   class ApiError extends Error {
     constructor(status, code, message, data, errors) {
@@ -194,6 +220,23 @@
           return await performRequest(newToken);
         }
       }
+      // 401 (hết hạn / bị thu hồi): thử làm mới phiên 1 lần rồi chạy lại request.
+      // Không áp dụng cho chính các endpoint auth để tránh vòng lặp.
+      if (
+        err instanceof ApiError &&
+        err.status === 401 &&
+        !options._authRetried &&
+        !AUTH_ENDPOINT_RE.test(requestUrl)
+      ) {
+        const ok = await refreshSession();
+        if (ok) {
+          return await request(method, url, { ...options, _authRetried: true });
+        }
+        if (api && typeof api.onUnauthorized === 'function') {
+          api.onUnauthorized(err);
+        }
+        throw err;
+      }
       // Network or timeout error
       if (err.name === 'AbortError') {
         throw new ApiError(0, 'timeout', 'Máy server phản hồi quá lâu, vui lòng thử lại.');
@@ -227,9 +270,14 @@
       return request('DELETE', url, options);
     },
 
-    /** Optional callback on 401 */
+    /** Callback khi phiên không thể làm mới (refresh thất bại) */
     onUnauthorized(error) {
-      // Default: do nothing; override if needed
+      // Mặc định: đưa các trang cần đăng nhập về /login để người dùng đăng nhập lại.
+      if (typeof window === 'undefined' || !window.location) return;
+      const path = window.location.pathname || '';
+      if (!/^\/(admin|account|checkout)/.test(path)) return;
+      const next = encodeURIComponent(path + (window.location.search || ''));
+      window.location.href = '/login?next=' + next;
     },
     ApiError
   };

@@ -295,37 +295,47 @@ test('T7-4-2 XSS dia chi: payload duoc escape khi render /account', async (t) =>
   assert.match(page.text, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
-test('T7-4-2 XSS danh gia: khong co route ghi/chi payload eval duoc', async (t) => {
+test('T7-4-2 XSS danh gia: payload khong ghi duoc qua API va duoc escape khi render', async (t) => {
   if (skipIfUnavailable(t)) return;
 
   const user = await seedUser('customer');
-  const { product } = await seedProduct('review-xss');
+  const other = await seedUser('customer');
+  const { product, sku } = await seedProduct('review-xss');
   const review = await Review.create({
     user: user._id,
     product: product._id,
     order: new mongoose.Types.ObjectId(),
+    variantSku: sku,
     rating: 5,
     comment: XSS_PAYLOAD,
     isApproved: true,
   });
   created.reviews.push(review._id);
 
+  // POST /api/reviews ton tai (P10-1) nhung phai tu choi payload khong hop le
+  // (khong co don hang da giao hop le) va khong duoc ghi gi vao DB.
+  const reviewCountBefore = await Review.countDocuments({ product: product._id });
   const createAttempt = await request(app)
     .post('/api/reviews')
     .set('Cookie', cookieFor(user))
     .send({ product: String(product._id), rating: 5, comment: XSS_PAYLOAD });
-  assert.equal(createAttempt.status, 404, JSON.stringify(createAttempt.body));
+  assert.equal(createAttempt.status, 400, JSON.stringify(createAttempt.body));
+  assert.equal(await Review.countDocuments({ product: product._id }), reviewCountBefore);
 
+  // Khong co route PUT cap nhat danh gia.
   const updateAttempt = await request(app)
     .put(`/api/reviews/${review._id}`)
     .set('Cookie', cookieFor(user))
     .send({ comment: XSS_PAYLOAD });
   assert.equal(updateAttempt.status, 404, JSON.stringify(updateAttempt.body));
 
+  // Xoa danh gia cua nguoi khac (khong phai tac gia/admin) phai bi chan va
+  // ban ghi goc van con nguyen de kiem tra escaping ben duoi.
   const deleteAttempt = await request(app)
     .delete(`/api/reviews/${review._id}`)
-    .set('Cookie', cookieFor(user));
-  assert.equal(deleteAttempt.status, 404, JSON.stringify(deleteAttempt.body));
+    .set('Cookie', cookieFor(other));
+  assert.equal(deleteAttempt.status, 403, JSON.stringify(deleteAttempt.body));
+  assert.ok(await Review.findById(review._id), 'danh gia khong duoc bi xoa boi user khac');
 
   const page = await request(app).get(`/products/${product.slug}`);
   assert.equal(page.status, 200);

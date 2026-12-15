@@ -60,10 +60,15 @@ function currentUser(req, res, next) {
 
     // Lấy tên từ DB (như authenticate làm) nhưng không ném lỗi nếu thất bại
     User.findById(payload.sub)
-      .select('name email role isDeleted status')
+      .select('name email role isDeleted status tokenVersion')
       .lean()
       .then(async (user) => {
-        if (!user || user.isDeleted || user.status !== 'active') {
+        if (
+          !user ||
+          user.isDeleted ||
+          user.status !== 'active' ||
+          Number(payload.ver || 0) !== Number(user.tokenVersion || 0)
+        ) {
           res.locals.currentUser = null;
         } else {
           res.locals.currentUser = {
